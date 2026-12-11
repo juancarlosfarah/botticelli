@@ -1,0 +1,120 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read # configure-pages reads the site's Pages settings
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      # Fails on in-page links without a matching id, duplicate ids, and local files
+      # referenced from site/**/*.html (href or src) that do not exist.
+      - name: Check links and anchors
+        run: |
+          python3 - site <<'PY'
+          import sys
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          root = Path(sys.argv[1]).resolve()
+
+
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids, self.duplicates, self.refs = set(), set(), []
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      if attrs["id"] in self.ids:
+                          self.duplicates.add(attrs["id"])
+                      self.ids.add(attrs["id"])
+                  for name in ("href", "src"):
+                      if attrs.get(name) is not None:
+                          self.refs.append((self.getpos()[0], attrs[name]))
+
+
+          pages = {}
+          for path in sorted(root.rglob("*.html")):
+              page = Page()
+              page.feed(path.read_text(encoding="utf-8"))
+              pages[path] = page
+
+          errors = []
+          for path, page in pages.items():
+              name = path.relative_to(root)
+              errors += [f"{name}: duplicate id '{d}'" for d in sorted(page.duplicates)]
+              for line, ref in page.refs:
+                  url = urlsplit(ref)
+                  if url.scheme or url.netloc:
+                      continue  # external link
+                  target = path
+                  if url.path:
+                      target = (path.parent / unquote(url.path)).resolve()
+                      if url.path.endswith("/"):
+                          target /= "index.html"
+                      if root not in target.parents or not target.is_file():
+                          errors.append(f"{name}:{line}: missing file '{ref}'")
+                          continue
+                  elif not url.fragment and not url.query:
+                      errors.append(f"{name}:{line}: empty link '{ref}'")
+                      continue
+                  if url.fragment and target.suffix == ".html":
+                      if target not in pages or unquote(url.fragment) not in pages[target].ids:
+                          errors.append(f"{name}:{line}: no element with id '{url.fragment}' for '{ref}'")
+
+          print("\n".join(errors) or f"OK: {len(pages)} page(s), {sum(len(p.refs) for p in pages.values())} links checked")
+          sys.exit(1 if errors else 0)
+          PY
+
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # One deployment at a time; a queued deployment waits instead of cancelling the running one.
+    # Set on this job only, so pull-request checks never queue behind (or displace) a deployment.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
