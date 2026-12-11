@@ -1,4 +1,10 @@
-import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
+import {
+  ChangeEvent,
+  ReactElement,
+  SyntheticEvent,
+  useEffect,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -8,19 +14,26 @@ import {
   FormControl,
   FormHelperText,
   FormLabel,
+  Option,
+  Select,
   Typography,
 } from '@mui/joy';
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { AppDispatch } from '@renderer/store';
+import InputType from '@shared/enums/InputType';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
+import capitalize from 'lodash.capitalize';
 
 import {
   editExchangeTemplate,
   fetchExchangeTemplate,
   selectExchangeTemplateById,
 } from './ExchangeTemplatesSlice';
+import TriggerConditionFields from './TriggerConditionFields';
 
 export default function EditExchangeTemplate(): ReactElement {
   const { exchangeTemplateId } = useParams<{ exchangeTemplateId: string }>();
@@ -32,12 +45,18 @@ export default function EditExchangeTemplate(): ReactElement {
     selectExchangeTemplateById(state, exchangeTemplateId),
   );
 
-  if (!exchangeTemplate) {
-    return <div>{t('Exchange Template Not Found')}</div>;
-  }
-
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [instructions, setInstructions] = useState('');
+  const [cue, setCue] = useState('');
+  const [
+    participantInstructionsOnComplete,
+    setParticipantInstructionsOnComplete,
+  ] = useState('');
+  const [inputType, setInputType] = useState<InputType>(InputType.Text);
+  const [softLimit, setSoftLimit] = useState(0);
+  const [timeLimit, setTimeLimit] = useState(0);
+  const [hardLimit, setHardLimit] = useState(0);
 
   useEffect(() => {
     if (!exchangeTemplateId) return;
@@ -49,18 +68,21 @@ export default function EditExchangeTemplate(): ReactElement {
     if (exchangeTemplate) {
       setName(exchangeTemplate.name || '');
       setDescription(exchangeTemplate.description || '');
+      setInstructions(exchangeTemplate.instructions || '');
+      setCue(exchangeTemplate.cue || '');
+      setParticipantInstructionsOnComplete(
+        exchangeTemplate.participantInstructionsOnComplete || '',
+      );
+      setInputType(exchangeTemplate.inputType || InputType.Text);
+      setSoftLimit(exchangeTemplate.softLimit || 0);
+      setTimeLimit(exchangeTemplate.timeLimit || 0);
+      setHardLimit(exchangeTemplate.hardLimit || 0);
     }
   }, [exchangeTemplate]);
 
-  const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
-    setName(event.target.value);
-  };
-
-  const handleChangeDescription = (
-    event: ChangeEvent<HTMLTextAreaElement>,
-  ): void => {
-    setDescription(event.target.value);
-  };
+  if (!exchangeTemplate || !exchangeTemplateId) {
+    return <div>{t('Exchange Template Not Found')}</div>;
+  }
 
   const handleEditExchangeTemplate = async (): Promise<void> => {
     if (!name.trim()) {
@@ -73,6 +95,13 @@ export default function EditExchangeTemplate(): ReactElement {
           id: exchangeTemplateId,
           name,
           description,
+          instructions,
+          cue,
+          participantInstructionsOnComplete,
+          inputType,
+          softLimit,
+          timeLimit,
+          hardLimit,
         }),
       );
       navigate(`/exchanges/templates/${exchangeTemplateId}`);
@@ -100,7 +129,12 @@ export default function EditExchangeTemplate(): ReactElement {
 
       <FormControl>
         <FormLabel>{t('Name')}</FormLabel>
-        <Input value={name} onChange={handleChangeName} />
+        <Input
+          value={name}
+          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+            setName(event.target.value)
+          }
+        />
         <FormHelperText>
           {t('This is the exchange template name.')}
         </FormHelperText>
@@ -108,11 +142,81 @@ export default function EditExchangeTemplate(): ReactElement {
 
       <FormControl>
         <FormLabel>{t('Description')}</FormLabel>
-        <Textarea value={description} onChange={handleChangeDescription} />
+        <Textarea
+          value={description}
+          onChange={(event: ChangeEvent<HTMLTextAreaElement>): void =>
+            setDescription(event.target.value)
+          }
+        />
         <FormHelperText>
           {t('This is the exchange template description.')}
         </FormHelperText>
       </FormControl>
+
+      <PromptField
+        layer={PromptLayer.Exchange}
+        value={instructions}
+        onChange={setInstructions}
+      />
+
+      <FormControl>
+        <FormLabel>{t('Cue')}</FormLabel>
+        <Textarea
+          value={cue}
+          onChange={(event: ChangeEvent<HTMLTextAreaElement>): void =>
+            setCue(event.target.value)
+          }
+        />
+        <FormHelperText>
+          {t('This is the cue that will be shown to the participant.')}
+        </FormHelperText>
+      </FormControl>
+
+      <FormControl>
+        <FormLabel>{t('Input Type')}</FormLabel>
+        <Select
+          value={inputType}
+          onChange={(_: SyntheticEvent | null, value: InputType | null): void =>
+            setInputType(value ?? InputType.Text)
+          }
+        >
+          {Object.values(InputType).map((type) => (
+            <Option value={type} key={type}>
+              {capitalize(type)}
+            </Option>
+          ))}
+        </Select>
+      </FormControl>
+
+      <FormControl>
+        <FormLabel>{t('Instructions On Complete')}</FormLabel>
+        <Textarea
+          value={participantInstructionsOnComplete}
+          onChange={(event: ChangeEvent<HTMLTextAreaElement>): void =>
+            setParticipantInstructionsOnComplete(event.target.value)
+          }
+        />
+        <FormHelperText>
+          {t(
+            'These are the instructions that are shown to the participant when the exchange has been marked as completed.',
+          )}
+        </FormHelperText>
+      </FormControl>
+
+      <TriggerConditionFields
+        softLimit={softLimit}
+        onSoftLimitChange={setSoftLimit}
+        timeLimit={timeLimit}
+        onTimeLimitChange={setTimeLimit}
+        hardLimit={hardLimit}
+        onHardLimitChange={setHardLimit}
+      />
+
+      <Typography level="body-sm">
+        {t(
+          'Changes apply to Experiments created from this template afterwards. Exchanges that already exist keep the settings they were created with.',
+        )}
+      </Typography>
 
       <Button onClick={handleEditExchangeTemplate}>{t('Save')}</Button>
     </>

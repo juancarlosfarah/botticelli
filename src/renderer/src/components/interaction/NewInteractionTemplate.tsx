@@ -25,8 +25,10 @@ import Option from '@mui/joy/Option';
 import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 
 import {
   fetchExchangeTemplates,
@@ -83,13 +85,6 @@ const NewInteractionTemplate = (): ReactElement => {
     setDescription(value);
   };
 
-  const handleChangeModelInstructions = (
-    event: ChangeEvent<HTMLTextAreaElement>,
-  ): void => {
-    const value = event.target.value;
-    setModelInstructions(value);
-  };
-
   const handleChangeParticipantInstructions = (
     event: ChangeEvent<HTMLTextAreaElement>,
   ): void => {
@@ -143,18 +138,11 @@ const NewInteractionTemplate = (): ReactElement => {
           {t('This is an internal description for this interaction template.')}
         </FormHelperText>
       </FormControl>
-      <FormControl>
-        <FormLabel>{t('Model Instructions')}</FormLabel>
-        <Textarea
-          value={modelInstructions}
-          onChange={handleChangeModelInstructions}
-        />
-        <FormHelperText>
-          {t(
-            'These are the instructions that will be sent to the language model.',
-          )}
-        </FormHelperText>
-      </FormControl>
+      <PromptField
+        layer={PromptLayer.Interaction}
+        value={modelInstructions}
+        onChange={setModelInstructions}
+      />
       <FormControl>
         <FormLabel>{t('Participant Instructions')}</FormLabel>
         <Textarea

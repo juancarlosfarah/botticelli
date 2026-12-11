@@ -11,8 +11,9 @@ import {
   Typography,
 } from '@mui/joy';
 import Input from '@mui/joy/Input';
-import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import { AppDispatch } from '../../../../store';
@@ -50,13 +51,6 @@ const EditArtificialAssistant = (): ReactElement => {
       setDescription(agent.description);
     }
   }, [agent]);
-
-  const handleChangeDescription = (
-    event: ChangeEvent<HTMLTextAreaElement>,
-  ): void => {
-    const value = event.target.value;
-    setDescription(value);
-  };
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     const value = event.target.value;
@@ -111,14 +105,12 @@ const EditArtificialAssistant = (): ReactElement => {
           <Input value={name} onChange={handleChangeName} />
           <FormHelperText>{t("This is the agent's name.")}</FormHelperText>
         </FormControl>
-        <FormLabel>{t('Description')}</FormLabel>
-        <Textarea value={description} onChange={handleChangeDescription} />
-        <FormHelperText>
-          {t(
-            "This is this agent's description, which will be sent to the language model.",
-          )}
-        </FormHelperText>
       </FormControl>
+      <PromptField
+        layer={PromptLayer.Interviewer}
+        value={description}
+        onChange={setDescription}
+      />
       <Button onClick={handleEditAgent}>{t('Save')}</Button>
     </>
   );

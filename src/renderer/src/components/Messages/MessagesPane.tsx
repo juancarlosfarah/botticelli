@@ -11,11 +11,14 @@ import Button from '@mui/joy/Button';
 import Sheet from '@mui/joy/Sheet';
 import Stack from '@mui/joy/Stack';
 
+import { msUntilTimeTrigger } from '@shared/quiet/triggers';
+
 import robot from '../../assets/robot.png';
 import { AppDispatch, RootState } from '../../store';
 import { MessageProps } from '../../types';
 import AvatarWithStatus from '../Avatars/AvatarWithStatus';
 import {
+  checkExchangeTriggers,
   dismissExchange,
   fetchExchange,
   selectExchangeById,
@@ -73,6 +76,33 @@ export default function MessagesPane({
       dispatch(startExchange(exchangeId));
     }
   }, [exchange]);
+
+  // elapsed-time Trigger: ask the main process to re-check the Trigger when
+  // the time condition falls due, even if the participant is idle
+  useEffect(() => {
+    if (readOnly || !exchange || exchange.completed || exchange.dismissed) {
+      return undefined;
+    }
+    const wait = msUntilTimeTrigger(
+      { afterSeconds: exchange.timeLimit },
+      { participantReplies: 0, startedAt: exchange.startedAt },
+    );
+    if (wait === null) {
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => dispatch(checkExchangeTriggers(exchangeId)),
+      wait + 250,
+    );
+    return (): void => clearTimeout(timer);
+  }, [
+    exchangeId,
+    readOnly,
+    exchange?.startedAt,
+    exchange?.timeLimit,
+    exchange?.completed,
+    exchange?.dismissed,
+  ]);
 
   if (!exchange) {
     return <>{t('Exchange Not Found')}</>;

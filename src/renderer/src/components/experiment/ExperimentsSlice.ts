@@ -12,7 +12,10 @@ import {
   POST_ONE_EXPERIMENT_CHANNEL,
 } from '@shared/channels';
 import Experiment from '@shared/interfaces/Experiment';
-import { PostOneExperimentParams } from '@shared/interfaces/Experiment';
+import {
+  PatchOneExperimentParams,
+  PostOneExperimentParams,
+} from '@shared/interfaces/Experiment';
 
 import { IpcService } from '../../services/IpcService';
 
@@ -54,12 +57,26 @@ export const saveNewExperiment = createAsyncThunk<
   PostOneExperimentParams
 >(
   'experiments/saveNewExperiment',
-  async ({ email, name, description, interactionTemplates, participants }) => {
+  async ({
+    email,
+    name,
+    description,
+    modelInstructions,
+    interactionTemplates,
+    participants,
+  }) => {
     const response = await IpcService.send<
       { experiment: Experiment },
       PostOneExperimentParams
     >(POST_ONE_EXPERIMENT_CHANNEL, {
-      params: { email, name, description, interactionTemplates, participants },
+      params: {
+        email,
+        name,
+        description,
+        modelInstructions,
+        interactionTemplates,
+        participants,
+      },
     });
 
     return response.experiment;
@@ -78,16 +95,19 @@ export const deleteExperiment = createAsyncThunk<
 
 export const editExperiment = createAsyncThunk<
   Experiment,
-  { id: string; name?: string; description?: string }
->('experiments/editExperiment', async ({ id, name, description }) => {
-  const response = await IpcService.send<Experiment>(
-    PATCH_ONE_EXPERIMENT_CHANNEL,
-    {
-      params: { id, name, description },
-    },
-  );
-  return response;
-});
+  PatchOneExperimentParams
+>(
+  'experiments/editExperiment',
+  async ({ id, name, description, modelInstructions }) => {
+    const response = await IpcService.send<
+      Experiment,
+      PatchOneExperimentParams
+    >(PATCH_ONE_EXPERIMENT_CHANNEL, {
+      params: { id, name, description, modelInstructions },
+    });
+    return response;
+  },
+);
 
 const experimentsSlice = createSlice({
   name: 'experiments',

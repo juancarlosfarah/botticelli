@@ -73,6 +73,7 @@ export const saveNewExchangeTemplate = createAsyncThunk<
     inputType,
     softLimit,
     hardLimit,
+    timeLimit,
     email,
   }) => {
     return (await IpcService.send<
@@ -90,6 +91,7 @@ export const saveNewExchangeTemplate = createAsyncThunk<
         inputType,
         softLimit,
         hardLimit,
+        timeLimit,
         email,
       },
     })) as PostOneExchangeTemplateResponse;
@@ -112,18 +114,13 @@ export const deleteOneExchangeTemplate = createAsyncThunk<
 export const editExchangeTemplate = createAsyncThunk<
   ExchangeTemplate,
   PatchOneExchangeTemplateParams
->(
-  'exchangeTemplates/editExchangeTemplate',
-  async ({ id, name, description }) => {
-    const response = await IpcService.send<ExchangeTemplate>(
-      PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL,
-      {
-        params: { id, name, description },
-      },
-    );
-    return response;
-  },
-);
+>('exchangeTemplates/editExchangeTemplate', async (params) => {
+  const response = await IpcService.send<
+    ExchangeTemplate,
+    PatchOneExchangeTemplateParams
+  >(PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL, { params });
+  return response;
+});
 
 const exchangeTemplatesSlice = createSlice({
   name: 'exchangeTemplates',

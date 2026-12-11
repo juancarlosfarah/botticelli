@@ -25,8 +25,10 @@ import Option from '@mui/joy/Option';
 import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import { fetchAgents, selectParticipants } from '../agent/AgentsSlice';
@@ -46,6 +48,7 @@ const NewExperiment = (): ReactElement => {
   const availableParticipants = useSelector(selectParticipants);
 
   const [description, setDescription] = useState('');
+  const [modelInstructions, setModelInstructions] = useState('');
   const [name, setName] = useState<string>('');
   const [interactionTemplates, setInteractionTemplates] = useState<string[]>(
     [],
@@ -72,6 +75,7 @@ const NewExperiment = (): ReactElement => {
         saveNewExperiment({
           name,
           description,
+          modelInstructions,
           interactionTemplates,
           participants,
           email: currentUser,
@@ -150,6 +154,11 @@ const NewExperiment = (): ReactElement => {
           {t('This is an internal description for this experiment.')}
         </FormHelperText>
       </FormControl>
+      <PromptField
+        layer={PromptLayer.Experiment}
+        value={modelInstructions}
+        onChange={setModelInstructions}
+      />
       <FormControl>
         <FormLabel>Interactions</FormLabel>
         <Select

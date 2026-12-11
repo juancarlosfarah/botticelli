@@ -89,9 +89,11 @@ export default function ExchangeTemplate(): ReactElement {
       <Typography>{exchangeTemplate.description}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Instructions
+        {t('Exchange prompt')}
       </Typography>
-      <Typography>{exchangeTemplate.instructions}</Typography>
+      <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+        {exchangeTemplate.instructions || '—'}
+      </Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
         Cue
@@ -104,17 +106,22 @@ export default function ExchangeTemplate(): ReactElement {
       <Typography>{capitalize(exchangeTemplate.inputType)}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Assistant
+        {t('Interviewer')}
       </Typography>
       <Typography>{exchangeTemplate?.assistant?.name || '—'}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Soft Limit')}
+        {t('Trigger: after this many participant replies')}
       </Typography>
       <Typography>{exchangeTemplate?.softLimit || '—'}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Hard Limit')}
+        {t('Trigger: after this many seconds')}
+      </Typography>
+      <Typography>{exchangeTemplate?.timeLimit || '—'}</Typography>
+
+      <Typography sx={{ mt: 1 }} level="title-md">
+        {t('Reply limit')}
       </Typography>
       <Typography>{exchangeTemplate?.hardLimit || '—'}</Typography>
 
@@ -126,7 +133,7 @@ export default function ExchangeTemplate(): ReactElement {
       </Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Triggers')}
+        {t('Trigger: criteria judged by a language model')}
       </Typography>
       <List component="ol" marker="decimal">
         {triggers.map((trigger: Trigger) => {

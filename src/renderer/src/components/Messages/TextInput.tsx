@@ -51,14 +51,21 @@ export default function TextInput({
     focusOnTextArea();
   });
 
-  const handleClick = (): void => {
-    if (textAreaValue.trim() !== '') {
+  // sends the message with the key presses recorded while it was typed; the
+  // buffer is cleared however the message is sent (Enter key or Send button),
+  // so key presses are never attributed to the next message as well
+  const send = (keyPressEvents: KeyPressData[]): void => {
+    if (textAreaValue.trim() === '') {
+      // nothing to send: keep every key press for the message being typed
+      setKeypressData(keyPressEvents);
+    } else {
+      setKeypressData([]);
       dispatch(
         saveNewMessage({
           interactionId,
           exchangeId,
           inputType,
-          keyPressEvents: keypressData,
+          keyPressEvents,
           content: textAreaValue,
           evaluate: true,
           sender: {
@@ -73,6 +80,8 @@ export default function TextInput({
       focusOnTextArea();
     }
   };
+
+  const handleClick = (): void => send(keypressData);
 
   const handleDismiss = (): void => {
     dispatch(dismissExchange(exchangeId));
@@ -127,22 +136,26 @@ export default function TextInput({
             </Stack>
           }
           onKeyDown={(event): void => {
-            setKeypressData([
+            // `timeStamp` is relative to the page's time origin, which is
+            // recorded with it so that absolute times can be recovered
+            const recorded = [
               ...keypressData,
               {
                 timestamp: event.timeStamp,
                 key: event.key,
+                timeOrigin: performance.timeOrigin,
               },
-            ]);
-            // submit with enter key (and no other key pressed)
+            ];
+            // submit with enter key (and no other key pressed), including the
+            // Enter key press itself in the record
             if (
               event.key === 'Enter' &&
               !(event.metaKey || event.ctrlKey || event.shiftKey)
             ) {
               event.preventDefault();
-              handleClick();
-              // reset keypress data
-              setKeypressData([]);
+              send(recorded);
+            } else {
+              setKeypressData(recorded);
             }
           }}
           sx={{

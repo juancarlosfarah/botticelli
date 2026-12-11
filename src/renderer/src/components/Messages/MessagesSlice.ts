@@ -41,7 +41,7 @@ import delay from 'lodash.delay';
 import { IpcService } from '../../services/IpcService';
 import { RootState } from '../../store';
 import {
-  completeExchange,
+  checkExchangeTriggers,
   dismissExchange,
   fetchExchange,
 } from '../exchange/ExchangesSlice';
@@ -131,11 +131,12 @@ export const saveNewMessage = createAsyncThunk<Message, PostOneMessageParams>(
       );
     }
 
-    // generate a response
+    // generate a response, or (for rating items, which get no follow-up
+    // Question) just check the Exchange's Trigger
     if (evaluate) {
       dispatch(generateResponse({ exchangeId, interactionId }));
     } else {
-      dispatch(completeExchange(exchangeId));
+      dispatch(checkExchangeTriggers(exchangeId));
     }
 
     return response;

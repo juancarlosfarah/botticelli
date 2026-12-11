@@ -13,8 +13,10 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import { saveNewArtificialParticipant } from '../../AgentsSlice';
@@ -27,6 +29,7 @@ const NewArtificialParticipant = (): ReactElement => {
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [modelInstructions, setModelInstructions] = useState('');
 
   useEffect(() => {
     if (!currentUser) {
@@ -40,6 +43,7 @@ const NewArtificialParticipant = (): ReactElement => {
         description,
         name,
         email: currentUser,
+        modelInstructions,
       }),
     );
     log.debug(`saveNewArtificialParticipant response.payload:`, payload);
@@ -83,10 +87,15 @@ const NewArtificialParticipant = (): ReactElement => {
         <Textarea value={description} onChange={handleChangeDescription} />
         <FormHelperText>
           {t(
-            "This is this agent's description, which will be sent to the language model.",
+            'An internal description of this participant. It is not sent to the language model: use the Participant prompt for that.',
           )}
         </FormHelperText>
       </FormControl>
+      <PromptField
+        layer={PromptLayer.Participant}
+        value={modelInstructions}
+        onChange={setModelInstructions}
+      />
       <Button onClick={handleNewAgent}>{t('Save')}</Button>
     </>
   );

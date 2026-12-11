@@ -44,6 +44,7 @@ export default function ScaleInput({
       {
         timestamp: event.timeStamp,
         key: value,
+        timeOrigin: performance.timeOrigin,
       },
     ]);
     setValue(value);
@@ -66,6 +67,7 @@ export default function ScaleInput({
         }),
       );
       setValue(null);
+      setKeypressData([]);
     }
   };
 
