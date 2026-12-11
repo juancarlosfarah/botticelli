@@ -1,67 +1,75 @@
+# Installers for macOS, Windows and Linux. The build workflow
+# (.github/workflows/build.yml) runs this on each platform and attaches the
+# results to a draft GitHub Release; docs/releasing.md explains signing.
+#
+# appId and productName are unchanged: see docs/releasing.md before the first
+# public release, because changing them later breaks updates.
 appId: com.electron.app
 productName: botticelli
 directories:
   buildResources: build
+  output: dist
 
 files:
-  - out/renderer/**/*
-  - out/main/**
-  - out/preload/**
-  - node_modules/whisper-node/**
-  - resources/whisper-bin/**
-  - models/**
+  - out/**
   - package.json
+  - resources/icon.png
   - '!**/*.map'
-  - '!**/.vscode/**'
-  - '!src/**'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!*.config.js'
-  - '!{.env*,*.md,.eslint*,.prettier*}'
+  # the development copy of ffmpeg: installers ship their own, in resources/bin
+  - '!**/node_modules/ffmpeg-static/ffmpeg{,.exe}'
 
+# ffmpeg and whisper-cli for voice input, and their licences, put in place by
+# scripts/prepare-voice-tools.mjs
 extraResources:
-  - from: resources/ffmpeg
-    to: ffmpeg
-  - from: resources/whisper-bin
-    to: whisper-bin
-  - from: resources/models
-    to: models
+  - from: resources/bin/${platform}-${arch}
+    to: bin
+  - from: resources/licenses
+    to: licenses
 
 asar: false
 
 extraMetadata:
   main: out/main/index.js
 
+# ad-hoc signs macOS builds that were not signed with a Developer ID
+afterSign: scripts/after-sign.cjs
+
 win:
   executableName: botticelli
+  target:
+    - nsis
 
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
+  artifactName: ${name}-${version}-win-${arch}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 
 mac:
-  identity: '-'
   hardenedRuntime: true
   gatekeeperAssess: false
   entitlements: build/entitlements.mac.plist.xml
   entitlementsInherit: build/entitlements.mac.plist.xml
+  # the zip is what electron-updater installs
   target:
     - dmg
+    - zip
+  artifactName: ${name}-${version}-mac-${arch}.${ext}
   extendInfo: build/Info.plist.xml
 
-dmg:
-  artifactName: ${name}-${version}.${ext}
 linux:
   target:
     - AppImage
-    - snap
     - deb
   maintainer: electronjs.org
   category: Utility
-appImage:
-  artifactName: ${name}-${version}.${ext}
+  artifactName: ${name}-${version}-linux-${arch}.${ext}
+
 npmRebuild: false
+
+# where electron-updater looks for new versions (written into app-update.yml)
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: juancarlosfarah
+  repo: botticelli
+  releaseType: draft
