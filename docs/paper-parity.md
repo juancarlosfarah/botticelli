@@ -71,6 +71,9 @@ Section, figure and table numbers refer to the submitted manuscript.
 | C14 | Each reply counts toward the Trigger; the layers come before the history, the Exchange prompt last (Fig. 2)                                                         | yes                            | yes                    | Matches                |
 | C15 | The Exchange prompt is presented after the Interaction prompt (§6.1)                                                                                                | yes                            | yes                    | Matches                |
 
+In all, 37 statements: 25 match (two with a precision of the text proposed, R1 and R6), 8 were added in
+#53 to #55, 3 call for a change of text (R2 to R4) and 1 needs a decision.
+
 "Example" in the Now column means that the configuration is in
 [`examples/riph-case-study.botticelli.json`](../examples/riph-case-study.botticelli.json), which the
 app loads with **Experiments → Load case-study example**.
