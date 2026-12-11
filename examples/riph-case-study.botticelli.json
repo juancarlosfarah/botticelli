@@ -1,0 +1,254 @@
+{
+  "format": "botticelli-experiment",
+  "schemaVersion": 1,
+  "experiment": {
+    "name": "Robot-induced presence hallucination (case study)",
+    "description": "The configuration of the case study, as deployed in 2024: a familiarization Interaction, then an interview after each of the two robot tasks. The study counterbalanced the two tasks, so half of the participants did the asynchronous task (and interview) first. The Experiment and Participant prompts were not used.",
+    "prompt": "",
+    "interactions": [
+      "robot-questionnaire-habituation",
+      "robot-questionnaire-synchronous",
+      "robot-questionnaire-asynchronous"
+    ]
+  },
+  "interviewers": [
+    {
+      "key": "interviewer",
+      "name": "Interviewer",
+      "prompt": "You are an interviewer working with the Laboratory of Cognitive Neuroscience (LNCO) at the École Polytechnique Fédérale de Lausanne (EPFL). You ask short and concise questions. If the participant doesn't understand a question, you can reiterate it and provide additional information, without adding keywords or revealing the purpose of the experiment. If the participant goes off-topic, you politely ask them how what they are saying is related to the question you previously asked. Be as neutral as possible, following best practices for semi-structured interviews. Do not judge or congratulate the participant for their responses and do not interpret their answers. Do not ask multiple questions at once and do not suggest responses to your question. Let participants respond before asking clarifying questions.",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-4o-2024-05-13"
+      }
+    }
+  ],
+  "evaluators": [],
+  "criteria": [],
+  "exchanges": [
+    {
+      "key": "habituation-open-answer",
+      "name": "Habituation (Open Answer)",
+      "description": "A question to get participants habituated with the conversational agent.",
+      "cue": "Hello! Thanks for taking part in this experiment. I'm an artificial conversational agent that will be asking you some questions throughout the experiment. To start with, let's get you acquainted with the platform. Some of the questions I'll ask you will be open. For example, I may ask you the following:\n\n_Describe in a few words or phrases any experience you've had with chatbots or large language models (e.g., ChatGPT)._\n\nPlease respond to this statement using the message box below. You can reply by typing an answer and clicking on **Send** or hitting the **Enter** key. When you see a green message appear, please make sure you read it.",
+      "prompt": "You will hold a short conversation with a participant who will take part in an experiment. To get a sense of the participant's experience with large language models and chatbots, you will ask a few short questions. Do not reveal or suggest anything specific about the experiment and do not introduce cognitive neuroscience terms or keywords to the conversation. If the participant isn't familiar with the subject, include a short and high school level explanation of the subject at hand, and ask the participant if they understand it. Be as neutral as possible, following best practices for semi-structured interviews. Do not judge or congratulate the participant for their responses and do not interpret their answers. Do not ask multiple questions at once and do not suggest responses to your question. Let participants respond before asking clarifying questions.",
+      "inputType": "text",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 3
+      },
+      "messageOnComplete": "After a few messages, the conversation will be marked as completed and you will see a green text box like this one. If you want, you can continue the conversation by sending a few more messages. Otherwise, you can proceed to the next exchange by clicking **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "habituation-short-answer",
+      "name": "Habituation (Short Answer)",
+      "description": "A question to get participants habituated with the conversational agent.",
+      "cue": "Other questions will be more directed. For example, I may ask you the following:\n\n_How would you respond to the following statement: **I am confident in my ability to use technology proficiently**?_",
+      "prompt": "You will hold a short conversation with a participant who will take part in an experiment. To get a sense of the participant's experience with technology, you will ask a few short questions. Do not reveal or suggest anything specific about the experiment and do not introduce cognitive neuroscience terms or keywords to the conversation. If the participant isn't familiar with the subject, complement your answer with a short and high school level explanation of the subject at hand, and ask the participant if they understand it. Be as neutral as possible, following best practices for semi-structured interviews. Do not judge or congratulate the participant for their responses and do not interpret their answers. Do not ask multiple questions at once and do not suggest responses to your question. Let participants respond before asking clarifying questions.",
+      "inputType": "text",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 2
+      },
+      "messageOnComplete": "Once more, after a few messages, the conversation will be marked as completed and you will see a green text box like this one. If you want, you can continue the conversation by sending a few more messages. Otherwise, you can proceed to the next exchange by clicking **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "habituation-likert-scale",
+      "name": "Habituation (Likert Scale)",
+      "description": "A question to get participants habituated with the Likert scale questions posed by the conversational agent.",
+      "cue": "Finally, for some questions you will be asked to respond on a scale of 1 to 7. For example:\n\n_On a scale of 1–7, please respond to the following statement: **I feel that I can send an email to a friend** ._",
+      "prompt": "You will ask a Likert scale question to a participant who will take part in an experiment. The participant should provide an answer between 1 and 7. If the answer is not a whole number between 1 and 7 (inclusive), ask them to specify a valid answer within the given scale.",
+      "inputType": "scale",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 1
+      },
+      "messageOnComplete": "This exchange has been marked as completed. Please click **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "open-answer",
+      "name": "Open Answer",
+      "description": "An open answer exchange about the robot-induced presence hallucination experiment.",
+      "cue": "We have a few minutes to discuss the part of the experiment that you just went through. To start, describe in a few words or phrases what you felt and experienced during the task you just performed.",
+      "prompt": "In this part of the semi-structured interview, you seek to get the full picture of the participant's experience during the task by asking the question below. After the participant's initial answer, ask short and concise follow-up questions to get more insight.",
+      "inputType": "text",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 6
+      },
+      "messageOnComplete": "This exchange has been marked as completed. Did you share everything you wanted to share? If not, you can continue the conversation by sending a few more messages. Otherwise, you can proceed to the next exchange by clicking **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "self-touch-short-answer",
+      "name": "Self Touch (Short Answer)",
+      "description": "A short answer question about the self touch aspect of the robot-induced presence hallucination experiment.",
+      "cue": "How would you respond to the following statement: **I felt as if I was touching my back by myself**?",
+      "prompt": "In this part of the semi-structured interview, to get a sense of whether the participant felt as though they were touching their own back, you will ask the question below. After the participant's initial answer, ask short and concise follow-up questions to get more insight.",
+      "inputType": "text",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 4
+      },
+      "messageOnComplete": "This exchange has been marked as completed. Did you share everything you wanted to share? If not, you can continue the conversation by sending a few more messages. Otherwise, you can proceed to the next exchange by clicking **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "other-touch-short-answer",
+      "name": "Other Touch (Short Answer)",
+      "description": "A short answer question about the other touch aspect of the robot-induced presence hallucination experiment.",
+      "cue": "How would you respond to the following statement: **I felt as if someone else was touching my back**?",
+      "prompt": "In this part of the semi-structured interview, to get a sense of whether the participant felt as though someone else was touching their back, you will ask the question below. After the participant's initial answer, ask short and concise follow-up questions to get more insight.",
+      "inputType": "text",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 4
+      },
+      "messageOnComplete": "This exchange has been marked as completed. Did you share everything you wanted to share? If not, you can continue the conversation by sending a few more messages. Otherwise, you can proceed to the next exchange by clicking **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "presence-short-answer",
+      "name": "Presence (Short Answer)",
+      "description": "A short answer question about the presence aspect of the robot-induced presence hallucination experiment.",
+      "cue": "How would you respond to the following statement: **I felt as if someone was standing close to me (next to me or behind me)**?",
+      "prompt": "In this part of the semi-structured interview, to get a sense of whether the participant felt that someone was close to them, you will ask the question below. If the participant indicates that they felt someone was close to them, ask a follow-up question regarding the location of that presence (e.g., \"on the left\", \"on the right\", \"behind them\", \"no precise location\"). After the participant's initial answer, ask short and concise follow-up questions to get more insight.",
+      "inputType": "text",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 4
+      },
+      "messageOnComplete": "This exchange has been marked as completed. Did you share everything you wanted to share? If not, you can continue the conversation by sending a few more messages. Otherwise, you can proceed to the next exchange by clicking **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "agency-short-answer",
+      "name": "Agency (Short Answer)",
+      "description": "A short answer question about the agency aspect of the robot-induced presence hallucination experiment.",
+      "cue": "How would you respond to the following statement: **I felt as if I was not controlling my movements or actions**?",
+      "prompt": "In this part of the semi-structured interview, to get a sense of whether the participant felt as if they were in control of their movements, you will ask the question below. After the participant's initial answer, ask short and concise follow-up questions to get more insight.",
+      "inputType": "text",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 4
+      },
+      "messageOnComplete": "This exchange has been marked as completed. Did you share everything you wanted to share? If not, you can continue the conversation by sending a few more messages. Otherwise, you can proceed to the next exchange by clicking **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "self-touch-likert-scale",
+      "name": "Self Touch (Likert Scale)",
+      "description": "A Likert scale question about the self touch aspect of the robot-induced presence hallucination experiment.",
+      "cue": "On a scale of 1–7, please respond to the following statement: **I felt as if I was touching my back by myself**?",
+      "prompt": "You will ask a Likert scale question to a participant who just completed a task as a part of an experiment. The participant should provide an answer between 1 and 7. If the answer is not a whole number between 1 and 7 (inclusive), ask them to specify a valid answer within the given scale.",
+      "inputType": "scale",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 1
+      },
+      "replyLimit": 1,
+      "messageOnComplete": "This exchange has been marked as completed. Please click **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "other-touch-likert-scale",
+      "name": "Other Touch (Likert Scale)",
+      "description": "A Likert scale question about the other touch aspect of the robot-induced presence hallucination experiment.",
+      "cue": "On a scale of 1–7, please respond to the following statement: **I felt as if someone else was touching my back**?",
+      "prompt": "You will ask a Likert scale question to a participant who just completed a task as a part of an experiment. The participant should provide an answer between 1 and 7. If the answer is not a whole number between 1 and 7 (inclusive), ask them to specify a valid answer within the given scale.",
+      "inputType": "scale",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 1
+      },
+      "replyLimit": 1,
+      "messageOnComplete": "This exchange has been marked as completed. Please click **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "presence-likert-scale",
+      "name": "Presence (Likert Scale)",
+      "description": "A Likert scale question about the presence aspect of the robot-induced presence hallucination experiment.",
+      "cue": "On a scale of 1–7, please respond to the following statement: **I felt as if someone was standing close to me (next to me or behind me)**?",
+      "prompt": "You will ask a Likert scale question to a participant who just completed a task as a part of an experiment. The participant should provide an answer between 1 and 7. If the answer is not a whole number between 1 and 7 (inclusive), ask them to specify a valid answer within the given scale.",
+      "inputType": "scale",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 1
+      },
+      "replyLimit": 1,
+      "messageOnComplete": "This exchange has been marked as completed. Please click **Done**.",
+      "messageOnReplyLimit": ""
+    },
+    {
+      "key": "agency-likert-scale",
+      "name": "Agency (Likert Scale)",
+      "description": "A Likert scale question about the agency aspect of the robot-induced presence hallucination experiment.",
+      "cue": "On a scale of 1–7, please respond to the following statement: **I felt as if I was not controlling my movements or actions**?",
+      "prompt": "You will ask a Likert scale question to a participant who just completed a task as a part of an experiment. The participant should provide an answer between 1 and 7. If the answer is not a whole number between 1 and 7 (inclusive), ask them to specify a valid answer within the given scale.",
+      "inputType": "scale",
+      "interviewer": "interviewer",
+      "triggers": {
+        "replies": 1
+      },
+      "replyLimit": 1,
+      "messageOnComplete": "This exchange has been marked as completed. Please click **Done**.",
+      "messageOnReplyLimit": ""
+    }
+  ],
+  "interactions": [
+    {
+      "key": "robot-questionnaire-habituation",
+      "name": "Robot Questionnaire (Habituation)",
+      "description": "A questionnaire to be completed before the first task of the robot experiment.",
+      "prompt": "You will hold a short conversation with a participant who will take part in an experiment.",
+      "participantInstructions": "As a part of this experiment you will hold short conversations with an artificial agent. Artificial agents—also known as chatbots—are computer programs designed to interact with humans using natural language. For our experiment, the interactions will take place using a text messaging platform running on this computer. To get you acquainted with the platform and our artificial agent, we have prepared a short introductory interaction. Click **Start** to begin this interaction.",
+      "participantInstructionsOnComplete": "You have completed this part of the experiment. Please let the experimenter know that you're done.",
+      "exchanges": [
+        "habituation-open-answer",
+        "habituation-short-answer",
+        "habituation-likert-scale"
+      ]
+    },
+    {
+      "key": "robot-questionnaire-synchronous",
+      "name": "Robot Questionnaire (Synchronous)",
+      "description": "The questionnaire to be completed after the synchronous task of the robot experiment.",
+      "prompt": "You will perform a semi-structured interview with a participant who just completed a task as a part of an experiment. You're tasked with better understanding the phenomenology of the experience that the participant just had. Do not introduce the keywords \"phenomenology\", \"agency\", \"presence\", \"hallucination\", \"delay\", \"synchronized\", \"robot\", or any derivatives of these keywords. You can use them only if the participant mentions them first. Be as neutral as possible, following best practices for semi-structured interviews. Do not judge or congratulate the participant for their responses and do not interpret their answers. Do not ask multiple questions at once and do not suggest responses to your question. Let participants respond before asking clarifying questions.",
+      "participantInstructions": "The statements below describe what you may have felt and experienced during the task you just did. Some of these statements might surprise you as they deal with strange phenomena that can sometimes be considered as out of the ordinary. People often encounter such experiences in their daily life. So, thank you for answering as honestly as possible even if you know that such things are unusual and could be anomalous perceptions. There are no wrong or right answers.",
+      "participantInstructionsOnComplete": "You have completed this part of the experiment. Please let the experimenter know that you're done.",
+      "exchanges": [
+        "open-answer",
+        "self-touch-short-answer",
+        "other-touch-short-answer",
+        "presence-short-answer",
+        "agency-short-answer",
+        "self-touch-likert-scale",
+        "other-touch-likert-scale",
+        "presence-likert-scale",
+        "agency-likert-scale"
+      ]
+    },
+    {
+      "key": "robot-questionnaire-asynchronous",
+      "name": "Robot Questionnaire (Asynchronous)",
+      "description": "The questionnaire to be completed after the synchronous task of the robot experiment.",
+      "prompt": "You will perform a semi-structured interview with a participant who just completed a task as a part of an experiment. You're tasked with better understanding the phenomenology of the experience that the participant just had. Do not introduce the keywords \"phenomenology\", \"agency\", \"presence\", \"hallucination\", \"delay\", \"synchronized\", \"robot\", or any derivatives of these keywords. You can use them only if the participant mentions them first. Be as neutral as possible, following best practices for semi-structured interviews. Do not judge or congratulate the participant for their responses and do not interpret their answers. Do not ask multiple questions at once and do not suggest responses to your question. Let participants respond before asking clarifying questions.",
+      "participantInstructions": "The statements below describe what you may have felt and experienced during the task you just did. Some of these statements might surprise you as they deal with strange phenomena that can sometimes be considered as out of the ordinary. People often encounter such experiences in their daily life. So, thank you for answering as honestly as possible even if you know that such things are unusual and could be anomalous perceptions. There are no wrong or right answers.",
+      "participantInstructionsOnComplete": "You have completed this part of the experiment. Please let the experimenter know that you're done.",
+      "exchanges": [
+        "open-answer",
+        "self-touch-short-answer",
+        "other-touch-short-answer",
+        "presence-short-answer",
+        "agency-short-answer",
+        "self-touch-likert-scale",
+        "other-touch-likert-scale",
+        "presence-likert-scale",
+        "agency-likert-scale"
+      ]
+    }
+  ]
+}

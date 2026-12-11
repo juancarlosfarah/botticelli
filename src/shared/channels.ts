@@ -115,6 +115,11 @@ export const GET_MANY_EXPERIMENTS_CHANNEL = 'experiment:get:many';
 export const DELETE_ONE_EXPERIMENT_CHANNEL = 'experiment:delete:one';
 export const GET_ONE_EXPERIMENT_CHANNEL = 'experiment:get:one';
 export const PATCH_ONE_EXPERIMENT_CHANNEL = 'experiment:patch:one';
+export const EXPORT_EXPERIMENT_CHANNEL = 'experiment:export';
+export const IMPORT_EXPERIMENT_CHANNEL = 'experiment:import';
+export const LOAD_EXAMPLE_EXPERIMENT_CHANNEL = 'experiment:example:load';
+export const ADD_EXPERIMENT_PARTICIPANTS_CHANNEL =
+  'experiment:participants:add';
 
 export const POST_ONE_EXCHANGE_TEMPLATE_CHANNEL = 'exchange:template:post:one';
 export const PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL = 'exchange:template:post:one';
