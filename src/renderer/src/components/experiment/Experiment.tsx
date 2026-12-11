@@ -20,6 +20,11 @@ import { AppDispatch } from '../../store';
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import { setCurrentExchange } from '../interaction/InteractionsSlice';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
+import {
+  AddParticipantsForm,
+  ExportExperimentButton,
+  ImportNotices,
+} from './ExperimentFileActions';
 import { fetchExperiment, selectExperimentById } from './ExperimentsSlice';
 
 export default function Experiment(): ReactElement {
@@ -85,7 +90,9 @@ export default function Experiment(): ReactElement {
         }}
       >
         <Typography level="h2">{t('Experiment')}</Typography>
+        <ExportExperimentButton experimentId={experimentId} />
       </Box>
+      <ImportNotices hasParticipants={participants.length > 0} />
       <Typography sx={{}} level="title-md">
         {t('Name')}
       </Typography>
@@ -101,8 +108,12 @@ export default function Experiment(): ReactElement {
         {experiment.modelInstructions || '—'}
       </Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
-        Participants
+        {t('Participants')}
       </Typography>
+      <AddParticipantsForm
+        experimentId={experimentId}
+        participantIds={participants.map((participant) => participant.id)}
+      />
       <Sheet
         className="OrderTableContainer"
         variant="outlined"
