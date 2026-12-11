@@ -1,10 +1,4 @@
-import {
-  ChangeEvent,
-  ReactElement,
-  SyntheticEvent,
-  useEffect,
-  useState,
-} from 'react';
+import { ReactElement, SyntheticEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -12,19 +6,16 @@ import { useNavigate } from 'react-router-dom';
 import { Autocomplete, FormControl, FormHelperText, FormLabel } from '@mui/joy';
 import Box from '@mui/joy/Box';
 import Button from '@mui/joy/Button';
-import Input from '@mui/joy/Input';
-import Option from '@mui/joy/Option';
-import Select from '@mui/joy/Select';
 import Typography from '@mui/joy/Typography';
 
 import { AppDispatch } from '@renderer/store';
 import Language from '@shared/enums/Language';
-import Model from '@shared/enums/Model';
-import ModelProvider from '@shared/enums/ModelProvider';
+import { LEGACY_MODEL_SETTINGS, ModelSettings } from '@shared/llm/providers';
 import log from 'electron-log/renderer';
 import capitalize from 'lodash.capitalize';
 
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
+import ModelSettingsFields from '../llm/ModelSettingsFields';
 import { selectCurrentUser } from '../user/UsersSlice';
 import {
   editSetting,
@@ -45,8 +36,6 @@ const EditSettings = (): ReactElement => {
   const dispatch = useDispatch<AppDispatch>();
 
   const languages = Object.values(Language);
-  const modelProviders = Object.values(ModelProvider);
-  const models = Object.values(Model);
 
   const currentUser = useSelector(selectCurrentUser);
   if (!currentUser) return <div>Please log in !</div>;
@@ -54,12 +43,9 @@ const EditSettings = (): ReactElement => {
     selectSettingByEmail(state, currentUser),
   );
 
-  const [apiKey, setApiKey] = useState(settings?.apiKey || '');
-  const [apiKeyError, setApiKeyError] = useState(false);
-  const [modelProvider, setModelProvider] = useState<ModelProvider>(
-    settings?.modelProvider || ModelProvider.OpenAI,
+  const [defaultModel, setDefaultModel] = useState<ModelSettings>(
+    settings?.defaultModel ?? LEGACY_MODEL_SETTINGS,
   );
-  const [model, setModel] = useState<Model>(settings?.model || Model.GPT_4O);
   const [language, setLanguage] = useState<Language>(
     settings?.language || Language.EN,
   );
@@ -73,26 +59,10 @@ const EditSettings = (): ReactElement => {
 
   useEffect(() => {
     if (settings) {
-      setApiKey(settings.apiKey);
-      setModelProvider(settings.modelProvider);
-      setModel(settings.model);
+      setDefaultModel(settings.defaultModel ?? LEGACY_MODEL_SETTINGS);
       setLanguage(settings.language);
     }
   }, [settings]);
-
-  const handleChangeModelProvider = (
-    event: SyntheticEvent | null,
-    newValue: string | null,
-  ): void => {
-    if (newValue) setModelProvider(newValue);
-  };
-
-  const handleChangeModel = (
-    event: SyntheticEvent | null,
-    newValue: string | null,
-  ): void => {
-    if (newValue) setModel(newValue);
-  };
 
   const handleChangeLanguage = (
     event: SyntheticEvent | null,
@@ -103,39 +73,20 @@ const EditSettings = (): ReactElement => {
     }
   };
 
-  const handleChangeApiKey = (event: ChangeEvent<HTMLInputElement>): void => {
-    const value = event.target.value;
-    setApiKey(value);
-  };
-
   const handleEditSettings = async (): Promise<void> => {
     if (!currentUser) {
       log.error('No current user!');
       return;
     }
 
-    log.info('Entered API Key:', apiKey?.substring(0, 4) + '...');
-
-    if (!apiKey?.trim()) {
-      setApiKeyError(true);
-      log.error('API Key is required');
-      return;
-    }
-
-    setApiKeyError(false);
-
     try {
       const resultAction = await dispatch(
         editSetting({
           email: currentUser,
-          apiKey,
-          modelProvider,
-          model,
+          defaultModel,
           language,
         }),
       );
-
-      log.debug('EditSetting response:', resultAction);
 
       if (editSetting.fulfilled.match(resultAction)) {
         navigate('/settings');
@@ -148,16 +99,17 @@ const EditSettings = (): ReactElement => {
   };
 
   const handleResetToDefaults = async (): Promise<void> => {
-    const defaultSettings = {
-      email: 'lnco@epfl.ch',
-      apiKey: 'default key',
-      modelProvider: ModelProvider.OpenAI,
-      model: Model.GPT_4O,
-      language: Language.EN,
-    };
-
+    if (!currentUser) {
+      return;
+    }
     try {
-      await dispatch(editSetting(defaultSettings));
+      await dispatch(
+        editSetting({
+          email: currentUser,
+          defaultModel: null,
+          language: Language.EN,
+        }),
+      );
       navigate('/settings');
     } catch (error) {
       log.error('Error resetting settings:', error);
@@ -200,50 +152,13 @@ const EditSettings = (): ReactElement => {
         <Typography level="h2">{t('Edit Settings')}</Typography>
       </Box>
 
-      <FormControl>
-        <FormLabel>{t('Select an AI provider.')}</FormLabel>
-        <Select value={modelProvider} onChange={handleChangeModelProvider}>
-          {modelProviders.map((provider) => (
-            <Option value={provider} key={provider}>
-              {provider}
-            </Option>
-          ))}
-        </Select>
-      </FormControl>
-      <FormControl>
-        <FormLabel>
-          {t('Select a model to process and generate responses.')}
-        </FormLabel>
-        <Select value={model} onChange={handleChangeModel}>
-          {models.map((localModel) => (
-            <Option value={localModel} key={localModel}>
-              {localModel}
-            </Option>
-          ))}
-        </Select>
-        <FormHelperText>
-          {t('Models may vary in accuracy, speed and cost.')}
-        </FormHelperText>
-      </FormControl>
-
-      <FormControl>
-        <FormLabel>{t('Model provider API Key')}</FormLabel>
-        <Input
-          value={apiKey}
-          onChange={handleChangeApiKey}
-          error={apiKeyError}
-        ></Input>
-        {apiKeyError && (
-          <FormHelperText sx={{ color: 'red' }}>
-            {t('You must enter an API key.')}
-          </FormHelperText>
+      <Typography level="title-md">{t('Default language model')}</Typography>
+      <Typography level="body-sm">
+        {t(
+          'New Interviewers and Evaluators start with this model; each can be changed. API keys are managed under Settings → Language model providers.',
         )}
-        <FormHelperText>
-          {t(
-            `Your model API key is used to communicate with the AI provider's services.`,
-          )}
-        </FormHelperText>
-      </FormControl>
+      </Typography>
+      <ModelSettingsFields value={defaultModel} onChange={setDefaultModel} />
 
       <FormControl>
         <FormLabel>{t('Language')}</FormLabel>

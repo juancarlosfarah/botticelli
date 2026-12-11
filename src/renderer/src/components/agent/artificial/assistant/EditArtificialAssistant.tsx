@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
+  Alert,
   Button,
   FormControl,
   FormHelperText,
@@ -13,10 +14,14 @@ import {
 import Input from '@mui/joy/Input';
 
 import PromptField from '@renderer/components/common/PromptField';
+import { ModelSettings } from '@shared/llm/providers';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import { AppDispatch } from '../../../../store';
+import LanguageModelSection, {
+  modelSettingsOf,
+} from '../../../llm/LanguageModelSection';
 import {
   editArtificialAssistant,
   fetchAgent,
@@ -37,6 +42,8 @@ const EditArtificialAssistant = (): ReactElement => {
 
   const [name, setName] = useState(agent?.name || '');
   const [description, setDescription] = useState(agent?.description || '');
+  const [model, setModel] = useState<ModelSettings>(modelSettingsOf(agent));
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const query = { id: agentId };
@@ -49,6 +56,7 @@ const EditArtificialAssistant = (): ReactElement => {
     if (agent) {
       setName(agent.name);
       setDescription(agent.description);
+      setModel(modelSettingsOf(agent));
     }
   }, [agent]);
 
@@ -65,14 +73,19 @@ const EditArtificialAssistant = (): ReactElement => {
     }
 
     try {
-      const { payload, type } = await dispatch(
+      const result = await dispatch(
         editArtificialAssistant({
           id: agentId,
           description,
           name,
+          ...model,
         }),
       );
-      log.debug(type, payload);
+      log.debug(result.type);
+      if (editArtificialAssistant.rejected.match(result)) {
+        setError(result.payload ?? t('The agent could not be saved.'));
+        return;
+      }
 
       // navigate back to the view page
       navigate(`/agents/artificial/assistants/${agentId}`);
@@ -111,6 +124,12 @@ const EditArtificialAssistant = (): ReactElement => {
         value={description}
         onChange={setDescription}
       />
+      <LanguageModelSection value={model} onChange={setModel} />
+      {error && (
+        <Alert color="danger" sx={{ mt: 1 }}>
+          {error}
+        </Alert>
+      )}
       <Button onClick={handleEditAgent}>{t('Save')}</Button>
     </>
   );

@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import {
+  Alert,
   Button,
   FormControl,
   FormHelperText,
@@ -15,8 +16,12 @@ import Textarea from '@mui/joy/Textarea';
 
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
+import { ModelSettings } from '@shared/llm/providers';
 import log from 'electron-log/renderer';
 
+import LanguageModelSection, {
+  useStartingModelSettings,
+} from '../../../llm/LanguageModelSection';
 import { saveNewArtificialEvaluator } from '../../AgentsSlice';
 
 const NewArtificialEvaluator = (): ReactElement => {
@@ -26,6 +31,9 @@ const NewArtificialEvaluator = (): ReactElement => {
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const startingModel = useStartingModelSettings();
+  const [model, setModel] = useState<ModelSettings>(startingModel);
+  const [error, setError] = useState<string | null>(null);
   const currentUser = useSelector(selectCurrentUser);
 
   useEffect(() => {
@@ -35,17 +43,20 @@ const NewArtificialEvaluator = (): ReactElement => {
   }, [currentUser, navigate]);
 
   const handleNewAgent = async (): Promise<void> => {
-    const { payload } = await dispatch(
+    const result = await dispatch(
       saveNewArtificialEvaluator({
         description,
         name,
         email: currentUser,
+        ...model,
       }),
     );
-    log.debug(`saveNewAgent response.payload:`, payload);
-    if (payload.id) {
-      navigate(`/agents/artificial/evaluators/${payload.id}`);
+    if (saveNewArtificialEvaluator.rejected.match(result)) {
+      setError(result.payload ?? t('The agent could not be saved.'));
+      return;
     }
+    log.debug(`saved agent ${result.payload.id}`);
+    navigate(`/agents/artificial/evaluators/${result.payload.id}`);
   };
 
   const handleChangeDescription = (
@@ -87,6 +98,12 @@ const NewArtificialEvaluator = (): ReactElement => {
           )}
         </FormHelperText>
       </FormControl>
+      <LanguageModelSection value={model} onChange={setModel} />
+      {error && (
+        <Alert color="danger" sx={{ mt: 1 }}>
+          {error}
+        </Alert>
+      )}
       <Button onClick={handleNewAgent}>{t('Save')}</Button>
     </>
   );

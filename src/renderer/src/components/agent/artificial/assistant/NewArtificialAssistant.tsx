@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import {
+  Alert,
   Button,
   FormControl,
   FormHelperText,
@@ -15,9 +16,13 @@ import Input from '@mui/joy/Input';
 import PromptField from '@renderer/components/common/PromptField';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
+import { ModelSettings } from '@shared/llm/providers';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
+import LanguageModelSection, {
+  useStartingModelSettings,
+} from '../../../llm/LanguageModelSection';
 import { saveNewArtificialAssistant } from '../../AgentsSlice';
 
 const NewArtificialAssistant = (): ReactElement => {
@@ -27,6 +32,9 @@ const NewArtificialAssistant = (): ReactElement => {
   const currentUser = useSelector(selectCurrentUser);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const startingModel = useStartingModelSettings();
+  const [model, setModel] = useState<ModelSettings>(startingModel);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!currentUser) {
@@ -35,17 +43,20 @@ const NewArtificialAssistant = (): ReactElement => {
   }, [currentUser, navigate]);
 
   const handleNewAgent = async (): Promise<void> => {
-    const { payload } = await dispatch(
+    const result = await dispatch(
       saveNewArtificialAssistant({
         description,
         name,
         email: currentUser,
+        ...model,
       }),
     );
-    log.debug(`saveNewAgent response.payload:`, payload);
-    if (payload.id) {
-      navigate(`/agents/artificial/assistants/${payload.id}`);
+    if (saveNewArtificialAssistant.rejected.match(result)) {
+      setError(result.payload ?? t('The agent could not be saved.'));
+      return;
     }
+    log.debug(`saved agent ${result.payload.id}`);
+    navigate(`/agents/artificial/assistants/${result.payload.id}`);
   };
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -78,6 +89,12 @@ const NewArtificialAssistant = (): ReactElement => {
         value={description}
         onChange={setDescription}
       />
+      <LanguageModelSection value={model} onChange={setModel} />
+      {error && (
+        <Alert color="danger" sx={{ mt: 1 }}>
+          {error}
+        </Alert>
+      )}
       <Button onClick={handleNewAgent}>{t('Save')}</Button>
     </>
   );

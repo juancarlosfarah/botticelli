@@ -51,6 +51,8 @@ import Interactions from './components/interaction/Interactions';
 import NewInteraction from './components/interaction/NewInteraction';
 import NewInteractionTemplate from './components/interaction/NewInteractionTemplate';
 import ParticipantInteraction from './components/interaction/ParticipantInteraction';
+import LanguageModelProviders from './components/llm/LanguageModelProviders';
+import SetUpLanguageModel from './components/llm/SetUpLanguageModel';
 import EditSettings from './components/settings/EditSettings';
 import Setting from './components/settings/Setting.tsx';
 import EditSimulation from './components/simulation/EditSimulation.tsx';
@@ -333,6 +335,14 @@ const router = createHashRouter([
       {
         path: 'settings/edit',
         element: <EditSettings />,
+      },
+      {
+        path: 'settings/language-models',
+        element: <LanguageModelProviders />,
+      },
+      {
+        path: 'settings/language-models/setup',
+        element: <SetUpLanguageModel />,
       },
     ],
   },
