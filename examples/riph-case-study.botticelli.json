@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "experiment": {
     "name": "Robot-induced presence hallucination (case study)",
-    "description": "The configuration of the case study, as deployed in 2024: a familiarization Interaction, then an interview after each of the two robot tasks. The study counterbalanced the two tasks, so half of the participants did the asynchronous task (and interview) first. The Experiment and Participant prompts were not used.",
+    "description": "The configuration of the case study, as deployed in 2024: a familiarization Interaction, then an interview after each of the two robot tasks. The order of the two tasks was counterbalanced across participants; in this file the synchronous task (and interview) comes first. The Experiment and Participant prompts were not used.",
     "prompt": "",
     "interactions": [
       "robot-questionnaire-habituation",

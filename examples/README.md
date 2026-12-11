@@ -25,8 +25,9 @@ from the database of the study, where every participant's Interactions were crea
 templates, and match the prompts and cues printed in the article's supplementary material. The
 model is not stored in that database; it comes from the article.
 
-To run the case study as it was run: the order of the two robot tasks was counterbalanced, so half of
-the participants did the asynchronous task, and its interview, first. Use **New Experiment** to make a
-second Experiment from the same Interactions in the order Habituation, Asynchronous, Synchronous.
+To run the case study as it was run: the order of the two robot tasks was counterbalanced across
+participants (15 of the 28 did the asynchronous task, and its interview, first), and this file has the
+synchronous interview first. Use **New Experiment** to make a second Experiment from the same Interactions
+in the order Habituation, Asynchronous, Synchronous.
 If OpenAI no longer serves `gpt-4o-2024-05-13`, choose another model in the Interviewer's settings;
 the study's results were obtained with this one.
