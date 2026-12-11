@@ -6,9 +6,10 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Typography } from '@mui/joy';
 
 import { getProvidersStatus } from './llm/llmApi';
+import UpdateNotice from './setup/UpdateNotice';
 import { selectCurrentUser } from './user/UsersSlice';
 
-// first run: after signing in, open the language model setup once if no
+// first run: after signing in, open the setup page once if no language model
 // key is saved yet
 const SETUP_PROMPTED_KEY = 'botticelli.languageModelSetupPrompted';
 
@@ -30,7 +31,7 @@ export default function Home(): ReactElement {
         setNeedsSetup(!anySaved);
         if (!anySaved && !localStorage.getItem(SETUP_PROMPTED_KEY)) {
           localStorage.setItem(SETUP_PROMPTED_KEY, new Date().toISOString());
-          navigate('/settings/language-models/setup');
+          navigate('/setup');
         }
       })
       .catch(() => undefined);
@@ -52,6 +53,7 @@ export default function Home(): ReactElement {
       <Typography level="h1" sx={{ mb: 2 }}>
         {t('Welcome to Botticelli')}
       </Typography>
+      <UpdateNotice />
       {needsSetup && (
         <Alert
           color="primary"
