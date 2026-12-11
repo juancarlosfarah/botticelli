@@ -17,7 +17,7 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
     event: IpcMainEvent,
     request: IpcRequest<GenerateAudioTranscriptionParams>,
   ): Promise<void> {
-    log.debug(`[${this.getName()}] Handling request`, request);
+    log.debug(`[${this.getName()}] Handling request`);
 
     if (!request.responseChannel) {
       request.responseChannel = `${this.getName()}:response`;
@@ -35,18 +35,17 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
 
     try {
       const transcription = await transcribeAudio({ blobPath, audioId });
-      log.info(`[${this.getName()}] Transcription successful`);
-      log.debug(`[${this.getName()}] Transcription result:`, transcription);
-
+      // the transcript is a participant's words: send it, never log it
       event.sender.send(
         request.responseChannel,
         instanceToPlain(transcription),
       );
     } catch (err: unknown) {
-      log.error(`[${this.getName()}] Transcription failed:`, err);
+      const detail = err instanceof Error ? err.message : String(err);
+      log.error(`[${this.getName()}] Transcription failed: ${detail}`);
       event.sender.send(request.responseChannel, {
         error: 'Transcription failed',
-        detail: err instanceof Error ? err.message : String(err),
+        detail,
       });
     }
   }
