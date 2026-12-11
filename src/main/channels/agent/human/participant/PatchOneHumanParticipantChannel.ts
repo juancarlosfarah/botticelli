@@ -6,6 +6,7 @@ import { IpcMainEvent } from 'electron';
 import { PatchOneAgentParams } from '../../../../../shared/interfaces/Agent';
 import { AppDataSource } from '../../../../data-source';
 import { HumanParticipant } from '../../../../entity/HumanParticipant';
+import { definedOnly } from '../../../../utils/definedOnly';
 import { PatchOneChannel } from '../../../common/PatchOneChannel';
 
 export class PatchOneHumanParticipantChannel extends PatchOneChannel {
@@ -30,13 +31,14 @@ export class PatchOneHumanParticipantChannel extends PatchOneChannel {
       return;
     }
 
-    const { id, description, name } = request.params;
+    const { id, description, name, modelInstructions } = request.params;
 
     // update the agent
-    await AppDataSource.manager.update(HumanParticipant, id, {
-      description,
-      name,
-    });
+    await AppDataSource.manager.update(
+      HumanParticipant,
+      id,
+      definedOnly({ description, name, modelInstructions }),
+    );
 
     // get the updated agent
     const repository = AppDataSource.getRepository(this.entity);

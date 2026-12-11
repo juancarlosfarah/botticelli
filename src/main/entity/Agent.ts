@@ -28,6 +28,14 @@ export class Agent {
   @Column({ default: '' })
   description: string = '';
 
+  /**
+   * Participant prompt (QuIET prompt layer): what the Interviewer knows about
+   * this agent when it takes part in an Interaction as the participant. Leave
+   * empty for an anonymous participant. Unused for other roles.
+   */
+  @Column({ default: '' })
+  modelInstructions: string = '';
+
   @Column({ type: 'varchar' })
   type: AgentType;
 

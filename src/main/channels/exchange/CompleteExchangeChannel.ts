@@ -1,5 +1,6 @@
 import { COMPLETE_EXCHANGE_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
+import { TriggerKind } from '@shared/quiet/triggers';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
@@ -46,9 +47,10 @@ export class CompleteExchangeChannel extends CompleteChannel<Exchange> {
 
     const exchange = instances?.length ? instances[0] : null;
 
-    if (exchange) {
+    if (exchange && !exchange.completed) {
       exchange.completed = true;
       exchange.completedAt = new Date();
+      exchange.completedBy = TriggerKind.Manual;
       await repository.save(exchange);
     }
 

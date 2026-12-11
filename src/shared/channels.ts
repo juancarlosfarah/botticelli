@@ -6,6 +6,7 @@ export const DELETE_ONE_EXCHANGE_CHANNEL = 'exchange:delete:one';
 export const START_EXCHANGE_CHANNEL = 'exchange:start';
 export const DISMISS_EXCHANGE_CHANNEL = 'exchange:dismiss';
 export const COMPLETE_EXCHANGE_CHANNEL = 'exchange:complete';
+export const CHECK_EXCHANGE_TRIGGERS_CHANNEL = 'exchange:triggers:check';
 
 export const POST_MESSAGE_CHANNEL = 'message:post';
 export const GET_MESSAGE_CHANNEL = 'message:get';

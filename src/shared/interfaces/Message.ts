@@ -1,6 +1,6 @@
 import InputType from '../enums/InputType';
+import { GenerationRecord } from '../quiet/generation';
 import Agent from './Agent';
-import { GetManyAudiosResponse } from './Audio';
 import { KeyPressData } from './Event';
 
 export interface Message {
@@ -8,6 +8,8 @@ export interface Message {
   content: string;
   sender: Agent;
   audioBlobs?: Blob[];
+  /** Provider, model, parameters and prompt layers of a generated message. */
+  generation?: GenerationRecord | null;
   updatedAt: string;
   createdAt: string;
 }

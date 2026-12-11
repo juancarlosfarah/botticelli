@@ -46,6 +46,7 @@ export class PostOneExchangeTemplateChannel extends PostOneChannel {
       triggers,
       softLimit,
       hardLimit,
+      timeLimit,
       email,
     } = request.params;
 
@@ -82,6 +83,9 @@ export class PostOneExchangeTemplateChannel extends PostOneChannel {
     }
     if (hardLimit) {
       exchangeTemplate.hardLimit = hardLimit;
+    }
+    if (timeLimit) {
+      exchangeTemplate.timeLimit = timeLimit;
     }
 
     // todo: handle no assistant

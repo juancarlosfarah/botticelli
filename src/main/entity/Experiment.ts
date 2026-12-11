@@ -26,6 +26,13 @@ export class Experiment {
   @Column({ default: '' })
   description: string = '';
 
+  /**
+   * Experiment prompt (QuIET prompt layer): describes the experimental setting
+   * to the Interviewer. Optional; prepended after the Interviewer prompt.
+   */
+  @Column({ default: '' })
+  modelInstructions: string = '';
+
   @OneToMany(() => Interaction, (interaction) => interaction.experiment, {
     eager: true,
   })
