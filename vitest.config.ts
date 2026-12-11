@@ -1,0 +1,19 @@
+import { swcPlugin } from 'electron-vite';
+import { resolve } from 'path';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  // same transform as the main-process build, so TypeORM entities get their decorator metadata
+  plugins: [swcPlugin()],
+  resolve: {
+    alias: {
+      '@main': resolve(__dirname, 'src/main'),
+      '@shared': resolve(__dirname, 'src/shared'),
+      '@renderer': resolve(__dirname, 'src/renderer/src'),
+    },
+  },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts'],
+  },
+});
