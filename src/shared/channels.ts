@@ -144,3 +144,9 @@ export const POST_AUDIOS_CHANNEL = 'audios:post:many';
 export const SEND_AUDIOS_CHANNEL = 'audios:send';
 export const GET_MANY_AUDIOS_CHANNEL = 'audios:get:many';
 export const DELETE_ONE_AUDIO_CHANNEL = 'audio:delete:one';
+
+// language model providers (API keys stay in the main process)
+export const LLM_PROVIDERS_STATUS_CHANNEL = 'llm:providers:status';
+export const SAVE_LLM_CREDENTIAL_CHANNEL = 'llm:credential:save';
+export const DELETE_LLM_CREDENTIAL_CHANNEL = 'llm:credential:delete';
+export const TEST_LLM_CONNECTION_CHANNEL = 'llm:connection:test';

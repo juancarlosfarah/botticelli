@@ -1,6 +1,5 @@
 import Language from '@shared/enums/Language';
-import Model from '@shared/enums/Model';
-import ModelProvider from '@shared/enums/ModelProvider';
+import type { ModelSettings } from '@shared/llm/providers';
 import { Unique } from 'typeorm';
 import {
   AfterLoad,
@@ -17,14 +16,13 @@ export class Setting {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'text', default: ModelProvider.OpenAI })
-  modelProvider: ModelProvider = ModelProvider.OpenAI;
-
-  @Column({ type: 'text', default: Model.GPT_4O })
-  model: Model = Model.GPT_4O;
-
-  @Column({ default: '' })
-  apiKey: string = '';
+  /**
+   * The language model that new Interviewers and Evaluators start with.
+   * API keys are not settings: they are kept, encrypted, in the credential
+   * store (see src/main/credentials).
+   */
+  @Column({ type: 'simple-json', nullable: true })
+  defaultModel: ModelSettings | null = null;
 
   @Column({ type: 'text', default: '' })
   email: string = '';

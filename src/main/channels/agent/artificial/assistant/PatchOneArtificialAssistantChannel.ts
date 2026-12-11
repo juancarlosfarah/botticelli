@@ -6,6 +6,8 @@ import { IpcMainEvent } from 'electron';
 import { PatchOneAgentParams } from '../../../../../shared/interfaces/Agent';
 import { AppDataSource } from '../../../../data-source';
 import { ArtificialAssistant } from '../../../../entity/ArtificialAssistant';
+import { ModelColumns, modelColumnsFrom } from '../../../../llm/agentModel';
+import { definedOnly } from '../../../../utils/definedOnly';
 import { PatchOneChannel } from '../../../common/PatchOneChannel';
 
 export class PatchOneArtificialAssistantChannel extends PatchOneChannel {
@@ -32,11 +34,22 @@ export class PatchOneArtificialAssistantChannel extends PatchOneChannel {
 
     const { id, description, name } = request.params;
 
+    let modelColumns: ModelColumns | undefined;
+    try {
+      modelColumns = modelColumnsFrom(request.params);
+    } catch (error) {
+      event.sender.send(request.responseChannel, {
+        error: (error as Error).message,
+      });
+      return;
+    }
+
     // update the agent
-    await AppDataSource.manager.update(ArtificialAssistant, id, {
-      description,
-      name,
-    });
+    await AppDataSource.manager.update(
+      ArtificialAssistant,
+      id,
+      definedOnly({ description, name, ...modelColumns }),
+    );
 
     // get the updated agent
     const repository = AppDataSource.getRepository(this.entity);

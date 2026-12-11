@@ -5,6 +5,7 @@ import { IpcMainEvent } from 'electron';
 
 import { AppDataSource } from '../../../../data-source';
 import { ArtificialAssistant } from '../../../../entity/ArtificialAssistant';
+import { ModelColumns, modelColumnsFrom } from '../../../../llm/agentModel';
 import { PostOneChannel } from '../../../common/PostOneChannel';
 
 export class PostOneArtificialAssistantChannel extends PostOneChannel {
@@ -21,6 +22,16 @@ export class PostOneArtificialAssistantChannel extends PostOneChannel {
     }
 
     const { description, name, email } = request.params;
+
+    let modelColumns: ModelColumns | undefined;
+    try {
+      modelColumns = modelColumnsFrom(request.params);
+    } catch (error) {
+      event.sender.send(request.responseChannel, {
+        error: (error as Error).message,
+      });
+      return;
+    }
 
     if (!email) {
       event.sender.send(request.responseChannel, {
@@ -41,6 +52,9 @@ export class PostOneArtificialAssistantChannel extends PostOneChannel {
     agent.email = email;
     agent.name = name;
     agent.description = description;
+    if (modelColumns) {
+      Object.assign(agent, modelColumns);
+    }
 
     await AppDataSource.manager.save(agent);
     event.sender.send(request.responseChannel, instanceToPlain(agent));

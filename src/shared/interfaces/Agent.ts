@@ -1,3 +1,4 @@
+import type { ModelParameters } from '../llm/providers';
 import AgentType from './AgentType';
 
 type Agent = {
@@ -8,6 +9,11 @@ type Agent = {
   /** Participant prompt (QuIET prompt layer); used for participants only. */
   modelInstructions?: string;
   email: string;
+  /** Language model of an Interviewer or Evaluator (see ModelSettings). */
+  provider?: string | null;
+  model?: string | null;
+  parameters?: ModelParameters | null;
+  baseUrl?: string | null;
 };
 
 export type PatchOneAgentParams = {
@@ -15,6 +21,10 @@ export type PatchOneAgentParams = {
   name?: string;
   description?: string;
   modelInstructions?: string;
+  provider?: string;
+  model?: string;
+  parameters?: ModelParameters;
+  baseUrl?: string | null;
 };
 
 export default Agent;

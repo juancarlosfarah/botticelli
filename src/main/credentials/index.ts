@@ -1,0 +1,69 @@
+import { app, safeStorage } from 'electron';
+import path from 'path';
+
+import { ProviderKind } from '../../shared/llm/providers';
+import { CredentialStore } from './CredentialStore';
+
+let store: CredentialStore | null = null;
+
+/**
+ * Whether keys can be encrypted. On Linux without a keyring (GNOME Keyring,
+ * KWallet), Chromium falls back to a hard-coded key ("basic_text"), which is
+ * not encryption worth the name, so that counts as unavailable.
+ */
+export function secureStorageAvailable(): boolean {
+  if (!safeStorage.isEncryptionAvailable()) {
+    return false;
+  }
+  return !(
+    process.platform === 'linux' &&
+    safeStorage.getSelectedStorageBackend() === 'basic_text'
+  );
+}
+
+/** The app's credential store, in the user-data folder. */
+export function credentialStore(): CredentialStore {
+  if (!store) {
+    store = new CredentialStore(
+      path.join(app.getPath('userData'), 'credentials.json'),
+      {
+        isAvailable: secureStorageAvailable,
+        encrypt: (plainText) => safeStorage.encryptString(plainText),
+        decrypt: (cipherText) => safeStorage.decryptString(cipherText),
+      },
+    );
+  }
+  return store;
+}
+
+// read at run time, and only when running from source, so that a key can
+// never be compiled into a build
+const DEVELOPMENT_KEY_VARIABLES: Record<ProviderKind, string[]> = {
+  [ProviderKind.OpenAI]: ['OPENAI_API_KEY'],
+  [ProviderKind.Anthropic]: ['ANTHROPIC_API_KEY'],
+  [ProviderKind.Google]: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
+  [ProviderKind.OpenAICompatible]: ['OPENAI_COMPATIBLE_API_KEY'],
+};
+
+/**
+ * The API key for a credential id: the saved key or, when running from
+ * source (not in a packaged app), the provider's usual environment variable.
+ */
+export async function getApiKey(
+  credentialId: string,
+  provider: ProviderKind,
+): Promise<string | null> {
+  const saved = await credentialStore().get(credentialId);
+  if (saved) {
+    return saved;
+  }
+  if (!app.isPackaged) {
+    for (const name of DEVELOPMENT_KEY_VARIABLES[provider]) {
+      const value = process.env[name]?.trim();
+      if (value) {
+        return value;
+      }
+    }
+  }
+  return null;
+}

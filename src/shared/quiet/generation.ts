@@ -18,6 +18,8 @@ export type GenerationRecord = {
   baseUrl?: string;
   layers: ComposedLayer[];
   historyMessageIds: string[];
+  /** Changes made to fit the provider's API (e.g. an added opening turn). */
+  notes?: string[];
   /** ISO 8601 timestamps of the request and of the response. */
   requestedAt: string;
   respondedAt: string;

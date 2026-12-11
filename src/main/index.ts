@@ -17,6 +17,7 @@ import 'reflect-metadata';
 
 import icon from '../../resources/icon.png?asset';
 import i18nextMainBackend from '../shared/locales/i18n.main.config';
+import { redactValue } from '../shared/redact';
 import { DeleteAgentChannel } from './channels/agent/DeleteAgentChannel';
 import { GetAgentChannel } from './channels/agent/GetAgentChannel';
 import { GetAgentsChannel } from './channels/agent/GetAgentsChannel';
@@ -80,6 +81,12 @@ import { PostOneInteractionChannel } from './channels/interaction/PostOneInterac
 import { PostOneInteractionTemplateChannel } from './channels/interaction/PostOneInteractionTemplateChannel';
 import { SetCurrentExchangeChannel } from './channels/interaction/SetCurrentExchangeChannel';
 import { StartInteractionChannel } from './channels/interaction/StartInteractionChannel';
+import {
+  DeleteLlmCredentialChannel,
+  GetLlmProvidersStatusChannel,
+  SaveLlmCredentialChannel,
+  TestLlmConnectionChannel,
+} from './channels/llm/LlmChannels';
 import { GetMessagesChannel } from './channels/message/GetMessagesChannel';
 import { PostMessageChannel } from './channels/message/PostMessageChannel';
 import { GenerateResponseChannel } from './channels/response/GenerateResponseChannel';
@@ -99,6 +106,12 @@ import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel'
 import { AppDataSource } from './data-source';
 import { IpcChannel } from './interfaces/IpcChannel';
 import MenuFactory from './menu';
+
+// never write API keys or tokens to the logs
+log.hooks.push((message) => ({
+  ...message,
+  data: message.data.map((item) => redactValue(item)),
+}));
 
 log.info('[MAIN] Main process started from:', __filename);
 
@@ -391,6 +404,10 @@ new Main().init([
   new DismissExchangeChannel(),
   new CompleteExchangeChannel(),
   new CheckExchangeTriggersChannel(),
+  new GetLlmProvidersStatusChannel(),
+  new SaveLlmCredentialChannel(),
+  new DeleteLlmCredentialChannel(),
+  new TestLlmConnectionChannel(),
   new PatchOneExchangeTemplateChannel(),
   // messages
   new PostMessageChannel(),
