@@ -1,6 +1,11 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
-import { persistReducer, persistStore } from 'redux-persist';
-import { Persistor } from 'redux-persist';
+import {
+  PersistedState,
+  Persistor,
+  createMigrate,
+  persistReducer,
+  persistStore,
+} from 'redux-persist';
 import storage from 'redux-persist/lib/storage';
 
 import audiosReducer from './components/Messages/AudiosSlice';
@@ -38,11 +43,28 @@ const rootReducer = combineReducers({
   user: persistReducer(userPersistConfig, userReducer),
 });
 
+// Removes fields that earlier versions persisted in settings, including the
+// API key, which was stored in plain text.
+const REMOVED_SETTING_FIELDS = ['apiKey', 'modelProvider', 'model'];
+const migrations = {
+  1: (state: PersistedState): PersistedState => {
+    const settings = (state as { settings?: { entities?: object } })?.settings;
+    for (const entity of Object.values(settings?.entities ?? {})) {
+      for (const field of REMOVED_SETTING_FIELDS) {
+        delete (entity as Record<string, unknown>)[field];
+      }
+    }
+    return state;
+  },
+};
+
 //Root-level persist config
 const persistConfig = {
   key: 'root',
+  version: 1,
   storage,
   whitelist: ['settings'],
+  migrate: createMigrate(migrations),
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

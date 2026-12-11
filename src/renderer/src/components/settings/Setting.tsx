@@ -10,7 +10,7 @@ import Select from '@mui/joy/Select';
 import Typography from '@mui/joy/Typography';
 
 import { AppDispatch, RootState } from '@renderer/store';
-import Model from '@shared/enums/Model';
+import { describeModelSettings } from '@shared/llm/providers';
 
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import { selectCurrentUser } from '../user/UsersSlice';
@@ -40,19 +40,11 @@ const Settings = (): ReactElement => {
     setSelectedLanguage(i18n.language);
   }, [i18n.language]);
 
-  const handleLanguageChange = (_: any, value: string | null) => {
+  const handleLanguageChange = (_: unknown, value: string | null): void => {
     if (!value) return;
     i18n.changeLanguage(value);
     setSelectedLanguage(value);
   };
-
-  const defaultSetting = {
-    apiKey: '',
-    modelProvider: 'OpenAI',
-    model: Model.GPT_4O,
-    language: i18n.language || 'en',
-  };
-  const effectiveSetting = setting ?? defaultSetting;
 
   return (
     <div>
@@ -125,25 +117,30 @@ const Settings = (): ReactElement => {
       {currentUser && (
         <>
           <Typography level="title-md" sx={{ mt: 2 }}>
-            {t('OpenAI API Key')}
+            {t('Default language model')}
           </Typography>
           <Typography>
-            {effectiveSetting.apiKey
-              ? '••••••••' + effectiveSetting.apiKey.slice(-4)
-              : t('Not Set')}
+            {setting?.defaultModel
+              ? describeModelSettings(setting.defaultModel)
+              : t('Not set (new agents start with OpenAI)')}
           </Typography>
-
-          <Typography level="title-md" sx={{ mt: 2 }}>
-            {t('Model Provider')}
-          </Typography>
-          <Typography>{effectiveSetting.modelProvider}</Typography>
-
-          <Typography level="title-md" sx={{ mt: 2 }}>
-            {t('Model')}
-          </Typography>
-          <Typography>{effectiveSetting.model}</Typography>
         </>
       )}
+
+      <Typography level="title-md" sx={{ mt: 2 }}>
+        {t('Language model providers')}
+      </Typography>
+      <Typography>
+        {t('API keys are encrypted and kept on this computer.')}
+      </Typography>
+      <Button
+        size="sm"
+        sx={{ mt: 1 }}
+        component={RouterLink}
+        to="/settings/language-models"
+      >
+        {t('Manage API keys')}
+      </Button>
     </div>
   );
 };

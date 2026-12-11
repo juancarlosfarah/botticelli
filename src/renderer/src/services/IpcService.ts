@@ -23,7 +23,8 @@ export class IpcService {
       const responseChannel = request.responseChannel;
 
       ipcRenderer.once(responseChannel, (_, response) => {
-        log.debug(`Received response on ${responseChannel}`, response);
+        // responses can hold participants' messages: log the channel only
+        log.debug(`Received response on ${responseChannel}`);
         resolve(response);
       });
 

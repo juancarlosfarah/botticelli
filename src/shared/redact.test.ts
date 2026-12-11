@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { redactSecrets } from './redact';
+import { redactSecrets, redactValue } from './redact';
 
 describe('redactSecrets', () => {
   it.each([
@@ -30,5 +30,44 @@ describe('redactSecrets', () => {
     const text =
       'The model gpt-4o-2024-05-13 is not available (task-specific).';
     expect(redactSecrets(text)).toBe(text);
+  });
+});
+
+describe('redactValue', () => {
+  it('redacts strings, errors and sensitive fields of logged values', () => {
+    const error = new Error('401: Incorrect API key sk-proj-abcdefghijklmnop');
+    const [message, redactedError, object] = [
+      'key sk-ant-api03-abcdefghijkl',
+      error,
+      {
+        provider: 'openai',
+        apiKey: 'anything',
+        nested: {
+          headers: {
+            authorization: 'Bearer x',
+            note: 'AIzaSyA-1234567890abcdefghijk',
+          },
+        },
+        list: ['sk-abcdefghijklmnop'],
+      },
+    ].map((value) => redactValue(value));
+    expect(message).toBe('key [redacted]');
+    expect((redactedError as Error).message).toBe(
+      '401: Incorrect API key [redacted]',
+    );
+    expect(error.message).toContain('sk-proj'); // the original is untouched
+    expect(object).toEqual({
+      provider: 'openai',
+      apiKey: '[redacted]',
+      nested: { headers: { authorization: '[redacted]', note: '[redacted]' } },
+      list: ['[redacted]'],
+    });
+  });
+
+  it('leaves other values alone', () => {
+    const date = new Date(0);
+    expect(redactValue(42)).toBe(42);
+    expect(redactValue(null)).toBeNull();
+    expect(redactValue(date)).toBe(date);
   });
 });

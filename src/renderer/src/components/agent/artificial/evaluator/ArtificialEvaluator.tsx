@@ -10,6 +10,7 @@ import Typography from '@mui/joy/Typography';
 import log from 'electron-log/renderer';
 
 import CustomBreadcrumbs from '../../../layout/CustomBreadcrumbs';
+import { LanguageModelSummary } from '../../../llm/LanguageModelSection';
 import { fetchAgent, selectAgentById } from '../../AgentsSlice';
 
 export default function ArtificialEvaluator(): ReactElement {
@@ -58,6 +59,7 @@ export default function ArtificialEvaluator(): ReactElement {
         Description
       </Typography>
       <Typography>{agent.description}</Typography>
+      <LanguageModelSummary agent={agent} />
     </>
   );
 }

@@ -35,18 +35,20 @@ export const fetchSettings = createAsyncThunk<
   return response;
 });
 
-export const editSetting = createAsyncThunk<Setting, PatchOneSettingParams>(
-  'settings/editSetting',
-  async ({ email, modelProvider, model, apiKey, language }) => {
-    const response = await IpcService.send<Setting, PatchOneSettingParams>(
-      PATCH_ONE_SETTING_CHANNEL,
-      {
-        params: { email, modelProvider, model, apiKey, language },
-      },
-    );
-    return response;
-  },
-);
+export const editSetting = createAsyncThunk<
+  Setting,
+  PatchOneSettingParams,
+  { rejectValue: string }
+>('settings/editSetting', async (params, { rejectWithValue }) => {
+  const response = await IpcService.send<
+    Setting & { error?: string },
+    PatchOneSettingParams
+  >(PATCH_ONE_SETTING_CHANNEL, { params });
+  if (response?.error) {
+    return rejectWithValue(response.error);
+  }
+  return response;
+});
 
 // slice
 const settingsSlice = createSlice({
@@ -63,13 +65,14 @@ const settingsSlice = createSlice({
         const filtered = action.payload.settings.filter(
           (s) => s.email === email,
         );
-        filtered.forEach((s) => settingsAdapter.upsertOne(state, s));
+        // replace rather than merge, so that fields removed from settings
+        // (such as the old plaintext API key) do not linger in the store
+        filtered.forEach((s) => settingsAdapter.setOne(state, s));
         state.status = 'idle';
       })
 
       .addCase(editSetting.fulfilled, (state, action) => {
-        log.info('Redux: Updated setting received:', action.payload);
-        settingsAdapter.upsertOne(state, action.payload);
+        settingsAdapter.setOne(state, action.payload);
         state.status = 'idle';
       })
       .addCase(fetchSettings.rejected, (state, action) => {
@@ -86,27 +89,19 @@ const selectors = settingsAdapter.getSelectors<RootState>(
 );
 
 export const selectAllSettings = selectors.selectAll;
-export const selectSettingByEmail = (state: RootState, email: string) =>
-  selectors.selectById(state, email);
+export const selectSettingByEmail = (
+  state: RootState,
+  email: string,
+): Setting | undefined => selectors.selectById(state, email);
 
 export const selectCurrentUserSetting = createSelector(
   [selectAllSettings, selectCurrentUser],
   (settings, email) => settings.find((s) => s.email === email),
 );
 
-export const selectApiKey = createSelector(
+export const selectDefaultModel = createSelector(
   selectCurrentUserSetting,
-  (setting) => setting?.apiKey ?? '',
-);
-
-export const selectModelProvider = createSelector(
-  selectCurrentUserSetting,
-  (setting) => setting?.modelProvider ?? '',
-);
-
-export const selectModel = createSelector(
-  selectCurrentUserSetting,
-  (setting) => setting?.model ?? '',
+  (setting) => setting?.defaultModel ?? null,
 );
 
 export const selectLanguage = createSelector(
