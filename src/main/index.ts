@@ -65,6 +65,12 @@ import { PostOneExchangeChannel } from './channels/exchange/PostOneExchangeChann
 import { PostOneExchangeTemplateChannel } from './channels/exchange/PostOneExchangeTemplateChannel';
 import { StartExchangeChannel } from './channels/exchange/StartExchangeChannel';
 import { DeleteOneExperimentChannel } from './channels/experiment/DeleteOneExperimentChannel';
+import {
+  AddExperimentParticipantsChannel,
+  ExportExperimentChannel,
+  ImportExperimentChannel,
+  LoadExampleExperimentChannel,
+} from './channels/experiment/ExperimentFileChannels';
 import { GetManyExperimentsChannel } from './channels/experiment/GetManyExperimentsChannel';
 import { GetOneExperimentChannel } from './channels/experiment/GetOneExperimentChannel';
 import { PatchOneExperimentChannel } from './channels/experiment/PatchOneExperimentChannel';
@@ -472,6 +478,10 @@ new Main().init([
   new GetManyExperimentsChannel(),
   new DeleteOneExperimentChannel(),
   new PatchOneExperimentChannel(),
+  new ExportExperimentChannel(),
+  new ImportExperimentChannel(),
+  new LoadExampleExperimentChannel(),
+  new AddExperimentParticipantsChannel(),
   // simulations
   new PostOneSimulationChannel(),
   new GetOneSimulationChannel(),

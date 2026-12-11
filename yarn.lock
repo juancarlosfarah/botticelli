@@ -2179,7 +2179,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ajv@npm:^6.10.0, ajv@npm:^6.12.0, ajv@npm:^6.12.4":
+"ajv@npm:6.12.6, ajv@npm:^6.10.0, ajv@npm:^6.12.0, ajv@npm:^6.12.4":
   version: 6.12.6
   resolution: "ajv@npm:6.12.6"
   dependencies:
@@ -2565,6 +2565,7 @@ __metadata:
     "@types/react": "npm:18.2.29"
     "@types/react-dom": "npm:18.2.14"
     "@vitejs/plugin-react": "npm:4.0.4"
+    ajv: "npm:6.12.6"
     class-transformer: "npm:0.5.1"
     electron: "npm:25.9.8"
     electron-builder: "npm:24.6.3"

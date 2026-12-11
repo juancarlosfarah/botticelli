@@ -1,0 +1,398 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/juancarlosfarah/botticelli/main/docs/schema/botticelli-experiment-1.schema.json",
+  "title": "Botticelli experiment file, version 1",
+  "description": "One Experiment of the QuIET framework: its configuration (Interviewers, Evaluators, criteria, Exchanges, Interactions and every prompt layer) and, optionally, its participants' conversations and keystroke timings. Components refer to one another by key. Documented in docs/experiment-file-format.md. API keys and e-mail addresses are never part of a file.",
+  "type": "object",
+  "required": ["format", "schemaVersion", "experiment"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "botticelli-experiment" },
+    "schemaVersion": { "const": 1 },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "prompt": {
+          "type": "string",
+          "description": "The Experiment prompt layer."
+        },
+        "interactions": {
+          "type": "array",
+          "description": "Keys of the Interactions, in the order participants go through them.",
+          "items": { "$ref": "#/definitions/key" }
+        }
+      }
+    },
+    "interviewers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/agent" }
+    },
+    "evaluators": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/agent" }
+    },
+    "criteria": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/criterion" }
+    },
+    "exchanges": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/exchange" }
+    },
+    "interactions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/interaction" }
+    },
+    "participants": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/participant" }
+    },
+    "sessions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/session" }
+    }
+  },
+  "definitions": {
+    "key": {
+      "type": "string",
+      "description": "A short name, unique within its list, by which other components refer to this one.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+    },
+    "id": {
+      "type": "string",
+      "description": "The component's ID in the database it was exported from. Informative: an import creates new IDs."
+    },
+    "timestamp": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "inputType": {
+      "enum": ["text", "voice", "scale"]
+    },
+    "model": {
+      "type": "object",
+      "description": "A language model. When absent, the agent has no model of its own and uses the app's built-in default.",
+      "required": ["provider", "model"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "enum": ["openai", "anthropic", "google", "openai-compatible"]
+        },
+        "model": { "type": "string", "minLength": 1 },
+        "parameters": {
+          "type": "object",
+          "description": "Sampling parameters; a parameter left out is the provider's default.",
+          "additionalProperties": false,
+          "properties": {
+            "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+            "topP": { "type": "number", "minimum": 0, "maximum": 1 },
+            "maxTokens": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "baseUrl": {
+          "type": "string",
+          "description": "Base URL of an OpenAI-compatible server (openai-compatible only)."
+        }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "description": "An Interviewer or an Evaluator.",
+      "required": ["key", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/definitions/key" },
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "prompt": {
+          "type": "string",
+          "description": "The Interviewer prompt layer, or the Evaluator's instructions."
+        },
+        "model": { "$ref": "#/definitions/model" }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "description": "A natural-language criterion for an LLM-judged Trigger, judged by an Evaluator.",
+      "required": ["key", "criterion", "evaluator"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/definitions/key" },
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "criterion": { "type": "string", "minLength": 1 },
+        "evaluator": {
+          "$ref": "#/definitions/key",
+          "description": "Key of an Evaluator."
+        }
+      }
+    },
+    "triggers": {
+      "type": "object",
+      "description": "When the Exchange's Trigger fires: any one of the conditions suffices.",
+      "additionalProperties": false,
+      "properties": {
+        "replies": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "After this many participant replies (0: off)."
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "This many seconds after the Exchange starts (0: off)."
+        },
+        "criteria": {
+          "type": "array",
+          "description": "Keys of criteria, each judged by its Evaluator after every reply.",
+          "items": { "$ref": "#/definitions/key" }
+        }
+      }
+    },
+    "exchangeSettings": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "cue": {
+          "type": "string",
+          "description": "The opening message, shown to the participant as written (Markdown)."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "The Exchange prompt layer."
+        },
+        "inputType": { "$ref": "#/definitions/inputType" },
+        "interviewer": {
+          "description": "Key of an Interviewer, or null.",
+          "anyOf": [{ "$ref": "#/definitions/key" }, { "type": "null" }]
+        },
+        "triggers": { "$ref": "#/definitions/triggers" },
+        "replyLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The participant cannot reply more than this many times (0 or absent: no limit)."
+        },
+        "messageOnComplete": {
+          "type": "string",
+          "description": "Shown to the participant when the Trigger fires."
+        },
+        "messageOnReplyLimit": {
+          "type": "string",
+          "description": "Shown to the participant when the reply limit is reached."
+        }
+      }
+    },
+    "exchange": {
+      "allOf": [
+        { "$ref": "#/definitions/exchangeSettings" },
+        {
+          "type": "object",
+          "required": ["key", "name"],
+          "properties": {
+            "key": { "$ref": "#/definitions/key" },
+            "id": { "$ref": "#/definitions/id" },
+            "name": true,
+            "description": true,
+            "cue": true,
+            "prompt": true,
+            "inputType": true,
+            "interviewer": true,
+            "triggers": true,
+            "replyLimit": true,
+            "messageOnComplete": true,
+            "messageOnReplyLimit": true
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "interactionSettings": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "prompt": {
+          "type": "string",
+          "description": "The Interaction prompt layer."
+        },
+        "participantInstructions": { "type": "string" },
+        "participantInstructionsOnComplete": { "type": "string" }
+      }
+    },
+    "interaction": {
+      "allOf": [
+        { "$ref": "#/definitions/interactionSettings" },
+        {
+          "type": "object",
+          "required": ["key", "name"],
+          "properties": {
+            "key": { "$ref": "#/definitions/key" },
+            "id": { "$ref": "#/definitions/id" },
+            "name": true,
+            "description": true,
+            "prompt": true,
+            "participantInstructions": true,
+            "participantInstructionsOnComplete": true,
+            "exchanges": {
+              "type": "array",
+              "description": "Keys of the Exchanges, in order.",
+              "items": { "$ref": "#/definitions/key" }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "participant": {
+      "type": "object",
+      "required": ["key", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/definitions/key" },
+        "id": { "$ref": "#/definitions/id" },
+        "kind": { "enum": ["human", "artificial"] },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "prompt": {
+          "type": "string",
+          "description": "The Participant prompt layer."
+        }
+      }
+    },
+    "keystroke": {
+      "type": "object",
+      "required": ["key", "timestamp"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The KeyboardEvent key value."
+        },
+        "timestamp": {
+          "type": "number",
+          "description": "The key event's DOM timeStamp: milliseconds since the page that recorded it loaded."
+        },
+        "timeOrigin": {
+          "type": ["number", "null"],
+          "description": "performance.timeOrigin of that page, in milliseconds since 1970 (null when not recorded)."
+        },
+        "createdAt": {
+          "$ref": "#/definitions/timestamp",
+          "description": "When the key press was saved, which is after the message was sent."
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "required": ["role", "content"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "role": { "enum": ["interviewer", "participant"] },
+        "content": { "type": "string" },
+        "inputType": { "$ref": "#/definitions/inputType" },
+        "createdAt": { "$ref": "#/definitions/timestamp" },
+        "generation": {
+          "type": "object",
+          "description": "What was sent to the language model to generate this message: provider, model, parameters, the prompt layers in order, the IDs of the messages sent as history, and the request and response times."
+        },
+        "keystrokes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/keystroke" }
+        }
+      }
+    },
+    "sessionExchange": {
+      "type": "object",
+      "required": ["exchange", "messages"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "exchange": {
+          "description": "Key of the Exchange it was created from, or null.",
+          "anyOf": [{ "$ref": "#/definitions/key" }, { "type": "null" }]
+        },
+        "order": { "type": "integer" },
+        "changes": {
+          "$ref": "#/definitions/exchangeSettings",
+          "description": "Settings that differ from the Exchange's (edited after the session was created)."
+        },
+        "started": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "dismissed": { "type": "boolean" },
+        "startedAt": { "$ref": "#/definitions/timestamp" },
+        "completedAt": { "$ref": "#/definitions/timestamp" },
+        "dismissedAt": {
+          "$ref": "#/definitions/timestamp",
+          "description": "When the participant clicked Done. In databases from before 2026 this is the time of the row's last update."
+        },
+        "completedBy": {
+          "type": ["string", "null"],
+          "description": "What completed the Exchange: \"replies\", \"time\", \"criterion\" or \"manual\" (null if not completed, or completed before this was recorded)."
+        },
+        "messages": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/message" }
+        }
+      }
+    },
+    "sessionInteraction": {
+      "type": "object",
+      "required": ["interaction", "exchanges"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "interaction": {
+          "description": "Key of the Interaction it was created from, or null.",
+          "anyOf": [{ "$ref": "#/definitions/key" }, { "type": "null" }]
+        },
+        "order": { "type": "integer" },
+        "changes": {
+          "$ref": "#/definitions/interactionSettings",
+          "description": "Settings that differ from the Interaction's."
+        },
+        "started": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "startedAt": { "$ref": "#/definitions/timestamp" },
+        "completedAt": { "$ref": "#/definitions/timestamp" },
+        "exchanges": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/sessionExchange" }
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "description": "One participant's Interactions in the Experiment.",
+      "required": ["participant", "interactions"],
+      "additionalProperties": false,
+      "properties": {
+        "participant": {
+          "$ref": "#/definitions/key",
+          "description": "Key of a participant."
+        },
+        "interactions": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/sessionInteraction" }
+        }
+      }
+    }
+  }
+}
