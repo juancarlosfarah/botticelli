@@ -135,6 +135,7 @@ export async function generateQuestion(
     ...(outcome.baseUrl ? { baseUrl: outcome.baseUrl } : {}),
     layers: call.layers,
     historyMessageIds: call.historyMessageIds,
+    ...(outcome.notes?.length ? { notes: outcome.notes } : {}),
     requestedAt: requestedAt.toISOString(),
     respondedAt: respondedAt.toISOString(),
   };

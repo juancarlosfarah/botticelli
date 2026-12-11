@@ -1,21 +1,17 @@
 import Language from '@shared/enums/Language';
-import Model from '@shared/enums/Model';
-import ModelProvider from '@shared/enums/ModelProvider';
+import type { ModelSettings } from '@shared/llm/providers';
 
 type Setting = {
   email: string;
-  modelProvider: ModelProvider;
-  model: Model;
-  apiKey: string;
   language: Language;
+  /** The language model that new Interviewers and Evaluators start with. */
+  defaultModel?: ModelSettings | null;
 };
 
 export type PatchOneSettingParams = {
   email: string;
-  modelProvider: ModelProvider;
-  model: Model;
-  apiKey: string;
   language?: Language;
+  defaultModel?: ModelSettings | null;
 };
 
 export default Setting;

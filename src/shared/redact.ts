@@ -23,3 +23,37 @@ export function redactSecrets(text: string): string {
     text,
   );
 }
+
+const SENSITIVE_KEY =
+  /^(api[-_]?key|authorization|x-api-key|x-goog-api-key|password|secret|token)$/i;
+
+/**
+ * Redacts secrets in any value about to be logged: strings, errors, and the
+ * strings and sensitive fields of plain objects and arrays.
+ */
+export function redactValue(value: unknown, depth = 0): unknown {
+  if (typeof value === 'string') {
+    return redactSecrets(value);
+  }
+  if (value instanceof Error) {
+    const copy = new Error(redactSecrets(value.message));
+    copy.name = value.name;
+    copy.stack = value.stack ? redactSecrets(value.stack) : undefined;
+    return copy;
+  }
+  if (value === null || typeof value !== 'object' || depth > 5) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => redactValue(item, depth + 1));
+  }
+  if (Object.getPrototypeOf(value) !== Object.prototype) {
+    return value;
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      SENSITIVE_KEY.test(key) ? '[redacted]' : redactValue(item, depth + 1),
+    ]),
+  );
+}
