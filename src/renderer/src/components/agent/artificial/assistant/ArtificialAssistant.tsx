@@ -10,6 +10,7 @@ import Typography from '@mui/joy/Typography';
 import log from 'electron-log/renderer';
 
 import CustomBreadcrumbs from '../../../layout/CustomBreadcrumbs';
+import { LanguageModelSummary } from '../../../llm/LanguageModelSection';
 import { fetchAgent, selectAgentById } from '../../AgentsSlice';
 
 export default function ArtificialAssistant(): ReactElement {
@@ -60,6 +61,7 @@ export default function ArtificialAssistant(): ReactElement {
       <Typography sx={{ whiteSpace: 'pre-wrap' }}>
         {agent.description}
       </Typography>
+      <LanguageModelSummary agent={agent} />
     </>
   );
 }
