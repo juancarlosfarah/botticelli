@@ -13,6 +13,10 @@ i18n
   .init({
     debug: true,
     fallbackLng: 'en',
+    // keys are the English sentences themselves (flat files), so a colon or a
+    // full stop in a sentence must not be read as a namespace or a path
+    nsSeparator: false,
+    keySeparator: false,
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },

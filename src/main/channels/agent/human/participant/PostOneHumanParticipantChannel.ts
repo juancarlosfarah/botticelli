@@ -20,7 +20,7 @@ export class PostOneHumanParticipantChannel extends PostOneChannel {
       request.responseChannel = `${this.getName()}:response`;
     }
 
-    const { description, name, email } = request.params;
+    const { description, name, email, modelInstructions } = request.params;
 
     if (!email) {
       event.sender.send(request.responseChannel, {
@@ -40,6 +40,7 @@ export class PostOneHumanParticipantChannel extends PostOneChannel {
     const agent = new HumanParticipant();
     agent.name = name;
     agent.description = description;
+    agent.modelInstructions = modelInstructions ?? '';
     agent.email = email;
 
     await AppDataSource.manager.save(agent);

@@ -1,0 +1,180 @@
+import log from 'electron-log/main';
+
+import InputType from '../../shared/enums/InputType';
+import {
+  TriggerKind,
+  evaluateCountAndTime,
+  parseCriterionVerdict,
+} from '../../shared/quiet/triggers';
+import { AppDataSource } from '../data-source';
+import { Exchange } from '../entity/Exchange';
+import { Message } from '../entity/Message';
+import { Complete } from '../llm/complete';
+import {
+  countParticipantReplies,
+  prepareCriterionCall,
+  prepareQuestionCall,
+} from './conversation';
+
+/** Loads an Exchange with everything needed to compose prompts and check Triggers. */
+export async function loadExchange(id: string): Promise<Exchange | null> {
+  return AppDataSource.getRepository(Exchange).findOne({
+    where: { id },
+    relations: {
+      assistant: true,
+      triggers: { evaluator: true },
+      interaction: { experiment: true, participant: true },
+    },
+  });
+}
+
+/** Loads the messages of an Exchange, with their senders. */
+export async function loadMessages(exchangeId: string): Promise<Message[]> {
+  return AppDataSource.getRepository(Message).find({
+    where: { exchange: { id: exchangeId } },
+    relations: { sender: true },
+  });
+}
+
+/**
+ * Marks an Exchange as completed by the given Trigger condition. Only the
+ * first completion is recorded, so concurrent checks cannot overwrite it.
+ */
+export async function completeExchange(
+  exchange: Exchange,
+  kind: TriggerKind,
+): Promise<void> {
+  log.debug(`completing exchange ${exchange.id} (${kind})`);
+  await AppDataSource.getRepository(Exchange).update(
+    { id: exchange.id, completed: false },
+    { completed: true, completedAt: new Date(), completedBy: kind },
+  );
+  exchange.completed = true;
+}
+
+/** Checks the reply-count and elapsed-time conditions of the Exchange's Trigger. */
+export function firedCountOrTime(
+  exchange: Exchange,
+  messages: Message[],
+  now: Date = new Date(),
+): TriggerKind.Replies | TriggerKind.Time | null {
+  // a rating item (Scale input) takes a single reply unless a count is set,
+  // as in the version of the app used in the case study
+  const afterReplies =
+    exchange.softLimit || (exchange.inputType === InputType.Scale ? 1 : 0);
+  return evaluateCountAndTime(
+    { afterReplies, afterSeconds: exchange.timeLimit },
+    {
+      participantReplies: countParticipantReplies(messages),
+      startedAt: exchange.startedAt,
+      now,
+    },
+  );
+}
+
+/**
+ * Asks the Evaluator of each criterion Trigger whether its natural-language
+ * criterion has been met. Returns true as soon as one is met.
+ */
+export async function criterionMet(
+  exchange: Exchange,
+  messages: Message[],
+  complete: Complete,
+): Promise<boolean> {
+  for (const trigger of exchange.triggers ?? []) {
+    const evaluator = trigger.evaluator;
+    if (!evaluator || typeof evaluator === 'string') {
+      log.warn(`trigger ${trigger.id} has no evaluator`);
+      continue;
+    }
+    const outcome = await complete(
+      evaluator,
+      prepareCriterionCall(
+        evaluator.description,
+        trigger.criteria,
+        exchange,
+        messages,
+      ),
+    );
+    log.debug(`trigger ${trigger.id} verdict:`, outcome.content);
+    if (parseCriterionVerdict(outcome.content)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Generates the next Question of an Exchange with the Exchange's Interviewer,
+ * prepending the configured QuIET prompt layers, and stores it together with
+ * a record of what was sent.
+ */
+export async function generateQuestion(
+  exchange: Exchange,
+  messages: Message[],
+  complete: Complete,
+): Promise<Message> {
+  const assistant = exchange.assistant;
+  const call = prepareQuestionCall(exchange, messages);
+
+  const requestedAt = new Date();
+  const outcome = await complete(assistant, call.messages);
+  const respondedAt = new Date();
+
+  const response = new Message();
+  response.content = outcome.content;
+  response.exchange = exchange.id;
+  response.sender = assistant;
+  // explicit timestamps keep millisecond precision (database defaults are per second)
+  response.createdAt = respondedAt;
+  response.generation = {
+    provider: outcome.provider,
+    model: outcome.model,
+    ...(outcome.responseModel ? { responseModel: outcome.responseModel } : {}),
+    parameters: outcome.parameters,
+    ...(outcome.baseUrl ? { baseUrl: outcome.baseUrl } : {}),
+    layers: call.layers,
+    historyMessageIds: call.historyMessageIds,
+    requestedAt: requestedAt.toISOString(),
+    respondedAt: respondedAt.toISOString(),
+  };
+
+  const repository = AppDataSource.getRepository(Message);
+  const { id } = await repository.save(response);
+  const saved = await repository.findOneBy({ id });
+  if (!saved) {
+    throw new Error(`message ${id} was saved but could not be read back`);
+  }
+  return saved;
+}
+
+/**
+ * One conversational turn after a participant reply: check the Exchange's
+ * Trigger, generate the next Question (always, so that participants can keep
+ * answering after the Trigger fired), then check criterion Triggers again
+ * with the new Question, as the original evaluator did.
+ */
+export async function respondToParticipant(
+  exchange: Exchange,
+  messages: Message[],
+  complete: Complete,
+): Promise<Message> {
+  if (!exchange.completed) {
+    const fired = firedCountOrTime(exchange, messages);
+    if (fired) {
+      await completeExchange(exchange, fired);
+    } else if (await criterionMet(exchange, messages, complete)) {
+      await completeExchange(exchange, TriggerKind.Criterion);
+    }
+  }
+
+  const question = await generateQuestion(exchange, messages, complete);
+
+  if (!exchange.completed && exchange.triggers?.length) {
+    if (await criterionMet(exchange, [...messages, question], complete)) {
+      await completeExchange(exchange, TriggerKind.Criterion);
+    }
+  }
+
+  return question;
+}

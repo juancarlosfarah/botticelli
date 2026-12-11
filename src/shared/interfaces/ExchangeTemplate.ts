@@ -14,6 +14,8 @@ type ExchangeTemplate = {
   triggers?: Trigger[];
   softLimit: number;
   hardLimit: number;
+  /** Elapsed-time Trigger in seconds (0 = off). */
+  timeLimit: number;
   email: string;
 };
 
@@ -34,6 +36,7 @@ export type PostOneExchangeTemplateParams = {
   inputType: InputType;
   softLimit?: number;
   hardLimit?: number;
+  timeLimit?: number;
   email: string;
 };
 
@@ -44,6 +47,10 @@ export type PatchOneExchangeTemplateParams = {
   instructions?: string;
   participantInstructionsOnComplete?: string;
   cue?: string;
+  inputType?: InputType;
+  softLimit?: number;
+  hardLimit?: number;
+  timeLimit?: number;
 };
 
 export type GetOneExchangeTemplateParams = {

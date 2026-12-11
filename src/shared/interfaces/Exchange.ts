@@ -24,9 +24,13 @@ type Exchange = {
   dismissed: boolean;
   softLimit: number;
   hardLimit: number;
+  /** Elapsed-time Trigger in seconds (0 = off). */
+  timeLimit: number;
+  /** Which Trigger condition completed the Exchange, if recorded. */
+  completedBy: string | null;
   startedAt: Date;
   completedAt: Date;
-  dismissedAt: Date;
+  dismissedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   email: string;

@@ -48,6 +48,13 @@ export class Exchange {
   @Column({ default: 0 })
   hardLimit: number = 0;
 
+  /**
+   * Elapsed-time Trigger: seconds after the Exchange starts after which it is
+   * marked as completed (0 = off). The reply-count Trigger is `softLimit`.
+   */
+  @Column({ default: 0 })
+  timeLimit: number = 0;
+
   @Column({ default: 0, nullable: true })
   order: number = 0;
 
@@ -97,12 +104,22 @@ export class Exchange {
   @Column({ default: null, type: 'datetime' })
   completedAt: Date;
 
+  /**
+   * Which Trigger condition completed the Exchange: `replies`, `time`,
+   * `criterion` or `manual` (null if not completed, or completed before this
+   * was recorded).
+   */
+  @Column({ type: 'text', nullable: true, default: null })
+  completedBy: string | null;
+
   @CreateDateColumn({ type: 'datetime' })
   createdAt: Date;
 
   @UpdateDateColumn({ type: 'datetime' })
   updatedAt: Date;
 
-  @UpdateDateColumn({ type: 'datetime' })
-  dismissedAt: Date;
+  // note: this was an @UpdateDateColumn until 2026, so in older databases it
+  // holds the time of the last update of the row rather than of the dismissal
+  @Column({ type: 'datetime', nullable: true, default: null })
+  dismissedAt: Date | null;
 }

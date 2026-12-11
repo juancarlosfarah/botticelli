@@ -50,6 +50,7 @@ import { PostManyAudiosChannel } from './channels/audio/PostAudiosMessageChannel
 import { PostOneAudioChannel } from './channels/audio/PostOneAudioChannel';
 import { PostManyKeyPressEventsChannel } from './channels/event/PostManyKeyPressEventsChannel';
 import { PostOneKeyPressEventChannel } from './channels/event/PostOneKeyPressEventChannel';
+import { CheckExchangeTriggersChannel } from './channels/exchange/CheckExchangeTriggersChannel';
 import { CompleteExchangeChannel } from './channels/exchange/CompleteExchangeChannel';
 import { DeleteOneExchangeChannel } from './channels/exchange/DeleteOneExchangeChannel';
 import { DeleteOneExchangeTemplateChannel } from './channels/exchange/DeleteOneExchangeTemplateChannel';
@@ -389,6 +390,7 @@ new Main().init([
   new StartExchangeChannel(),
   new DismissExchangeChannel(),
   new CompleteExchangeChannel(),
+  new CheckExchangeTriggersChannel(),
   new PatchOneExchangeTemplateChannel(),
   // messages
   new PostMessageChannel(),

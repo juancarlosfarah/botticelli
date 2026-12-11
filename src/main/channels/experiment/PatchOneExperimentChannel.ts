@@ -5,6 +5,7 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
+import { definedOnly } from '../../utils/definedOnly';
 import { PatchOneChannel } from '../common/PatchOneChannel';
 
 export class PatchOneExperimentChannel extends PatchOneChannel {
@@ -25,12 +26,13 @@ export class PatchOneExperimentChannel extends PatchOneChannel {
       return;
     }
 
-    const { id, name, description } = request.params;
+    const { id, name, description, modelInstructions } = request.params;
 
-    await AppDataSource.manager.update(Experiment, id, {
-      name,
-      description,
-    });
+    await AppDataSource.manager.update(
+      Experiment,
+      id,
+      definedOnly({ name, description, modelInstructions }),
+    );
 
     const repository = AppDataSource.getRepository(this.entity);
     const experiment = await repository.findOneBy({ id });

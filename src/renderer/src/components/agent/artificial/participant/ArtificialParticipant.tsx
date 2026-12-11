@@ -55,9 +55,15 @@ export default function ArtificialParticipant(): ReactElement {
       </Typography>
       <Typography>{agent.name}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{agent.description}</Typography>
+      <Typography sx={{ mt: 1 }} level="title-md">
+        {t('Participant prompt')}
+      </Typography>
+      <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+        {agent.modelInstructions || '—'}
+      </Typography>
     </>
   );
 }

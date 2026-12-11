@@ -33,7 +33,8 @@ export class PostMessageChannel implements IpcChannel {
 
     const { exchangeId, content, sender, inputType } = request.params;
 
-    log.debug(`posting message:`, content, `for exchange`, exchangeId);
+    // do not log message content: logs may be shared in bug reports
+    log.debug(`posting a message for exchange ${exchangeId}`);
 
     try {
       const messageRepository = AppDataSource.getRepository(Message);
@@ -67,6 +68,8 @@ export class PostMessageChannel implements IpcChannel {
       message.exchange = exchange;
       message.sender = senderAgent;
       message.inputType = inputType;
+      // explicit timestamps keep millisecond precision (database defaults are per second)
+      message.createdAt = new Date();
 
       const saved = await messageRepository.save(message);
 

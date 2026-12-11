@@ -11,10 +11,11 @@ import {
   Typography,
 } from '@mui/joy';
 import Input from '@mui/joy/Input';
-import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import { saveNewArtificialAssistant } from '../../AgentsSlice';
@@ -47,13 +48,6 @@ const NewArtificialAssistant = (): ReactElement => {
     }
   };
 
-  const handleChangeDescription = (
-    event: ChangeEvent<HTMLTextAreaElement>,
-  ): void => {
-    const value = event.target.value;
-    setDescription(value);
-  };
-
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     const value = event.target.value;
     setName(value);
@@ -78,14 +72,12 @@ const NewArtificialAssistant = (): ReactElement => {
           <Input value={name} onChange={handleChangeName} />
           <FormHelperText>{t("This is the agent's name.")}</FormHelperText>
         </FormControl>
-        <FormLabel>Description</FormLabel>
-        <Textarea value={description} onChange={handleChangeDescription} />
-        <FormHelperText>
-          {t(
-            "This is this agent's description, which will be sent to the language model.",
-          )}
-        </FormHelperText>
       </FormControl>
+      <PromptField
+        layer={PromptLayer.Interviewer}
+        value={description}
+        onChange={setDescription}
+      />
       <Button onClick={handleNewAgent}>{t('Save')}</Button>
     </>
   );

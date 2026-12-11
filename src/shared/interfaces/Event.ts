@@ -1,8 +1,11 @@
 import { Message } from './Message';
 
 export type KeyPressData = {
+  /** DOM `event.timeStamp`: milliseconds since `timeOrigin`. */
   timestamp: number;
   key: string;
+  /** `performance.timeOrigin` (epoch milliseconds) of the recording page. */
+  timeOrigin?: number;
 };
 
 export type KeyPressEvent = {

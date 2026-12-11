@@ -49,6 +49,13 @@ export class ExchangeTemplate {
   @Column({ default: 0 })
   hardLimit: number = 0;
 
+  /**
+   * Elapsed-time Trigger: seconds after the Exchange starts after which it is
+   * marked as completed (0 = off). The reply-count Trigger is `softLimit`.
+   */
+  @Column({ default: 0 })
+  timeLimit: number = 0;
+
   @ManyToOne(() => Agent, { eager: true })
   assistant: Relation<Agent>;
 

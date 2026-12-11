@@ -6,6 +6,8 @@ type Experiment = {
   id: string;
   description: string;
   name: string;
+  /** Experiment prompt (QuIET prompt layer). */
+  modelInstructions: string;
   interactions: Interaction[];
   interactionTemplates: ExperimentInteractionTemplate[];
   participants: Agent[];
@@ -15,6 +17,7 @@ type Experiment = {
 export type PostOneExperimentParams = {
   description: string;
   name: string;
+  modelInstructions?: string;
   email: string;
   // ids
   interactionTemplates: string[];
@@ -31,6 +34,7 @@ export type PatchOneExperimentParams = {
   id: string;
   name?: string;
   description?: string;
+  modelInstructions?: string;
 };
 
 export default Experiment;

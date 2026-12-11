@@ -53,8 +53,14 @@ export class PostOneExperimentChannel extends PostOneChannel {
       ExperimentInteractionTemplate,
     );
 
-    const { description, interactionTemplates, name, participants, email } =
-      request.params;
+    const {
+      description,
+      interactionTemplates,
+      name,
+      participants,
+      email,
+      modelInstructions,
+    } = request.params;
 
     if (!email) {
       event.sender.send(request.responseChannel, {
@@ -74,6 +80,7 @@ export class PostOneExperimentChannel extends PostOneChannel {
     const experiment = new Experiment();
     experiment.name = name;
     experiment.description = description;
+    experiment.modelInstructions = modelInstructions ?? '';
     experiment.email = email;
 
     // participants
@@ -186,6 +193,9 @@ export class PostOneExperimentChannel extends PostOneChannel {
                 exchange.assistant = exchangeTemplate.assistant;
                 exchange.softLimit = exchangeTemplate.softLimit;
                 exchange.hardLimit = exchangeTemplate.hardLimit;
+                exchange.timeLimit = exchangeTemplate.timeLimit;
+                exchange.participantInstructionsOnHardComplete =
+                  exchangeTemplate.participantInstructionsOnHardComplete;
                 exchange.description = exchangeTemplate.description;
                 exchange.inputType = exchangeTemplate.inputType;
                 exchange.interaction = savedInteraction;

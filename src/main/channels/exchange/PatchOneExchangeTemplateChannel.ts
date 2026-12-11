@@ -6,6 +6,7 @@ import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
 
+import { definedOnly } from '../../utils/definedOnly';
 import { PatchOneChannel } from '../common/PatchOneChannel';
 
 export class PatchOneExchangeTemplateChannel extends PatchOneChannel {
@@ -28,13 +29,35 @@ export class PatchOneExchangeTemplateChannel extends PatchOneChannel {
       return;
     }
 
-    const { id, name, description } = request.params;
-
-    // update  template
-    await AppDataSource.manager.update(ExchangeTemplate, id, {
+    const {
+      id,
       name,
       description,
-    });
+      instructions,
+      cue,
+      participantInstructionsOnComplete,
+      inputType,
+      softLimit,
+      hardLimit,
+      timeLimit,
+    } = request.params;
+
+    // update the template (only the fields that were sent)
+    await AppDataSource.manager.update(
+      ExchangeTemplate,
+      id,
+      definedOnly({
+        name,
+        description,
+        instructions,
+        cue,
+        participantInstructionsOnComplete,
+        inputType,
+        softLimit,
+        hardLimit,
+        timeLimit,
+      }),
+    );
 
     // refetch it after updating
     const repository = AppDataSource.getRepository(ExchangeTemplate);
