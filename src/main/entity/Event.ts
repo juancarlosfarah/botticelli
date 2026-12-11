@@ -26,9 +26,4 @@ export class Event {
   getCreatedAt(): void {
     this.createdAt = this.createdAt.toISOString();
   }
-
-  @AfterLoad()
-  getUpdatedAt(): void {
-    this.updatedAt = this.updatedAt.toISOString();
-  }
 }
