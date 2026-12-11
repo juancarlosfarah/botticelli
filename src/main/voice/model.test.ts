@@ -1,0 +1,139 @@
+import { createHash } from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { ReadableStream } from 'stream/web';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { WHISPER_MODEL, downloadVerified } from './model';
+
+const bytes = new TextEncoder().encode('a small stand-in for the model');
+const sha256 = createHash('sha256').update(bytes).digest('hex');
+
+/** A response that streams the body in chunks of `chunk` bytes. */
+const serve =
+  (body: Uint8Array, { status = 200, chunk = 7 } = {}) =>
+  async (): Promise<{
+    ok: boolean;
+    status: number;
+    body: ReadableStream<Uint8Array>;
+  }> => {
+    let offset = 0;
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      body: new ReadableStream<Uint8Array>({
+        pull(controller): void {
+          if (offset >= body.length) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(body.slice(offset, offset + chunk));
+          offset += chunk;
+        },
+      }),
+    };
+  };
+
+describe('downloadVerified', () => {
+  let dir: string;
+  let dest: string;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'botticelli-model-'));
+    dest = path.join(dir, 'models', 'ggml-base.bin');
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('saves a file that matches its size and checksum', async () => {
+    const progress: number[] = [];
+    await downloadVerified({
+      url: 'https://example.org/model',
+      size: bytes.length,
+      sha256,
+      dest,
+      fetch: serve(bytes),
+      onProgress: ({ received, total }) => {
+        expect(total).toBe(bytes.length);
+        progress.push(received);
+      },
+    });
+    expect(fs.readFileSync(dest)).toEqual(Buffer.from(bytes));
+    expect(progress.at(-1)).toBe(bytes.length);
+    expect(progress.length).toBeGreaterThan(1);
+    expect(fs.existsSync(`${dest}.partial`)).toBe(false);
+  });
+
+  it('keeps nothing when the checksum differs', async () => {
+    await expect(
+      downloadVerified({
+        url: 'https://example.org/model',
+        size: bytes.length,
+        sha256: '0'.repeat(64),
+        dest,
+        fetch: serve(bytes),
+      }),
+    ).rejects.toThrow(/checksum/);
+    expect(fs.existsSync(dest)).toBe(false);
+    expect(fs.existsSync(`${dest}.partial`)).toBe(false);
+  });
+
+  it('stops a download larger than expected', async () => {
+    await expect(
+      downloadVerified({
+        url: 'https://example.org/model',
+        size: 10,
+        sha256,
+        dest,
+        fetch: serve(bytes),
+      }),
+    ).rejects.toThrow(/larger than expected/);
+    expect(fs.readdirSync(path.dirname(dest))).toEqual([]);
+  });
+
+  it('rejects a download that stops early', async () => {
+    await expect(
+      downloadVerified({
+        url: 'https://example.org/model',
+        size: bytes.length + 1,
+        sha256,
+        dest,
+        fetch: serve(bytes),
+      }),
+    ).rejects.toThrow(/stopped early/);
+    expect(fs.existsSync(dest)).toBe(false);
+  });
+
+  it('reports HTTP errors', async () => {
+    await expect(
+      downloadVerified({
+        url: 'https://example.org/model',
+        size: bytes.length,
+        sha256,
+        dest,
+        fetch: serve(bytes, { status: 404 }),
+      }),
+    ).rejects.toThrow(/HTTP 404/);
+  });
+
+  it('pins a revision of the model, not a branch', () => {
+    expect(WHISPER_MODEL.url).toMatch(
+      /\/resolve\/[0-9a-f]{40}\/ggml-base\.bin$/,
+    );
+    expect(WHISPER_MODEL.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('downloads the model that the build workflow tests', () => {
+    const pins = JSON.parse(
+      fs.readFileSync(
+        path.resolve(__dirname, '../../../scripts/voice-tools.json'),
+        'utf8',
+      ),
+    );
+    expect(pins.model).toEqual({
+      file: WHISPER_MODEL.file,
+      url: WHISPER_MODEL.url,
+      size: WHISPER_MODEL.size,
+      sha256: WHISPER_MODEL.sha256,
+    });
+  });
+});
