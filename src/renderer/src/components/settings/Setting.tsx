@@ -141,6 +141,18 @@ const Settings = (): ReactElement => {
       >
         {t('Manage API keys')}
       </Button>
+
+      <Typography level="title-md" sx={{ mt: 2 }}>
+        {t('Voice input and updates')}
+      </Typography>
+      <Typography>
+        {t(
+          'The speech recognition model, and whether Botticelli checks for new versions.',
+        )}
+      </Typography>
+      <Button size="sm" sx={{ mt: 1 }} component={RouterLink} to="/setup">
+        {t('Set up Botticelli')}
+      </Button>
     </div>
   );
 };

@@ -155,3 +155,14 @@ export const LLM_PROVIDERS_STATUS_CHANNEL = 'llm:providers:status';
 export const SAVE_LLM_CREDENTIAL_CHANNEL = 'llm:credential:save';
 export const DELETE_LLM_CREDENTIAL_CHANNEL = 'llm:credential:delete';
 export const TEST_LLM_CONNECTION_CHANNEL = 'llm:connection:test';
+
+// first-run setup: voice input and updates
+export const VOICE_STATUS_CHANNEL = 'voice:status';
+export const DOWNLOAD_VOICE_MODEL_CHANNEL = 'voice:model:download';
+export const VOICE_MODEL_PROGRESS_CHANNEL = 'voice:model:download:progress';
+export const UPDATES_STATUS_CHANNEL = 'updates:status';
+export const CHECK_FOR_UPDATES_CHANNEL = 'updates:check';
+export const GET_UPDATE_CHANNEL = 'updates:get';
+export const INSTALL_UPDATE_CHANNEL = 'updates:install';
+export const UPDATES_CHANGED_CHANNEL = 'updates:changed';
+export const SET_APP_PREFERENCES_CHANNEL = 'preferences:set';
