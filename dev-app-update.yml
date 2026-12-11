@@ -1,3 +1,7 @@
-provider: generic
-url: https://example.com/auto-updates
+# Lets a development build read the update feed when
+# autoUpdater.forceDevUpdateConfig is set; installed copies use the
+# app-update.yml that electron-builder writes from electron-builder.yml.
+provider: github
+owner: juancarlosfarah
+repo: botticelli
 updaterCacheDirName: botticelli-updater
