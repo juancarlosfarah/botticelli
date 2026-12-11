@@ -76,16 +76,23 @@ yarn dev              # Start development server
 yarn start            # Start production preview
 
 # Building
-yarn build            # Build for current platform
-yarn build:win        # Build for Windows
-yarn build:mac        # Build for macOS
-yarn build:linux      # Build for Linux
+yarn build            # Bundle the app into out/
+yarn prepare:voice    # Put ffmpeg (and, with --whisper <path>, whisper-cli) in resources/bin
+yarn build:win        # Build the Windows installer
+yarn build:mac        # Build the macOS installers
+yarn build:linux      # Build the Linux packages
 
 # Code Quality
 yarn lint             # Run ESLint
 yarn format           # Format code with Prettier
 yarn typecheck        # Run TypeScript type checking
 ```
+
+Installers include the build machine's voice tools, so build each one on its
+own platform, as the [build workflow](.github/workflows/build.yml) does for
+every pull request and release. [Building and releasing](docs/releasing.md)
+explains the workflow, signing and updates; [Installing](docs/installing.md)
+is for people who use Botticelli.
 
 #### Recommended IDE Setup
 
