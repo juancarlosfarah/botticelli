@@ -26,15 +26,18 @@ import Option from '@mui/joy/Option';
 import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import InputType from '@shared/enums/InputType';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import capitalize from 'lodash.capitalize';
 import isNull from 'lodash.isnull';
 
 import { fetchAgents, selectAssistants } from '../agent/AgentsSlice';
 import { fetchTriggers, selectTriggers } from '../trigger/TriggersSlice';
 import { saveNewExchangeTemplate } from './ExchangeTemplatesSlice';
+import TriggerConditionFields from './TriggerConditionFields';
 
 const NewExchangeTemplate = (): ReactElement => {
   const dispatch = useDispatch<AppDispatch>();
@@ -58,6 +61,7 @@ const NewExchangeTemplate = (): ReactElement => {
   const [triggers, setTriggers] = useState<string[]>([]);
   const [softLimit, setSoftLimit] = useState<number>(0);
   const [hardLimit, setHardLimit] = useState<number>(0);
+  const [timeLimit, setTimeLimit] = useState<number>(0);
   const [inputType, setInputType] = useState<InputType>(InputType.Text);
 
   useEffect(() => {
@@ -84,6 +88,7 @@ const NewExchangeTemplate = (): ReactElement => {
         inputType,
         softLimit,
         hardLimit,
+        timeLimit,
         email: currentUser,
       }),
     );
@@ -107,13 +112,6 @@ const NewExchangeTemplate = (): ReactElement => {
     setDescription(value);
   };
 
-  const handleChangeInstructions = (
-    event: ChangeEvent<HTMLTextAreaElement>,
-  ): void => {
-    const value = event.target.value;
-    setInstructions(value);
-  };
-
   const handleChangeParticipantInstructionsOnComplete = (
     event: ChangeEvent<HTMLTextAreaElement>,
   ): void => {
@@ -124,38 +122,6 @@ const NewExchangeTemplate = (): ReactElement => {
   const handleChangeCue = (event: ChangeEvent<HTMLTextAreaElement>): void => {
     const value = event.target.value;
     setCue(value);
-  };
-
-  const handleChangeSoftLimit = (
-    event: ChangeEvent<HTMLInputElement>,
-  ): void => {
-    const value = event.target.value;
-    try {
-      const intValue = parseInt(value);
-      if (intValue < 0) {
-        setSoftLimit(0);
-      } else {
-        setSoftLimit(intValue);
-      }
-    } catch (_) {
-      setSoftLimit(0);
-    }
-  };
-
-  const handleChangeHardLimit = (
-    event: ChangeEvent<HTMLInputElement>,
-  ): void => {
-    const value = event.target.value;
-    try {
-      const intValue = parseInt(value);
-      if (intValue < 0) {
-        setHardLimit(0);
-      } else {
-        setHardLimit(intValue);
-      }
-    } catch (_) {
-      setHardLimit(0);
-    }
   };
 
   const handleChangeAssistant = (
@@ -212,15 +178,11 @@ const NewExchangeTemplate = (): ReactElement => {
         </FormHelperText>
       </FormControl>
 
-      <FormControl>
-        <FormLabel>Instructions</FormLabel>
-        <Textarea value={instructions} onChange={handleChangeInstructions} />
-        <FormHelperText>
-          {t(
-            'These are the instructions that will be sent to the language model.',
-          )}
-        </FormHelperText>
-      </FormControl>
+      <PromptField
+        layer={PromptLayer.Exchange}
+        value={instructions}
+        onChange={setInstructions}
+      />
 
       <FormControl>
         <FormLabel>Cue</FormLabel>
@@ -242,7 +204,7 @@ const NewExchangeTemplate = (): ReactElement => {
       </FormControl>
 
       <FormControl>
-        <FormLabel>Assistant</FormLabel>
+        <FormLabel>{t('Interviewer')}</FormLabel>
         <Select value={assistant} onChange={handleChangeAssistant}>
           {assistants.map((agent) => (
             <Option value={agent.id} key={agent.id}>
@@ -265,64 +227,56 @@ const NewExchangeTemplate = (): ReactElement => {
         </FormHelperText>
       </FormControl>
 
-      <FormControl>
-        <FormLabel>{t('Triggers')}</FormLabel>
-        <Select
-          multiple
-          value={triggers}
-          onChange={handleChangeTriggers}
-          renderValue={(selected): ReactElement => (
-            <Box sx={{ display: 'flex', gap: '0.25rem' }}>
-              {selected.map((selectedOption) => (
-                <Chip variant="soft" color="primary" key={selectedOption.value}>
-                  {selectedOption.label}
-                </Chip>
-              ))}
-            </Box>
-          )}
-          slotProps={{
-            listbox: {
-              sx: {
-                width: '100%',
+      <TriggerConditionFields
+        softLimit={softLimit}
+        onSoftLimitChange={setSoftLimit}
+        timeLimit={timeLimit}
+        onTimeLimitChange={setTimeLimit}
+        hardLimit={hardLimit}
+        onHardLimitChange={setHardLimit}
+      >
+        <FormControl>
+          <FormLabel>
+            {t('When a language model judges these criteria met')}
+          </FormLabel>
+          <Select
+            multiple
+            value={triggers}
+            onChange={handleChangeTriggers}
+            renderValue={(selected): ReactElement => (
+              <Box sx={{ display: 'flex', gap: '0.25rem' }}>
+                {selected.map((selectedOption) => (
+                  <Chip
+                    variant="soft"
+                    color="primary"
+                    key={selectedOption.value}
+                  >
+                    {selectedOption.label}
+                  </Chip>
+                ))}
+              </Box>
+            )}
+            slotProps={{
+              listbox: {
+                sx: {
+                  width: '100%',
+                },
               },
-            },
-          }}
-        >
-          {availableTriggers.map((trigger) => (
-            <Option value={trigger.id} key={trigger.id}>
-              {trigger.name}
-            </Option>
-          ))}
-        </Select>
-      </FormControl>
-
-      <FormControl>
-        <FormLabel>{t('Soft Limit')}</FormLabel>
-        <Input
-          slotProps={{ input: { type: 'number', interval: 1, min: 0 } }}
-          value={softLimit}
-          onChange={handleChangeSoftLimit}
-        />
-        <FormHelperText>
-          {t(
-            'When the exchange reaches this total number of user messages, the exchange will be marked as completed. Participants will be able to continue to send messages, but they will be also able to dismiss the exchange. Zero means there is no limit.',
-          )}
-        </FormHelperText>
-      </FormControl>
-
-      <FormControl>
-        <FormLabel>{t('Hard Limit')}</FormLabel>
-        <Input
-          slotProps={{ input: { type: 'number', interval: 1, min: 0 } }}
-          value={hardLimit}
-          onChange={handleChangeHardLimit}
-        />
-        <FormHelperText>
-          {t(
-            'When the exchange reaches this total number of user messages, the exchange will be marked as blocked. Participants will not longer be able to send messages. Zero means there is no limit.',
-          )}
-        </FormHelperText>
-      </FormControl>
+            }}
+          >
+            {availableTriggers.map((trigger) => (
+              <Option value={trigger.id} key={trigger.id}>
+                {trigger.name}
+              </Option>
+            ))}
+          </Select>
+          <FormHelperText>
+            {t(
+              'Optional. After each participant reply, the evaluator of each selected criterion reads the conversation and answers Yes or No.',
+            )}
+          </FormHelperText>
+        </FormControl>
+      </TriggerConditionFields>
 
       <Button onClick={handleNewExchangeTemplate}>{t('Save')}</Button>
     </>

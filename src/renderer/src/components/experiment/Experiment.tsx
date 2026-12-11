@@ -95,6 +95,12 @@ export default function Experiment(): ReactElement {
       </Typography>
       <Typography>{experiment.description}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
+        {t('Experiment prompt')}
+      </Typography>
+      <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+        {experiment.modelInstructions || '—'}
+      </Typography>
+      <Typography sx={{ mt: 1 }} level="title-md">
         Participants
       </Typography>
       <Sheet

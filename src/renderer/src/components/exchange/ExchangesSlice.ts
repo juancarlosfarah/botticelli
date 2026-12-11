@@ -5,6 +5,7 @@ import {
   createSlice,
 } from '@reduxjs/toolkit';
 import {
+  CHECK_EXCHANGE_TRIGGERS_CHANNEL,
   COMPLETE_EXCHANGE_CHANNEL,
   DELETE_ONE_EXCHANGE_CHANNEL,
   GET_MANY_EXCHANGES_CHANNEL,
@@ -124,6 +125,22 @@ export const completeExchange = createAsyncThunk<ExchangeResponse, string>(
   },
 );
 
+/**
+ * Asks the main process to re-check the reply-count and elapsed-time
+ * conditions of an Exchange's Trigger (e.g. when a time condition falls due).
+ */
+export const checkExchangeTriggers = createAsyncThunk<ExchangeResponse, string>(
+  'exchanges/checkExchangeTriggers',
+  async (id) => {
+    const response = await IpcService.send<ExchangeResponse, { id: string }>(
+      CHECK_EXCHANGE_TRIGGERS_CHANNEL,
+      { params: { id } },
+    );
+    log.debug(`checkExchangeTriggers response`);
+    return response;
+  },
+);
+
 export const dismissExchange = createAsyncThunk<ExchangeResponse, string>(
   'exchanges/dismissExchange',
   async (id, { dispatch }) => {
@@ -195,6 +212,12 @@ const exchangesSlice = createSlice({
       .addCase(completeExchange.fulfilled, (state, action) => {
         exchangesAdapter.setOne(state, action.payload);
         state.status = 'idle';
+      })
+      .addCase(checkExchangeTriggers.fulfilled, (state, action) => {
+        // the response is an error object if the exchange was not found
+        if (action.payload && 'id' in action.payload) {
+          exchangesAdapter.setOne(state, action.payload);
+        }
       })
       .addCase(saveNewExchange.fulfilled, (state, action) => {
         exchangesAdapter.addOne(state, action.payload);

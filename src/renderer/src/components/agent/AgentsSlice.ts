@@ -25,6 +25,14 @@ import log from 'electron-log/renderer';
 
 import { IpcService } from '../../services/IpcService';
 
+type NewParticipantParams = {
+  name: string;
+  description: string;
+  email: string | null;
+  /** The Participant prompt layer (optional). */
+  modelInstructions?: string;
+};
+
 const agentsAdapter = createEntityAdapter<Agent>();
 
 const initialState = agentsAdapter.getInitialState({
@@ -98,17 +106,18 @@ export const saveNewArtificialAssistant = createAsyncThunk<
 
 export const saveNewArtificialParticipant = createAsyncThunk<
   Agent,
-  { description: string; instructions: string }
+  NewParticipantParams
 >(
   'agents/artificial/participant/saveNew',
-  async ({ description, name, email }) => {
-    const response = await IpcService.send<{ agent: Agent }>(
+  async ({ description, name, email, modelInstructions }) => {
+    const response = await IpcService.send<Agent, NewParticipantParams>(
       POST_ONE_ARTIFICIAL_PARTICIPANT_CHANNEL,
       {
         params: {
           description,
           name,
           email,
+          modelInstructions,
         },
       },
     );
@@ -155,20 +164,24 @@ export const saveNewHumanAssistant = createAsyncThunk<
 
 export const saveNewHumanParticipant = createAsyncThunk<
   Agent,
-  { description: string; instructions: string }
->('agents/human/participant/saveNew', async ({ description, name, email }) => {
-  const response = await IpcService.send<{ agent: Agent }>(
-    POST_ONE_HUMAN_PARTICIPANT_CHANNEL,
-    {
-      params: {
-        description,
-        name,
-        email,
+  NewParticipantParams
+>(
+  'agents/human/participant/saveNew',
+  async ({ description, name, email, modelInstructions }) => {
+    const response = await IpcService.send<Agent, NewParticipantParams>(
+      POST_ONE_HUMAN_PARTICIPANT_CHANNEL,
+      {
+        params: {
+          description,
+          name,
+          email,
+          modelInstructions,
+        },
       },
-    },
-  );
-  return response;
-});
+    );
+    return response;
+  },
+);
 
 export const deleteAgent = createAsyncThunk<string | number, string | number>(
   'agents/deleteAgent',
@@ -214,16 +227,19 @@ export const editArtificialEvaluator = createAsyncThunk<
 export const editArtificialParticipant = createAsyncThunk<
   Agent,
   PatchOneAgentParams
->('agents/editArtificialParticipant', async ({ id, name, description }) => {
-  console.log(id, name, description);
-  const response = await IpcService.send<Agent, PatchOneAgentParams>(
-    PATCH_ONE_ARTIFICIAL_PARTICIPANT_CHANNEL,
-    {
-      params: { id, name, description },
-    },
-  );
-  return response;
-});
+>(
+  'agents/editArtificialParticipant',
+  async ({ id, name, description, modelInstructions }) => {
+    log.debug(`editing artificial participant ${id}`);
+    const response = await IpcService.send<Agent, PatchOneAgentParams>(
+      PATCH_ONE_ARTIFICIAL_PARTICIPANT_CHANNEL,
+      {
+        params: { id, name, description, modelInstructions },
+      },
+    );
+    return response;
+  },
+);
 
 export const editHumanAssistant = createAsyncThunk<Agent, PatchOneAgentParams>(
   'agents/editHumanAssistant',
@@ -242,16 +258,19 @@ export const editHumanAssistant = createAsyncThunk<Agent, PatchOneAgentParams>(
 export const editHumanParticipant = createAsyncThunk<
   Agent,
   PatchOneAgentParams
->('agents/editHumanParticipant', async ({ id, name, description }) => {
-  log.debug('Editing human participant:', { id, name, description });
-  const response = await IpcService.send<Agent, PatchOneAgentParams>(
-    PATCH_ONE_HUMAN_PARTICIPANT_CHANNEL,
-    {
-      params: { id, name, description },
-    },
-  );
-  return response;
-});
+>(
+  'agents/editHumanParticipant',
+  async ({ id, name, description, modelInstructions }) => {
+    log.debug(`editing human participant ${id}`);
+    const response = await IpcService.send<Agent, PatchOneAgentParams>(
+      PATCH_ONE_HUMAN_PARTICIPANT_CHANNEL,
+      {
+        params: { id, name, description, modelInstructions },
+      },
+    );
+    return response;
+  },
+);
 
 const agentsSlice = createSlice({
   name: 'agents',

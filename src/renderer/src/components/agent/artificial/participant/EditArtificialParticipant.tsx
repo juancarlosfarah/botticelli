@@ -13,7 +13,9 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { AppDispatch } from '@renderer/store';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import {
@@ -35,6 +37,9 @@ const EditArtificialParticipant = (): ReactElement => {
   const agent = useSelector((state) => selectAgentById(state, agentId));
   const [name, setName] = useState(agent?.name || '');
   const [description, setDescription] = useState(agent?.description || '');
+  const [modelInstructions, setModelInstructions] = useState(
+    agent?.modelInstructions || '',
+  );
 
   useEffect(() => {
     const query = { id: agentId };
@@ -47,6 +52,7 @@ const EditArtificialParticipant = (): ReactElement => {
     if (agent) {
       setName(agent.name);
       setDescription(agent.description);
+      setModelInstructions(agent.modelInstructions || '');
     }
   }, [agent]);
 
@@ -68,6 +74,7 @@ const EditArtificialParticipant = (): ReactElement => {
         id: agentId,
         description,
         name,
+        modelInstructions,
       }),
     );
     log.debug(type, payload);
@@ -102,9 +109,14 @@ const EditArtificialParticipant = (): ReactElement => {
       <Textarea value={description} onChange={handleChangeDescription} />
       <FormHelperText>
         {t(
-          "This is this agent's description, which will be sent to the language model.",
+          'An internal description of this participant. It is not sent to the language model: use the Participant prompt for that.',
         )}
       </FormHelperText>
+      <PromptField
+        layer={PromptLayer.Participant}
+        value={modelInstructions}
+        onChange={setModelInstructions}
+      />
       <Button onClick={handleEditAgent}>{t('Save')}</Button>
     </>
   );

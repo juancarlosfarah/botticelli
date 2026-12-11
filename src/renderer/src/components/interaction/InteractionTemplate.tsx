@@ -94,9 +94,11 @@ export default function InteractionTemplate(): ReactElement {
       <Typography>{interactionTemplate.description}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Model Instructions')}
+        {t('Interaction prompt')}
       </Typography>
-      <Typography>{interactionTemplate.modelInstructions}</Typography>
+      <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+        {interactionTemplate.modelInstructions || '—'}
+      </Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Participant Instructions')}

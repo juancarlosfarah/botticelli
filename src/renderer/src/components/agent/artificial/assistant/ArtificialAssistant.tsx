@@ -55,9 +55,11 @@ export default function ArtificialAssistant(): ReactElement {
       </Typography>
       <Typography>{agent.name}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Interviewer prompt')}
       </Typography>
-      <Typography>{agent.description}</Typography>
+      <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+        {agent.description}
+      </Typography>
     </>
   );
 }

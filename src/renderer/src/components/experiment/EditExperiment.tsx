@@ -13,7 +13,9 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import PromptField from '@renderer/components/common/PromptField';
 import { AppDispatch } from '@renderer/store';
+import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import {
@@ -38,6 +40,9 @@ export default function EditExperiment(): ReactElement {
 
   const [name, setName] = useState(experiment?.name || '');
   const [description, setDescription] = useState(experiment?.description || '');
+  const [modelInstructions, setModelInstructions] = useState(
+    experiment?.modelInstructions || '',
+  );
 
   useEffect(() => {
     dispatch(fetchExperiment({ id: experimentId }));
@@ -47,6 +52,7 @@ export default function EditExperiment(): ReactElement {
     if (experiment) {
       setName(experiment.name);
       setDescription(experiment.description);
+      setModelInstructions(experiment.modelInstructions || '');
     }
   }, [experiment]);
 
@@ -68,7 +74,14 @@ export default function EditExperiment(): ReactElement {
       return;
     }
     try {
-      await dispatch(editExperiment({ id: experimentId, name, description }));
+      await dispatch(
+        editExperiment({
+          id: experimentId,
+          name,
+          description,
+          modelInstructions,
+        }),
+      );
       navigate(`/experiments/${experimentId}`);
     } catch (error) {
       log.error(error);
@@ -104,6 +117,11 @@ export default function EditExperiment(): ReactElement {
           {t('This is the experiment description.')}
         </FormHelperText>
       </FormControl>
+      <PromptField
+        layer={PromptLayer.Experiment}
+        value={modelInstructions}
+        onChange={setModelInstructions}
+      />
       <Button onClick={handleEditExperiment}>{t('Save')}</Button>
     </>
   );
