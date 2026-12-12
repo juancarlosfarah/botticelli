@@ -96,8 +96,10 @@ export async function criterionMet(
         messages,
       ),
     );
-    log.debug(`trigger ${trigger.id} verdict:`, outcome.content);
-    if (parseCriterionVerdict(outcome.content)) {
+    const met = parseCriterionVerdict(outcome.content);
+    // the verdict's text can quote the participant: log the outcome only
+    log.debug(`trigger ${trigger.id}: criterion ${met ? '' : 'not '}met`);
+    if (met) {
       return true;
     }
   }

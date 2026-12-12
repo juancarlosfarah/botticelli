@@ -104,7 +104,8 @@ export class PostManyAudiosChannel implements IpcChannel {
     }
 
     log.debug(`audios of length `, audios.length);
-    log.debug(`post audios message: `, myMessage?.content);
+    // the message is the participant's words: log its id only
+    log.debug(`post audios message: ${myMessage?.id}`);
 
     event.sender.send(request.responseChannel, instanceToPlain(audios));
   }
