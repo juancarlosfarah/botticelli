@@ -82,20 +82,21 @@ export const transcribeAudio = createAsyncThunk<
       throw new Error('[transcribeAudio] Missing parameter: audioId');
     }
 
-    console.log('Transcribing:', blobPath);
-
     const response = await IpcService.send<
-      string,
+      string | { error?: string; detail?: string },
       GenerateAudioTranscriptionParams
     >(GENERATE_AUDIO_TRANSCRIPTION_CHANNEL, {
       params: { blobPath, exchangeId, participantId, audioId },
     });
 
-    const safeResponse =
-      typeof response === 'string' ? response : JSON.stringify(response);
-
-    console.log('Received transcription:', safeResponse);
-    return safeResponse;
+    // a failure must not become the participant's message
+    if (typeof response !== 'string') {
+      throw new Error(
+        response?.detail || response?.error || 'Transcription failed',
+      );
+    }
+    // the transcript is the participant's words: not logged
+    return response;
   },
 );
 

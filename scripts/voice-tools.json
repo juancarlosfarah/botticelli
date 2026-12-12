@@ -1,0 +1,24 @@
+{
+  "$comment": "The speech-to-text programs that installers ship. scripts/prepare-voice-tools.mjs checks ffmpeg against these SHA-256 checksums; the build workflow builds whisper.cpp from this commit and checks the model's checksum. Run the script with --record to print the checksum of a new ffmpeg binary.",
+  "ffmpeg": {
+    "version": "6.0",
+    "source": "https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.0",
+    "sha256": {
+      "darwin-arm64": "a90e3db6a3fd35f6074b013f948b1aa45b31c6375489d39e572bea3f18336584",
+      "darwin-x64": "cfe20936c83ecf5d68e424b87e8cc45b24dd6be81787810123bb964a0df686f9",
+      "linux-x64": "ed652b2f32e0851d1946894fb8333f5b677c1b2ce6b9d187910a67f8b99da028",
+      "win32-x64": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+    }
+  },
+  "whisper.cpp": {
+    "version": "1.9.6",
+    "repository": "https://github.com/ggml-org/whisper.cpp",
+    "commit": "96ec4d9823e9d0211944172da35f9f29134af990"
+  },
+  "model": {
+    "file": "ggml-base.bin",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
+    "size": 147951465,
+    "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+  }
+}

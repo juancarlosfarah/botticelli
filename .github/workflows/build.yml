@@ -1,0 +1,246 @@
+# Builds Botticelli's installers for macOS (Apple silicon and Intel), Windows
+# and Linux, each with ffmpeg and whisper.cpp for voice input.
+#
+# - Pull requests and pushes to main: the installers are kept as workflow
+#   artifacts for a week.
+# - A version tag (v1.2.3, matching package.json): they are attached to a
+#   draft GitHub Release, which a maintainer checks and publishes.
+#
+# Signing is optional and uses repository secrets; without them the builds are
+# unsigned. See docs/releasing.md.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # whisper.cpp v1.9.6, as in scripts/voice-tools.json
+  WHISPER_CPP_COMMIT: 96ec4d9823e9d0211944172da35f9f29134af990
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check that the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version in package.json ($version)."
+            exit 1
+          fi
+
+      - name: Install
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - run: yarn test
+
+  installers:
+    name: Installer (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS, Apple silicon
+            runner: macos-15
+            os: mac
+            platform: darwin
+            arch: arm64
+          - name: macOS, Intel
+            runner: macos-15-intel
+            os: mac
+            platform: darwin
+            arch: x64
+          - name: Windows
+            runner: windows-2022
+            os: win
+            platform: win32
+            arch: x64
+          - name: Linux
+            runner: ubuntu-22.04
+            os: linux
+            platform: linux
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # in case sqlite3 is built from source: node-gyp 9 needs distutils
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - name: Check out whisper.cpp
+        uses: actions/checkout@v4
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: ${{ env.WHISPER_CPP_COMMIT }}
+          path: .whisper.cpp
+          persist-credentials: false
+
+      - name: Restore whisper-cli
+        id: whisper-cache
+        uses: actions/cache@v4
+        with:
+          path: .whisper.cpp/build-botticelli/bin
+          key: whisper-cli-${{ matrix.platform }}-${{ matrix.arch }}-${{ env.WHISPER_CPP_COMMIT }}-${{ hashFiles('scripts/build-whisper.sh') }}
+
+      - name: Build whisper-cli
+        if: steps.whisper-cache.outputs.cache-hit != 'true'
+        run: bash scripts/build-whisper.sh .whisper.cpp ${{ matrix.arch }}
+
+      - name: Prepare ffmpeg and whisper-cli
+        run: |
+          whisper=""
+          for program in .whisper.cpp/build-botticelli/bin/whisper-cli .whisper.cpp/build-botticelli/bin/Release/whisper-cli.exe; do
+            if [ -f "$program" ]; then whisper="$program"; fi
+          done
+          strict=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then strict="--strict"; fi
+          node scripts/prepare-voice-tools.mjs --whisper "$whisper" --whisper-src .whisper.cpp $strict
+
+      - name: Restore the Whisper model
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: whisper-model-60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe
+          enableCrossOsArchive: true
+
+      # transcribes whisper.cpp's sample recording with the programs this
+      # installer ships, as the app does; downloads the model if needed
+      - name: Test voice input
+        env:
+          BOTTICELLI_SMOKE_TOOLS: resources/bin/${{ matrix.platform }}-${{ matrix.arch }}
+          BOTTICELLI_SMOKE_MODEL: .models/ggml-base.bin
+          BOTTICELLI_SMOKE_SAMPLE: .whisper.cpp/samples/jfk.mp3
+        run: yarn vitest run src/main/voice/transcribe.smoke.test.ts
+
+      - name: Build
+        run: yarn electron-vite build
+
+      - name: Package
+        env:
+          SECRET_MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          SECRET_MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          SECRET_APPLE_ID: ${{ secrets.APPLE_ID }}
+          SECRET_APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          SECRET_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SECRET_WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          SECRET_WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          args=(--${{ matrix.os }} --${{ matrix.arch }} --publish never)
+          # electron-builder treats an empty variable as a certificate: set
+          # only the ones that have a value
+          export CSC_IDENTITY_AUTO_DISCOVERY=false
+          if [ "${{ matrix.os }}" = mac ] && [ -n "$SECRET_MAC_CSC_LINK" ]; then
+            export CSC_LINK="$SECRET_MAC_CSC_LINK" CSC_KEY_PASSWORD="$SECRET_MAC_CSC_KEY_PASSWORD"
+            export CSC_IDENTITY_AUTO_DISCOVERY=true
+            args+=(-c.extraMetadata.botticelliBuild.macSigned=true)
+            if [ -n "$SECRET_APPLE_ID" ] && [ -n "$SECRET_APPLE_TEAM_ID" ]; then
+              export APPLE_ID="$SECRET_APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$SECRET_APPLE_APP_SPECIFIC_PASSWORD"
+              args+=("-c.mac.notarize.teamId=$SECRET_APPLE_TEAM_ID")
+            fi
+          fi
+          if [ "${{ matrix.os }}" = win ] && [ -n "$SECRET_WIN_CSC_LINK" ]; then
+            export WIN_CSC_LINK="$SECRET_WIN_CSC_LINK" WIN_CSC_KEY_PASSWORD="$SECRET_WIN_CSC_KEY_PASSWORD"
+          fi
+          yarn electron-builder "${args[@]}"
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: botticelli-${{ matrix.os }}-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.blockmap
+            dist/latest*.yml
+          if-no-files-found: error
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/v') && 30 || 7 }}
+          compression-level: 0
+
+  release:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, installers]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # only js-yaml is needed, for merge-latest-mac.mjs
+      - name: Install, without build scripts
+        run: |
+          corepack enable
+          yarn install --immutable --mode=skip-build
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Collect the files
+        run: |
+          mkdir release
+          node scripts/merge-latest-mac.mjs \
+            artifacts/botticelli-mac-x64/latest-mac.yml \
+            artifacts/botticelli-mac-arm64/latest-mac.yml \
+            release/latest-mac.yml
+          find artifacts -type f ! -name latest-mac.yml -exec cp {} release/ \;
+          # the checksum of every file, for people who check their download
+          (cd release && sha256sum -- * > ../SHA256SUMS.txt)
+          mv SHA256SUMS.txt release/
+          ls -l release
+
+      # a draft is visible only to the repository's collaborators
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null | grep -q true; then
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/* \
+              --draft --verify-tag \
+              --title "Botticelli ${GITHUB_REF_NAME#v}" \
+              --generate-notes
+          fi

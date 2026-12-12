@@ -91,10 +91,6 @@ export default function VoiceInput({
             }),
           ).unwrap();
 
-          console.log(
-            `[DEBUG] Transcription for ${chunk.id}: "${transcription}"`,
-          );
-
           if (!transcription.trim()) {
             console.warn('Transcription is empty for chunk', chunk.id);
             transcription = '[empty transcription]';
@@ -122,7 +118,7 @@ export default function VoiceInput({
         return;
       }
 
-      const result = await dispatch(
+      await dispatch(
         sendAudios({
           interactionId,
           exchangeId,
@@ -140,7 +136,6 @@ export default function VoiceInput({
         }),
       ).unwrap();
 
-      console.log('[SEND] sendAudios succeeded:', result);
       setAudioChunks([]);
       dispatch(resetAudioStatus());
     } catch (err) {

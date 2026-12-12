@@ -39,4 +39,7 @@ database.sqlite
 
 # vendored binaries and runtime output
 resources/ffmpeg/
+# made by scripts/prepare-voice-tools.mjs
+resources/bin/
+resources/licenses/
 src/saved_audios/

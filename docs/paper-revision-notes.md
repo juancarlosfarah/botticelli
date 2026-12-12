@@ -82,7 +82,8 @@ dataset's proposed statement already names "the Botticelli application at [DOI]"
 > software released under the [GNU Affero General Public License, version 3] at
 > https://github.com/juancarlosfarah/botticelli. Version 1.0.0, described in Section 3.4, is archived
 > at https://doi.org/10.5281/zenodo.[v1.0.0], and the version that conducted the interviews of the
-> case study at https://doi.org/10.5281/zenodo.[study]. The configuration of the case study is
+> case study at https://doi.org/10.5281/zenodo.[study]. Installers for macOS, Windows and Linux are
+> published with every version from 1.0.0 on. The configuration of the case study is
 > distributed with the dataset and with the software (`examples/riph-case-study.botticelli.json`), and
 > can be loaded into Botticelli to run the same interviews. The analysis code is available at
 > [analysis code DOI].

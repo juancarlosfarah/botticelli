@@ -99,6 +99,15 @@ import { GenerateResponseChannel } from './channels/response/GenerateResponseCha
 import { GetManySettingsChannel } from './channels/settings/GetManySettingsChannel';
 import { GetOneSettingChannel } from './channels/settings/GetOneSettingChannel';
 import { PatchOneSettingChannel } from './channels/settings/PatchOneSettingChannel';
+import {
+  CheckForUpdatesChannel,
+  DownloadVoiceModelChannel,
+  GetUpdateChannel,
+  InstallUpdateChannel,
+  SetAppPreferencesChannel,
+  UpdatesStatusChannel,
+  VoiceStatusChannel,
+} from './channels/setup/SetupChannels';
 import { DeleteOneSimulationChannel } from './channels/simulation/DeleteOneSimulationChannel';
 import { GetManySimulationsChannel } from './channels/simulation/GetManySimulationsChannel';
 import { GetOneSimulationChannel } from './channels/simulation/GetOneSimulationChannel';
@@ -112,6 +121,8 @@ import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel'
 import { AppDataSource } from './data-source';
 import { IpcChannel } from './interfaces/IpcChannel';
 import MenuFactory from './menu';
+import { checkForUpdatesOnStart } from './updates';
+import { currentVoiceTools } from './voice';
 
 // never write API keys or tokens to the logs
 log.hooks.push((message) => ({
@@ -161,48 +172,15 @@ class Main {
             isQuitting = true;
           });
 
-          if (app.isPackaged) {
-            const platformDir =
-              process.platform === 'win32' ? 'win' : process.platform;
-
-            const whisperBin = {
-              darwin: 'main',
-              linux: 'main',
-              win: 'main.exe',
-            }[platformDir];
-
-            const whisperBinaryPath = path.join(
-              process.resourcesPath,
-              'whisper-bin',
-              platformDir,
-              whisperBin,
-            );
-
-            if (fs.existsSync(whisperBinaryPath)) {
-              process.env.WHISPER_CPP_DIR = path.dirname(whisperBinaryPath);
-              process.env.WHISPER_CPP_BIN = whisperBinaryPath;
-
-              log.info(
-                '[INIT] whisper-node initialized with prebuilt binary:',
-                whisperBinaryPath,
-              );
-            } else {
-              log.error(
-                '[INIT] whisper-node binary not found at:',
-                whisperBinaryPath,
-              );
-              log.info('[INIT] resourcesPath:', process.resourcesPath);
-            }
-
-            const resolvedFfmpegPath = path.join(
-              process.resourcesPath,
-              'ffmpeg',
-            );
-            log.info('[INIT] resolved FFmpeg path:', resolvedFfmpegPath);
-          } else {
-            const resolvedFfmpegPath = require('ffmpeg-static');
-            log.info('[INIT] resolved FFmpeg path (dev):', resolvedFfmpegPath);
-          }
+          const voice = currentVoiceTools().status;
+          log.info(
+            voice.available
+              ? '[voice] speech-to-text tools found'
+              : `[voice] voice input is not set up: ${voice.missing.join(
+                  ', ',
+                )} missing`,
+          );
+          checkForUpdatesOnStart();
 
           app.on('activate', () => {
             // re-create a window in the app when the
@@ -414,6 +392,16 @@ new Main().init([
   new SaveLlmCredentialChannel(),
   new DeleteLlmCredentialChannel(),
   new TestLlmConnectionChannel(),
+  // first-run setup: voice input and updates
+  new VoiceStatusChannel(),
+  new DownloadVoiceModelChannel(),
+  new UpdatesStatusChannel(),
+  new CheckForUpdatesChannel(),
+  new GetUpdateChannel(),
+  new InstallUpdateChannel(() => {
+    isQuitting = true;
+  }),
+  new SetAppPreferencesChannel(),
   new PatchOneExchangeTemplateChannel(),
   // messages
   new PostMessageChannel(),
