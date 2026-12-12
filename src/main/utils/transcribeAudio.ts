@@ -4,7 +4,7 @@ import path from 'path';
 
 import { currentVoiceTools } from '../voice';
 import { transcribeFile } from '../voice/transcribe';
-import { getUserAudioPath } from './path';
+import { getUserAudioPath, isFileId } from './path';
 
 /**
  * Transcribes a recording with the speech-to-text tools of this copy of the
@@ -32,7 +32,7 @@ export const transcribeAudio = async ({
   const folder = getUserAudioPath();
   const input = path.resolve(blobPath);
   const inside = path.relative(folder, input);
-  if (!/^[A-Za-z0-9_-]+$/.test(audioId)) {
+  if (!isFileId(audioId)) {
     throw new Error('Invalid recording id.');
   }
   if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) {

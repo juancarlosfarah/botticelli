@@ -1,4 +1,4 @@
-import { getUserAudioPath } from '@main/utils/path';
+import { getUserAudioPath, isFileId } from '@main/utils/path';
 import { GET_MANY_AUDIOS_CHANNEL } from '@shared/channels';
 import { GetManyAudiosParams } from '@shared/interfaces/Audio';
 import { instanceToPlain } from 'class-transformer';
@@ -8,10 +8,7 @@ import { existsSync, promises as fs } from 'fs';
 import * as path from 'path';
 
 import { IpcRequest } from '../../../shared/interfaces/IpcRequest';
-import { AppDataSource } from '../../data-source';
-import { Audio } from '../../entity/Audio';
 import { IpcChannel } from '../../interfaces/IpcChannel';
-import { GetOneChannel } from '../common/GetOneChannel';
 
 export class GetManyAudioChannel implements IpcChannel {
   getName(): string {
@@ -33,6 +30,12 @@ export class GetManyAudioChannel implements IpcChannel {
     }
     const audioBuffers: ArrayBuffer[] = [];
     const { messageId } = request.params;
+    // the id names the folder to read: keep it to the recordings folder
+    if (!isFileId(messageId)) {
+      log.warn(`[${this.getName()}] refused an invalid message id`);
+      event.sender.send(request.responseChannel, []);
+      return;
+    }
 
     const messagePath = getUserAudioPath(messageId);
     log.debug('getManyAudios will read from:', messagePath);
