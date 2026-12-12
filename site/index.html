@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; img-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Botticelli: LLM-powered semi-structured interviews for experiments</title>
+  <meta name="description" content="Botticelli is an open-source desktop app for configuring and running LLM-powered semi-structured interviews in experiments, and the reference implementation of the QuIET model.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/download.js" defer></script>
+  <script src="assets/copy.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top"><img src="assets/icon.png" width="28" height="28" alt=""> Botticelli</a>
+      <a class="header-link" href="https://github.com/juancarlosfarah/botticelli">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero wrap">
+      <img class="hero-icon" src="assets/icon.png" width="96" height="96" alt="Botticelli app icon">
+      <h1>Botticelli</h1>
+      <p class="lead">A desktop app for configuring and running LLM-powered semi-structured interviews in experiments, and the open-source reference implementation of the <a href="#concepts">QuIET model</a>.</p>
+      <div class="actions" id="hero-actions">
+        <a class="button button-primary" id="hero-download" href="https://github.com/juancarlosfarah/botticelli/releases">Download</a>
+        <a class="button" href="https://github.com/juancarlosfarah/botticelli">View on GitHub</a>
+      </div>
+      <p class="hero-note" id="hero-note">For macOS, Windows and Linux. <a href="#download">All downloads</a></p>
+      <nav class="toc" aria-label="On this page">
+        <ul role="list">
+          <li><a href="#download">Download</a></li>
+          <li><a href="#quick-start">Quick start</a></li>
+          <li><a href="#concepts">QuIET concepts</a></li>
+          <li><a href="#case-study">Case study</a></li>
+          <li><a href="#unsigned">Unsigned apps</a></li>
+          <li><a href="#cite">How to cite</a></li>
+        </ul>
+      </nav>
+    </section>
+
+    <section class="section" id="download">
+      <div class="wrap">
+        <h2>Download</h2>
+        <p>Installers for macOS, Windows and Linux are attached to each <a href="https://github.com/juancarlosfarah/botticelli/releases">release on GitHub</a>. The builds are not code-signed yet, so your system asks you to confirm the first launch: see <a href="#unsigned">Running unsigned apps</a>.</p>
+        <div class="notice" id="release-status" role="status" hidden></div>
+
+        <div class="platforms">
+          <div class="platform" data-os="mac">
+            <h3>macOS</h3>
+            <ul class="installers" role="list">
+              <li><a class="button installer" data-target="mac-arm64" href="https://github.com/juancarlosfarah/botticelli/releases"><span>Apple silicon <span class="installer-type">.dmg</span></span></a></li>
+              <li><a class="button installer" data-target="mac-x64" href="https://github.com/juancarlosfarah/botticelli/releases"><span>Intel <span class="installer-type">.dmg</span></span></a></li>
+            </ul>
+            <p class="hint" id="mac-hint">Not sure which? Apple menu → About This Mac → Chip. An Apple M chip means Apple silicon; Macs that list a Processor instead use Intel.</p>
+          </div>
+          <div class="platform" data-os="windows">
+            <h3>Windows</h3>
+            <ul class="installers" role="list">
+              <li><a class="button installer" data-target="win-x64" href="https://github.com/juancarlosfarah/botticelli/releases"><span>Installer (x64) <span class="installer-type">.exe</span></span></a></li>
+            </ul>
+          </div>
+          <div class="platform" data-os="linux">
+            <h3>Linux</h3>
+            <ul class="installers" role="list">
+              <li><a class="button installer" data-target="linux-appimage" href="https://github.com/juancarlosfarah/botticelli/releases"><span>Most distributions <span class="installer-type">.AppImage</span></span></a></li>
+              <li><a class="button installer" data-target="linux-deb" href="https://github.com/juancarlosfarah/botticelli/releases"><span>Debian, Ubuntu <span class="installer-type">.deb</span></span></a></li>
+            </ul>
+            <p class="hint">Both are for 64-bit x86 (x86-64) computers.</p>
+          </div>
+        </div>
+        <p class="hint" id="requirements">Botticelli runs on macOS 10.13 or later, Windows 10 and 11, and 64-bit Linux. Voice input needs a little more: macOS 13.3 or later and, on Intel and AMD processors, AVX2 (most processors from 2013 on).</p>
+        <p id="checksums">Every release also lists a SHA-256 checksum for each installer in <code>SHA256SUMS.txt</code>: see <a href="#verify">Verify a download</a>.</p>
+
+        <h3 id="build-from-source">Build from source</h3>
+        <p>With Git, Node.js and Yarn installed (the <a href="https://github.com/juancarlosfarah/botticelli#readme">README</a> lists the versions), run:</p>
+        <div class="code-block"><pre data-copy="commands"><code>git clone https://github.com/juancarlosfarah/botticelli.git
+cd botticelli
+yarn install
+yarn dev</code></pre></div>
+        <p>This starts the app in development mode. Voice input needs ffmpeg and whisper.cpp, which the installers include: to use it in development, follow <a href="https://github.com/juancarlosfarah/botticelli/blob/main/docs/releasing.md#voice-input">Voice input</a> in the guide to building and releasing. The README also explains how to package installers.</p>
+      </div>
+    </section>
+
+    <section class="section" id="quick-start">
+      <div class="wrap">
+        <h2>Quick start</h2>
+        <ol class="steps" role="list">
+          <li>
+            <h3>Install</h3>
+            <p>Download the installer for your system from the <a href="#download">Download section</a> and install it: open the <code>.dmg</code> and drag Botticelli to Applications, run the Windows installer, or use the AppImage or <code>.deb</code> on Linux.</p>
+          </li>
+          <li>
+            <h3>Open the app</h3>
+            <p>The builds are not code-signed yet, so macOS and Windows warn you on the first launch. <a href="#unsigned">Running unsigned apps</a> shows how to open Botticelli anyway.</p>
+          </li>
+          <li>
+            <h3>Set up Botticelli</h3>
+            <p>Log in with your e-mail address; there is no password. The first time, Botticelli opens <strong>Set up Botticelli</strong>, which you can reopen from <strong>Settings</strong>:</p>
+            <ul>
+              <li><strong>A language model.</strong> Click <strong>Set up a language model</strong> and choose a provider: OpenAI, Anthropic, Google Gemini, or an OpenAI-compatible endpoint such as a local Ollama server, for which you also enter a <strong>Base URL</strong> (for example <code>http://localhost:11434/v1</code>). Paste an API key, press <strong>Test connection</strong>, then <strong>Save</strong>.</li>
+              <li><strong>Voice input</strong>, if you want it. Participants can speak instead of typing; their recordings are transcribed on your computer with Whisper, whose model (148 MB) you download here once.</li>
+              <li><strong>Updates.</strong> Botticelli checks GitHub for a new version when it starts, unless you turn this off, and downloads nothing until you click.</li>
+            </ul>
+            <p>Keys are encrypted with your operating system's keychain through Electron <code>safeStorage</code> and are never written to exports or logs. You can change them later in <strong>Settings → Language model providers</strong>.</p>
+          </li>
+          <li>
+            <h3>Load the example or build your own</h3>
+            <p>Choose <strong>Experiments → Load case-study example</strong> to load the protocol from the <a href="#case-study">case study</a>, or build your own Experiment from the components described in <a href="#concepts">QuIET concepts in the app</a>.</p>
+          </li>
+          <li>
+            <h3>Run a session</h3>
+            <p>Open the Experiment page, pick a participant and start the Interaction.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="concepts">
+      <div class="wrap">
+        <h2>QuIET concepts in the app</h2>
+        <p>QuIET (Question, Interaction, Exchange, Trigger) is the model described in the accompanying paper (in review). An Experiment runs a sequence of Interactions with each participant, and each Interaction is a sequence of Exchanges. Within an Exchange, the LLM Interviewer generates Questions; Triggers decide when the Exchange can move on.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <caption>Where each component lives in Botticelli</caption>
+            <thead>
+              <tr>
+                <th scope="col">Component</th>
+                <th scope="col">Where in the app</th>
+                <th scope="col">What you set</th>
+                <th scope="col">Prompt layer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Experiment</th>
+                <td data-label="Where in the app"><strong>Experiments</strong> page</td>
+                <td data-label="What you set">Name, Description, <strong>Experiment prompt</strong>, Participants, and the ordered Interaction templates</td>
+                <td data-label="Prompt layer">Experiment prompt</td>
+              </tr>
+              <tr>
+                <th scope="row">Interaction</th>
+                <td data-label="Where in the app"><strong>Interactions → Templates</strong></td>
+                <td data-label="What you set"><strong>Interaction prompt</strong>, participant instructions, and the ordered Exchanges</td>
+                <td data-label="Prompt layer">Interaction prompt</td>
+              </tr>
+              <tr>
+                <th scope="row">Exchange</th>
+                <td data-label="Where in the app"><strong>Exchanges → Templates</strong></td>
+                <td data-label="What you set"><strong>Cue</strong> (shown to the participant), <strong>Exchange prompt</strong>, and input type: Text, Voice, or Scale for single-response rating items such as a 1–7 Likert item</td>
+                <td data-label="Prompt layer">Exchange prompt</td>
+              </tr>
+              <tr>
+                <th scope="row">Trigger</th>
+                <td data-label="Where in the app">Set per Exchange template; LLM-judged criteria live on the <strong>Triggers</strong> page</td>
+                <td data-label="What you set"><strong>After N participant replies</strong>, <strong>after N seconds</strong>, and/or <strong>LLM-judged criteria</strong>: a natural-language criterion plus an Evaluator agent. The Exchange can move on once any configured Trigger fires; participants may keep replying unless a hard limit is set.</td>
+                <td data-label="Prompt layer">None</td>
+              </tr>
+              <tr>
+                <th scope="row">Question</th>
+                <td data-label="Where in the app">Generated at run time</td>
+                <td data-label="What you set">Nothing: the Question is the only component the LLM generates</td>
+                <td data-label="Prompt layer">None</td>
+              </tr>
+              <tr>
+                <th scope="row">Interviewer</th>
+                <td data-label="Where in the app"><strong>Agents → Artificial → Assistants</strong></td>
+                <td data-label="What you set"><strong>Interviewer prompt</strong>, provider, model and parameters (temperature, top-p, max tokens)</td>
+                <td data-label="Prompt layer">Interviewer prompt</td>
+              </tr>
+              <tr>
+                <th scope="row">Participant</th>
+                <td data-label="Where in the app"><strong>Agents → Human → Participants</strong></td>
+                <td data-label="What you set">An optional <strong>Participant prompt</strong>; leave it empty for an anonymous participant</td>
+                <td data-label="Prompt layer">Participant prompt</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="prompt-composition">Prompt composition</h3>
+        <p>At every LLM call, the configured prompt layers are prepended in this fixed order:</p>
+        <ol class="layers" role="list">
+          <li>Interviewer</li>
+          <li>Experiment</li>
+          <li>Participant</li>
+          <li>Interaction</li>
+          <li>Exchange</li>
+        </ol>
+        <p>Empty layers are skipped and the order of the rest is kept. In the case study, for example, only the Interviewer, Interaction and Exchange prompts were set, so every call combined those three, in that order.</p>
+
+        <h3 id="templates">Templates</h3>
+        <p>Interaction and Exchange templates are instantiated for each participant when the Experiment is created.</p>
+
+        <h3 id="logging">Logging</h3>
+        <p>Botticelli logs every message with timestamps, the participant's keystroke timing, and, for every generated Question, the exact prompt layers, provider, model and parameters that produced it.</p>
+
+        <h3 id="export-import">Export and import</h3>
+        <p><strong>Export</strong> on an Experiment writes one documented JSON file with its configuration and, optionally, its messages and keystroke timings. API keys are never exported. <strong>Experiments → Import</strong> reads such a file back, so you can share a protocol or archive a study. Messages can contain personal data: share exports that include them only as your ethics approval allows.</p>
+      </div>
+    </section>
+
+    <section class="section" id="case-study">
+      <div class="wrap">
+        <h2>Case-study walkthrough</h2>
+        <p>This is the case study from the accompanying paper (in review), and a protocol you can rerun: a within-subject study of robot-induced presence hallucinations (riPH) with 28 participants.</p>
+
+        <h3 id="protocol">Protocol</h3>
+        <dl class="facts">
+          <dt>Design</dt>
+          <dd>Within-subject, 28 participants, two conditions of a robotic task (synchronous and asynchronous), counterbalanced.</dd>
+          <dt>Sessions</dt>
+          <dd>Each participant completed a familiarization Interaction, then two main Interactions, one after each condition.</dd>
+          <dt>Familiarization</dt>
+          <dd>3 Exchanges: two open questions about experience with chatbots and technology, then a practice Likert item.</dd>
+          <dt>Main Interactions</dt>
+          <dd>9 Exchanges in a fixed order, listed below. Participants could keep answering after a Trigger fired.</dd>
+          <dt>Interviewer</dt>
+          <dd>OpenAI <code>gpt-4o-2024-05-13</code> with default parameters.</dd>
+          <dt>Prompts</dt>
+          <dd>Only the Interviewer, Interaction and Exchange prompts were set. The Experiment and Participant prompts were empty, so participants were anonymous to the Interviewer.</dd>
+          <dt>Vocabulary</dt>
+          <dd>The Interaction prompt forbids the Interviewer from introducing the words “phenomenology”, “agency”, “presence”, “hallucination”, “delay”, “synchronized” or “robot”, or their derivatives, unless the participant uses them first.</dd>
+        </dl>
+
+        <div class="table-wrap">
+          <table class="exchanges stack">
+            <caption>Exchanges in each main Interaction</caption>
+            <thead>
+              <tr>
+                <th scope="col">Exchange</th>
+                <th scope="col">Name</th>
+                <th scope="col">Response</th>
+                <th scope="col">Trigger</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">E1</th><td data-label="Name">Open Answer</td><td data-label="Response">Open-ended</td><td data-label="Trigger">After 6 replies</td></tr>
+              <tr><th scope="row">E2</th><td data-label="Name">Self-Touch</td><td data-label="Response">Open-ended</td><td data-label="Trigger">After 4 replies</td></tr>
+              <tr><th scope="row">E3</th><td data-label="Name">Other-Touch</td><td data-label="Response">Open-ended</td><td data-label="Trigger">After 4 replies</td></tr>
+              <tr><th scope="row">E4</th><td data-label="Name">Presence</td><td data-label="Response">Open-ended</td><td data-label="Trigger">After 4 replies</td></tr>
+              <tr><th scope="row">E5</th><td data-label="Name">Loss-of-Agency</td><td data-label="Response">Open-ended</td><td data-label="Trigger">After 4 replies</td></tr>
+              <tr><th scope="row">E6–E9</th><td data-label="Name">Four Likert items on Self-Touch, Other-Touch, Presence and Loss-of-Agency</td><td data-label="Response">Scale, 1–7</td><td data-label="Trigger">After 1 reply each</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="rerun">Rerun it</h3>
+        <ol class="numbered">
+          <li><strong>Load the example.</strong> Choose <strong>Experiments → Load case-study example</strong>. The example is built into the app; the same file is <a href="https://github.com/juancarlosfarah/botticelli/blob/main/examples/riph-case-study.botticelli.json"><code>examples/riph-case-study.botticelli.json</code></a> in the repository, which you can also load with <strong>Experiments → Import</strong>.</li>
+          <li><strong>Review the prompts.</strong> Read the Interviewer prompt (<strong>Agents → Artificial → Assistants</strong>), the Interaction prompts (<strong>Interactions → Templates</strong>), and each Exchange's Cue, prompt and Trigger (<strong>Exchanges → Templates</strong>).</li>
+          <li><strong>Set up a provider</strong> in <strong>Settings → Language model providers</strong>. The study used OpenAI <code>gpt-4o-2024-05-13</code>; that exact snapshot may be retired, and choosing another model on the Interviewer changes results, so report the model you used.</li>
+          <li><strong>Add participants</strong> under <strong>Agents → Human → Participants</strong>. Leave the Participant prompt empty to keep them anonymous to the Interviewer, as in the study.</li>
+          <li><strong>Create the Experiment</strong> with your participants and the example's Interaction templates. This instantiates the Interactions for each participant.</li>
+          <li><strong>Run each Interaction</strong> from the Experiment page: the familiarization Interaction first, then each main Interaction right after its condition of the robotic task.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="unsigned">
+      <div class="wrap">
+        <h2>Running unsigned apps</h2>
+        <p>Botticelli's builds are not code-signed yet, so macOS and Windows cannot tell who made them and ask you to confirm before the first launch. You need to do this once for each version you download. To check that a download is intact, <a href="#verify">verify its checksum</a>.</p>
+
+        <h3 id="unsigned-macos">macOS</h3>
+        <p>Gatekeeper blocks the first launch.</p>
+        <ul>
+          <li><strong>macOS 15 and later:</strong> open Botticelli once and click <strong>Done</strong> in the warning. Then go to <strong>System Settings → Privacy &amp; Security</strong>, scroll to <strong>Security</strong>, click <strong>Open Anyway</strong> next to the message about Botticelli, and confirm.</li>
+          <li><strong>Earlier versions:</strong> in Finder, Control-click the app in Applications, choose <strong>Open</strong>, then click <strong>Open</strong> in the dialog.</li>
+        </ul>
+        <p>If that does not work, for example because macOS says the app is damaged, remove the quarantine flag in Terminal:</p>
+        <div class="code-block"><pre data-copy="command"><code>xattr -dr com.apple.quarantine /Applications/botticelli.app</code></pre></div>
+
+        <h3 id="unsigned-windows">Windows</h3>
+        <p>Microsoft Defender SmartScreen may say “Windows protected your PC” when you run the installer. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+
+        <h3 id="unsigned-linux">Linux</h3>
+        <p>Make the AppImage executable, then run it:</p>
+        <div class="code-block"><pre data-copy="commands"><code>chmod +x botticelli-&lt;version&gt;-linux-x86_64.AppImage
+./botticelli-&lt;version&gt;-linux-x86_64.AppImage</code></pre></div>
+        <p>AppImages need FUSE 2, which Ubuntu 22.04 and later do not install by default: run <code>sudo apt install libfuse2</code> (the package is called <code>libfuse2t64</code> on Ubuntu 24.04 and later). On Debian and Ubuntu you can install the <code>.deb</code> package instead, which is also the fix if the AppImage stops with a sandbox error:</p>
+        <div class="code-block"><pre data-copy="command"><code>sudo apt install ./botticelli-&lt;version&gt;-linux-amd64.deb</code></pre></div>
+
+        <h3 id="verify">Verify a download</h3>
+        <p>Each release includes a <code>SHA256SUMS.txt</code> file with the SHA-256 checksum of every installer. Download it to the folder that holds the installer, open a terminal there, and compare.</p>
+        <h4>macOS and Linux</h4>
+        <div class="code-block"><pre data-copy="command"><code>shasum -a 256 -c SHA256SUMS.txt --ignore-missing</code></pre></div>
+        <p>Each file you downloaded should be reported as <samp>OK</samp>.</p>
+        <h4>Windows</h4>
+        <div class="code-block"><pre data-copy="command"><code>certutil -hashfile botticelli-&lt;version&gt;-win-x64-setup.exe SHA256</code></pre></div>
+        <p>The printed hash should match the line for that file in <code>SHA256SUMS.txt</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cite">
+      <div class="wrap">
+        <h2>How to cite</h2>
+        <p>Cite the software through Zenodo. Each GitHub release is archived there with its own version DOI, and the concept DOI always resolves to the latest version. Cite the version you used, so that others can find the exact code.</p>
+        <!-- TODO(JCF): replace the 10.5281/zenodo.TBD placeholders with the Zenodo DOIs once the first release is archived -->
+        <h3 id="cite-apa">APA</h3>
+        <div class="code-block"><p class="reference" data-copy="APA reference">Farah, J. C., &amp; contributors. (2026). <i>Botticelli</i> (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.TBD</p></div>
+        <h3 id="cite-bibtex">BibTeX</h3>
+        <div class="code-block"><pre data-copy="BibTeX entry"><code>@software{botticelli,
+  author    = {Farah, Juan Carlos and contributors},
+  title     = {Botticelli},
+  version   = {1.0.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.TBD},
+  url       = {https://github.com/juancarlosfarah/botticelli}
+}</code></pre></div>
+        <dl class="facts">
+          <dt>Concept DOI</dt>
+          <dd><code>10.5281/zenodo.TBD</code>, which always resolves to the latest version.</dd>
+          <dt>Case-study version</dt>
+          <dd>The version used in the case study is archived as <code>cipher-study-2024</code>.</dd>
+        </dl>
+        <p>The repository's <a href="https://github.com/juancarlosfarah/botticelli/blob/main/CITATION.cff"><code>CITATION.cff</code></a> holds the same metadata, so GitHub's <strong>Cite this repository</strong> button offers APA and BibTeX too.</p>
+
+        <h3 id="cite-quiet">The QuIET model</h3>
+        <!-- TODO(JCF): add the paper citation once anonymity no longer applies -->
+        <p>To cite the QuIET model itself, cite the accompanying paper (in review). Its reference will be added here.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Botticelli is free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License v3.0</a>. <a href="https://github.com/juancarlosfarah/botticelli">Source code</a> · <a href="https://github.com/juancarlosfarah/botticelli/issues">Report an issue</a></p>
+      <p>This page sets no cookies and loads nothing from other sites. Its only request goes to the GitHub API, to find the latest release.</p>
+      <p><a href="#top">Back to top</a></p>
+    </div>
+  </footer>
+</body>
+</html>
