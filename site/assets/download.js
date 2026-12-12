@@ -38,7 +38,7 @@
       shortLabel: 'Download AppImage',
     },
     'linux-deb': {
-      pattern: /_amd64\.deb$/,
+      pattern: /-amd64\.deb$/,
       label: 'Download for Linux (.deb)',
       shortLabel: 'Download .deb',
     },
