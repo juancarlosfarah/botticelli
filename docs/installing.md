@@ -60,6 +60,12 @@ xattr -dr com.apple.quarantine /Applications/botticelli.app
 Botticelli also asks to use the microphone, which it needs only for voice
 input.
 
+Botticelli keeps API keys encrypted with your keychain. On the first start,
+macOS asks whether botticelli may use the keychain item "botticelli Safe
+Storage": enter your login password and click **Always Allow**. Botticelli
+waits for your answer. If you deny, it cannot save keys. Copies that are not
+signed with a Developer ID may ask again after each update.
+
 **Windows.** Run the setup program. If SmartScreen says "Windows protected
 your PC", click **More info**, then **Run anyway**. Botticelli installs for
 your account and adds a shortcut to the desktop.
