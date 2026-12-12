@@ -38,6 +38,14 @@ Botticelli is built with a modern tech stack:
 - **Audio Processing**: FFmpeg integration for audio handling
 - **AI Integration**: OpenAI API support for AI-powered responses
 
+## ⬇️ Download
+
+Installers for macOS, Windows and Linux are attached to each
+[release](https://github.com/juancarlosfarah/botticelli/releases).
+[Installing Botticelli](docs/installing.md) explains which file to choose,
+how to open it the first time, and how to set Botticelli up. The rest of this
+page is about working on Botticelli itself.
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -139,33 +147,18 @@ botticelli/
 
 ## 🤝 Contributing
 
-We welcome contributions from the community! Here's how you can help:
+Bug reports, questions and pull requests are welcome:
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, test and propose a
+change. Please report security problems privately, as
+[SECURITY.md](SECURITY.md) explains. [CHANGELOG.md](CHANGELOG.md) lists the
+changes.
 
-### 🐛 Reporting Bugs
-- Use the [GitHub Issues](https://github.com/juancarlosfarah/botticelli/issues) page
-- Include detailed steps to reproduce the issue
-- Provide system information and error logs
+## 📚 Citing Botticelli
 
-### 💡 Suggesting Features
-- Open a new issue with the "enhancement" label
-- Describe the feature and its potential benefits
-- Consider implementation complexity and impact
-
-### 🔧 Pull Requests
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes
-4. Run tests and ensure code quality (`yarn lint && yarn typecheck`)
-5. Commit your changes (`git commit -m 'Add amazing feature'`)
-6. Push to the branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
-
-### 📋 Development Guidelines
-- Follow the existing code style and conventions
-- Write meaningful commit messages
-- Add tests for new features
-- Update documentation as needed
-- Ensure all TypeScript types are properly defined
+If you use Botticelli in your research, please cite it.
+[CITATION.cff](CITATION.cff) holds the metadata, which GitHub's **Cite this
+repository** button formats. Releases will be archived on Zenodo, each with a
+DOI.
 
 ## 📄 License
 
