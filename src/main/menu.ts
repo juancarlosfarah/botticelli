@@ -1,13 +1,19 @@
 import { Menu } from 'electron';
-import i18nBackend from 'i18next-electron-fs-backend';
+import type { i18n } from 'i18next';
 
 import whitelist from '../shared/locales/whitelist';
 
 const isMac = process.platform === 'darwin';
 
-const MenuBuilder = function (mainWindow, appName) {
+const MenuBuilder = function (
+  mainWindow,
+  appName,
+): { buildMenu: (i18nextMainBackend: i18n) => Menu } {
   // https://electronjs.org/docs/api/menu#main-process
-  const defaultTemplate = function (i18nextMainBackend) {
+  // annotating the template's type exposes old role names: a job for a
+  // clean-up of the menu
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+  const defaultTemplate = function (i18nextMainBackend: i18n) {
     return [
       // { role: "appMenu" }
       ...(isMac
@@ -183,10 +189,7 @@ const MenuBuilder = function (mainWindow, appName) {
       // language menu
       {
         label: i18nextMainBackend.t('Language'),
-        submenu: whitelist.buildSubmenu(
-          i18nBackend.changeLanguageRequest,
-          i18nextMainBackend,
-        ),
+        submenu: whitelist.buildSubmenu(i18nextMainBackend),
       },
       // { role: "windowMenu" }
       {
@@ -232,7 +235,7 @@ const MenuBuilder = function (mainWindow, appName) {
         submenu: [
           {
             label: i18nextMainBackend.t('Learn More'),
-            click: async () => {
+            click: async (): Promise<void> => {
               const { shell } = require('electron');
               await shell.openExternal('https://electronjs.org');
             },
@@ -243,7 +246,7 @@ const MenuBuilder = function (mainWindow, appName) {
   };
 
   return {
-    buildMenu: function (i18nextMainBackend) {
+    buildMenu: function (i18nextMainBackend: i18n): Menu {
       const menu = Menu.buildFromTemplate(defaultTemplate(i18nextMainBackend));
       Menu.setApplicationMenu(menu);
       return menu;
