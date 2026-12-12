@@ -76,6 +76,7 @@
             <p class="hint">Both are for 64-bit x86 (x86-64) computers.</p>
           </div>
         </div>
+        <p class="hint" id="requirements">Botticelli runs on macOS 10.13 or later, Windows 10 and 11, and 64-bit Linux. Voice input needs a little more: macOS 13.3 or later and, on Intel and AMD processors, AVX2 (most processors from 2013 on).</p>
         <p id="checksums">Every release also lists a SHA-256 checksum for each installer in <code>SHA256SUMS.txt</code>: see <a href="#verify">Verify a download</a>.</p>
 
         <h3 id="build-from-source">Build from source</h3>
@@ -84,7 +85,7 @@
 cd botticelli
 yarn install
 yarn dev</code></pre></div>
-        <p>This starts the app in development mode. The README also explains how to package installers.</p>
+        <p>This starts the app in development mode. Voice input needs ffmpeg and whisper.cpp, which the installers include: to use it in development, follow <a href="https://github.com/juancarlosfarah/botticelli/blob/main/docs/releasing.md#voice-input">Voice input</a> in the guide to building and releasing. The README also explains how to package installers.</p>
       </div>
     </section>
 
@@ -101,8 +102,13 @@ yarn dev</code></pre></div>
             <p>The builds are not code-signed yet, so macOS and Windows warn you on the first launch. <a href="#unsigned">Running unsigned apps</a> shows how to open Botticelli anyway.</p>
           </li>
           <li>
-            <h3>Set up a language model</h3>
-            <p>On first launch Botticelli shows <strong>Set up a language model</strong>. Choose a provider: OpenAI, Anthropic, Google Gemini, or an OpenAI-compatible endpoint such as a local Ollama server, for which you also enter a <strong>Base URL</strong> (for example <code>http://localhost:11434/v1</code>). Paste an API key, press <strong>Test connection</strong>, then <strong>Save</strong>.</p>
+            <h3>Set up Botticelli</h3>
+            <p>Log in with your e-mail address; there is no password. The first time, Botticelli opens <strong>Set up Botticelli</strong>, which you can reopen from <strong>Settings</strong>:</p>
+            <ul>
+              <li><strong>A language model.</strong> Click <strong>Set up a language model</strong> and choose a provider: OpenAI, Anthropic, Google Gemini, or an OpenAI-compatible endpoint such as a local Ollama server, for which you also enter a <strong>Base URL</strong> (for example <code>http://localhost:11434/v1</code>). Paste an API key, press <strong>Test connection</strong>, then <strong>Save</strong>.</li>
+              <li><strong>Voice input</strong>, if you want it. Participants can speak instead of typing; their recordings are transcribed on your computer with Whisper, whose model (148 MB) you download here once.</li>
+              <li><strong>Updates.</strong> Botticelli checks GitHub for a new version when it starts, unless you turn this off, and downloads nothing until you click.</li>
+            </ul>
             <p>Keys are encrypted with your operating system's keychain through Electron <code>safeStorage</code> and are never written to exports or logs. You can change them later in <strong>Settings → Language model providers</strong>.</p>
           </li>
           <li>
@@ -280,7 +286,7 @@ yarn dev</code></pre></div>
         <div class="code-block"><pre data-copy="commands"><code>chmod +x botticelli-&lt;version&gt;-linux-x86_64.AppImage
 ./botticelli-&lt;version&gt;-linux-x86_64.AppImage</code></pre></div>
         <p>AppImages need FUSE 2, which Ubuntu 22.04 and later do not install by default: run <code>sudo apt install libfuse2</code> (the package is called <code>libfuse2t64</code> on Ubuntu 24.04 and later). On Debian and Ubuntu you can install the <code>.deb</code> package instead, which is also the fix if the AppImage stops with a sandbox error:</p>
-        <div class="code-block"><pre data-copy="command"><code>sudo apt install ./botticelli_&lt;version&gt;_amd64.deb</code></pre></div>
+        <div class="code-block"><pre data-copy="command"><code>sudo apt install ./botticelli-&lt;version&gt;-linux-amd64.deb</code></pre></div>
 
         <h3 id="verify">Verify a download</h3>
         <p>Each release includes a <code>SHA256SUMS.txt</code> file with the SHA-256 checksum of every installer. Download it to the folder that holds the installer, open a terminal there, and compare.</p>
