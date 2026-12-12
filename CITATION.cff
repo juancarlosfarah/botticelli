@@ -1,0 +1,27 @@
+# How to cite Botticelli. GitHub's "Cite this repository" button formats it.
+# Each release archived on Zenodo also gets its own DOI: add the concept DOI
+# here once the first release is archived (docs/releasing.md).
+cff-version: 1.2.0
+message: >-
+  If you use Botticelli in your research, please cite it with the metadata
+  below and the version you used.
+type: software
+title: Botticelli
+abstract: >-
+  Botticelli is a desktop application for configuring and running
+  conversational agents in experiments, such as semi-structured interviews
+  conducted by a large language model. Experimenters define every prompt in
+  the app. Botticelli records every message and keystroke timing, and each
+  generated question with the configuration that produced it.
+authors:
+  # TODO(JCF): complete the list of authors (docs/paper-revision-notes.md).
+  - given-names: Juan Carlos
+    family-names: Farah
+repository-code: "https://github.com/juancarlosfarah/botticelli"
+license: AGPL-3.0-only
+keywords:
+  - conversational agents
+  - large language models
+  - semi-structured interviews
+  - experiments
+  - Electron

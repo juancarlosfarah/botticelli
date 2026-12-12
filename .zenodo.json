@@ -1,0 +1,18 @@
+{
+  "title": "Botticelli",
+  "upload_type": "software",
+  "description": "<p>Botticelli is a desktop application for configuring and running conversational agents in experiments, such as semi-structured interviews conducted by a large language model. Experimenters define every prompt in the app. Botticelli records every message and keystroke timing, and each generated question with the configuration that produced it.</p><p>Source code: <a href=\"https://github.com/juancarlosfarah/botticelli\">github.com/juancarlosfarah/botticelli</a>.</p>",
+  "creators": [
+    {
+      "name": "Farah, Juan Carlos"
+    }
+  ],
+  "license": "agpl-3.0-only",
+  "keywords": [
+    "conversational agents",
+    "large language models",
+    "semi-structured interviews",
+    "experiments",
+    "Electron"
+  ]
+}
