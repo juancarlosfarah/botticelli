@@ -59,6 +59,8 @@ Planned as 1.0.0, the first public release.
 - The `MAIN_VITE_OPENAI_API_KEY` and `MAIN_VITE_OPENAI_ORG_ID` build
   variables, which were compiled into the app (#54).
 - The API key, provider and model settings stored in plain text (#54).
+- i18next-electron-fs-backend and i18next-fs-backend: the menu's
+  translations are bundled with the app (#59).
 
 ### Security
 
@@ -67,7 +69,17 @@ Planned as 1.0.0, the first public release.
   logs; builds made with a `.env` file contain the key from that file. Revoke
   any key used with them. Upgrading deletes the stored copies (#54).
 - Message contents, transcripts and the main process's replies to the
-  interface are no longer written to the logs (#53, #54, #57).
+  interface are no longer written to the logs (#53, #54, #57, #59).
+- The interface runs in Chromium's sandbox and can use only the app's own
+  messages to the main process, which answers the app's page only (#59).
+- The main process no longer reads or writes any file that the interface
+  names, and recording and message ids can no longer reach files outside the
+  recordings folder (#59).
+- The window stays on the app's page and opens no other window: https links
+  open in the browser, and other links are refused. Only the microphone is
+  granted, and only to the app's page (#59).
+- electron-builder 24.13.3: the Windows installer made by 24.6.3 could run a
+  program placed next to it (GHSA-r4pf-3v7r-hh55) (#59).
 
 ## Before 1.0.0
 
