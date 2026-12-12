@@ -54,7 +54,7 @@ export const setAppPreferences = (
 export const onVoiceModelProgress = (
   listener: (progress: VoiceModelProgress) => void,
 ): (() => void) =>
-  window.electron.ipcRenderer.on(VOICE_MODEL_PROGRESS_CHANNEL, (_, progress) =>
+  window.electron.ipcRenderer.on(VOICE_MODEL_PROGRESS_CHANNEL, (progress) =>
     listener(progress as VoiceModelProgress),
   );
 
@@ -62,6 +62,6 @@ export const onVoiceModelProgress = (
 export const onUpdatesChanged = (
   listener: (status: UpdatesStatusResponse) => void,
 ): (() => void) =>
-  window.electron.ipcRenderer.on(UPDATES_CHANGED_CHANNEL, (_, status) =>
+  window.electron.ipcRenderer.on(UPDATES_CHANGED_CHANNEL, (status) =>
     listener(status as UpdatesStatusResponse),
   );

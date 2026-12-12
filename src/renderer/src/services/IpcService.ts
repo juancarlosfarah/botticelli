@@ -7,10 +7,10 @@ export class IpcService {
     channel: string,
     request: IpcRequest<RequestType> = {},
   ): Promise<ResponseType> {
-    // if the ipcRenderer is not available try to initialize it
-    const ipcRenderer = window.electron.ipcRenderer;
+    // the preload script's bridge to the main process (src/preload)
+    const ipcRenderer = window.electron?.ipcRenderer;
     if (!ipcRenderer) {
-      throw new Error(`Unable to require renderer process`);
+      throw new Error('The bridge to the main process is missing.');
     }
 
     // if there's no responseChannel let's auto-generate it
@@ -22,7 +22,7 @@ export class IpcService {
     return new Promise((resolve) => {
       const responseChannel = request.responseChannel;
 
-      ipcRenderer.once(responseChannel, (_, response) => {
+      ipcRenderer.once(responseChannel, (response) => {
         // responses can hold participants' messages: log the channel only
         log.debug(`Received response on ${responseChannel}`);
         resolve(response);

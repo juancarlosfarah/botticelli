@@ -1,3 +1,5 @@
+import type { i18n } from 'i18next';
+
 // Contains a whitelist of languages for our app
 export const whitelistMap = {
   en: 'English',
@@ -52,29 +54,30 @@ export const whitelistMap = {
 
 export const whitelistKeys = Object.keys(whitelistMap);
 
-const whitelist = (function () {
-  const keys = whitelistKeys;
-  const clickFunction = function (channel, lng, i18nextMainBackend) {
-    return function (menuItem, browserWindow, event) {
-      // Solely within the top menu
-      i18nextMainBackend.changeLanguage(lng);
+type LanguageMenuItem = { label: string; click: () => void };
 
-      // Between renderer > main process
-      browserWindow.webContents.send(channel, {
-        lng,
-      });
+const whitelist = (function (): {
+  langs: string[];
+  buildSubmenu: (i18nextMainBackend: i18n) => LanguageMenuItem[];
+} {
+  const keys = whitelistKeys;
+  const clickFunction = function (lng: string, i18nextMainBackend: i18n) {
+    return function (): void {
+      // the main process rebuilds the menu and tells the interface
+      // (languageChanged in src/main/index.ts)
+      i18nextMainBackend.changeLanguage(lng);
     };
   };
 
   return {
     langs: keys,
-    buildSubmenu: function (channel, i18nextMainBackend) {
-      let submenu = [];
+    buildSubmenu: function (i18nextMainBackend: i18n): LanguageMenuItem[] {
+      const submenu: LanguageMenuItem[] = [];
 
       for (const key of keys) {
         submenu.push({
           label: whitelistMap[key],
-          click: clickFunction(channel, key, i18nextMainBackend),
+          click: clickFunction(key, i18nextMainBackend),
         });
       }
 
