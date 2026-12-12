@@ -11,7 +11,8 @@ i18n
   )
   .on('failedLoading', (lng, ns, msg) => console.error(msg))
   .init({
-    debug: true,
+    // true writes every lookup to the console: for development only
+    debug: false,
     fallbackLng: 'en',
     // keys are the English sentences themselves (flat files), so a colon or a
     // full stop in a sentence must not be read as a namespace or a path

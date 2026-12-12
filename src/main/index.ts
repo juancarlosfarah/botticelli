@@ -1,6 +1,6 @@
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
 import { app } from 'electron';
-import { BrowserWindow, ipcMain, shell } from 'electron';
+import { BrowserWindow, ipcMain } from 'electron';
 import { systemPreferences } from 'electron';
 import installExtension, {
   REACT_DEVELOPER_TOOLS,
@@ -8,14 +8,16 @@ import installExtension, {
 } from 'electron-devtools-installer';
 import log from 'electron-log/main';
 import fs from 'fs';
-import i18nextBackend from 'i18next-electron-fs-backend';
 import path from 'path';
 import { join } from 'path';
 import process from 'process';
 import 'reflect-metadata';
 import 'reflect-metadata';
+import { pathToFileURL } from 'url';
 
 import icon from '../../resources/icon.png?asset';
+import { LANGUAGE_CHANGED_CHANNEL } from '../shared/channels';
+import { REQUEST_CHANNELS } from '../shared/ipc';
 import i18nextMainBackend from '../shared/locales/i18n.main.config';
 import { redactValue } from '../shared/redact';
 import { DeleteAgentChannel } from './channels/agent/DeleteAgentChannel';
@@ -121,6 +123,7 @@ import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel'
 import { AppDataSource } from './data-source';
 import { IpcChannel } from './interfaces/IpcChannel';
 import MenuFactory from './menu';
+import { isTrustedSender, setUpSecurity } from './security';
 import { checkForUpdatesOnStart } from './updates';
 import { currentVoiceTools } from './voice';
 
@@ -136,6 +139,15 @@ log.info('[main] Botticelli starting...');
 log.info(`[BOOT] Started with args: ${JSON.stringify(process.argv)}`);
 
 let isQuitting = false;
+
+// the interface: the development server, or the index.html of the build
+const indexPath = is.dev
+  ? path.resolve(__dirname, '..', '..', 'out', 'renderer', 'index.html')
+  : path.resolve(__dirname, '..', 'renderer', 'index.html');
+const appUrl =
+  is.dev && process.env['ELECTRON_RENDERER_URL']
+    ? process.env['ELECTRON_RENDERER_URL']
+    : pathToFileURL(indexPath).href;
 
 // In this file you can include the rest of your app"s specific main process
 // code. You can also put them in separate files and require them here.
@@ -155,6 +167,9 @@ class Main {
         // initialization and is ready to create browser windows.
         // Some APIs can only be used after this event occurs.
         app.whenReady().then(() => {
+          // before the first window: no other page, permission or IPC sender
+          setUpSecurity(appUrl);
+
           if (process.platform === 'darwin') {
             systemPreferences
               .askForMediaAccess('microphone')
@@ -240,11 +255,21 @@ class Main {
 
   private registerIpcChannels(ipcChannels: IpcChannel[]): void {
     ipcChannels.forEach((channel) => {
-      // debugging
-      log.debug(`registering ${channel.getName()}`);
-      ipcMain.on(channel.getName(), (event, request) =>
-        channel.handle(event, request),
-      );
+      const name = channel.getName();
+      if (!REQUEST_CHANNELS.has(name)) {
+        // the preload script sends only on the channels of channels.ts
+        log.error(
+          `[ipc] the interface cannot use ${name}: add it to src/shared/channels.ts`,
+        );
+      }
+      ipcMain.on(name, (event, request) => {
+        // only the app's own page may use the main process
+        if (!isTrustedSender(event, appUrl)) {
+          log.warn(`[ipc] ignored a message on ${name} from another page`);
+          return;
+        }
+        channel.handle(event, request);
+      });
     });
   }
 
@@ -256,10 +281,6 @@ class Main {
     }
 
     log.info('[WINDOW] createWindow called');
-
-    const indexPath = is.dev
-      ? path.resolve(__dirname, '..', '..', 'out', 'renderer', 'index.html')
-      : path.resolve(__dirname, '..', 'renderer', 'index.html');
 
     log.info('[DEBUG] Loading file from:', indexPath);
     log.info('[CHECK] Attempting to load:', indexPath);
@@ -275,7 +296,9 @@ class Main {
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
-        sandbox: false,
+        nodeIntegration: false,
+        // the preload script imports no package, so it can run in a sandbox
+        sandbox: true,
         devTools: is.dev,
       },
     });
@@ -325,9 +348,6 @@ class Main {
       }
     }, 3000);
 
-    // Sets up main bindings for our i18next backend
-    i18nextBackend.mainBindings(ipcMain, mainWindow, fs);
-
     const menuBuilder = MenuFactory(mainWindow, app.name);
     menuBuilder.buildMenu(i18nextMainBackend);
 
@@ -341,19 +361,14 @@ class Main {
     i18nextMainBackend.on('languageChanged', (lng) => {
       if (i18nextMainBackend.isInitialized) {
         menuBuilder.buildMenu(i18nextMainBackend);
-        mainWindow.webContents.send('languageSignal', lng);
+        mainWindow.webContents.send(LANGUAGE_CHANGED_CHANNEL, lng);
       }
-    });
-
-    mainWindow.webContents.setWindowOpenHandler((details) => {
-      shell.openExternal(details.url);
-      return { action: 'deny' };
     });
 
     // HMR for renderer base on electron-vite cli.
     // Load the remote URL for development or the local html file for production.
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-      mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
+      mainWindow.loadURL(appUrl);
     } else {
       if (!fs.existsSync(indexPath)) {
         log.info('[ERROR] index.html does not exist at', indexPath);
@@ -362,7 +377,7 @@ class Main {
         log.info('[DEBUG] __dirname:', __dirname);
         log.info('[DEBUG] Files in same folder:', fs.readdirSync(__dirname));
 
-        mainWindow.loadFile(indexPath);
+        mainWindow.loadURL(appUrl);
       }
     }
 

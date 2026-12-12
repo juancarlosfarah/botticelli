@@ -166,3 +166,6 @@ export const GET_UPDATE_CHANNEL = 'updates:get';
 export const INSTALL_UPDATE_CHANNEL = 'updates:install';
 export const UPDATES_CHANGED_CHANNEL = 'updates:changed';
 export const SET_APP_PREFERENCES_CHANNEL = 'preferences:set';
+
+// the main process tells the interface that the menu changed the language
+export const LANGUAGE_CHANGED_CHANNEL = 'languageSignal';
