@@ -72,7 +72,7 @@
     "@vitejs/plugin-react": "4.0.4",
     "ajv": "6.12.6",
     "electron": "25.9.8",
-    "electron-builder": "24.6.3",
+    "electron-builder": "24.13.3",
     "electron-devtools-installer": "3.2.0",
     "electron-rebuild": "3.2.9",
     "electron-vite": "1.0.27",
