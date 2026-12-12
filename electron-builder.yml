@@ -13,6 +13,8 @@ directories:
 files:
   - out/**
   - package.json
+  # Botticelli's licence, which copies of the app must carry
+  - LICENSE
   - resources/icon.png
   - '!**/*.map'
   # the development copy of ffmpeg: installers ship their own, in resources/bin
