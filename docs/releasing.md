@@ -26,7 +26,8 @@ pull request, on every push to `main` and on version tags (`v1.2.3`).
 3. On pull requests and on `main`, the installers are kept as workflow
    artifacts for a week (on the run's Summary page).
 4. On a version tag, a last job attaches them, with the files that
-   electron-updater reads (`latest*.yml` and the `.blockmap` files), to a
+   electron-updater reads (`latest*.yml` and the `.blockmap` files) and
+   `SHA256SUMS.txt`, the checksums of them all, to a
    **draft** GitHub Release. A draft is visible only to the repository's
    collaborators and to no updater, until a maintainer publishes it.
 

@@ -19,6 +19,17 @@ an Intel Mac shows "Processor".)
 The `.zip`, `.blockmap` and `.yml` files are for updates: you do not need
 them.
 
+To check that a download is intact, also download `SHA256SUMS.txt` from the
+same release into the same folder. On macOS or Linux, run this in that
+folder; each file you downloaded should be reported as `OK`:
+
+```bash
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+```
+
+On Windows, run `certutil -hashfile` followed by the installer's name, and
+compare the result with the installer's line in `SHA256SUMS.txt`.
+
 Botticelli runs on macOS 10.13 or later, Windows 10 or later, and recent
 64-bit Linux distributions. Voice input needs a bit more: macOS 13.3 or
 later, and on Intel or AMD processors one with AVX2 (most from 2013 or
@@ -38,8 +49,16 @@ from Applications; macOS says it cannot verify the app.
 - macOS 14 or earlier: Control-click Botticelli in Applications, choose
   **Open**, then **Open** again.
 
-You do this once; afterwards Botticelli opens normally. Botticelli also asks
-to use the microphone, which it needs only for voice input.
+You do this once; afterwards Botticelli opens normally. If macOS still
+refuses, for example saying that the app is damaged, remove the quarantine
+flag in Terminal, then open it again:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/botticelli.app
+```
+
+Botticelli also asks to use the microphone, which it needs only for voice
+input.
 
 **Windows.** Run the setup program. If SmartScreen says "Windows protected
 your PC", click **More info**, then **Run anyway**. Botticelli installs for
@@ -56,7 +75,9 @@ chmod +x botticelli-*-linux-x86_64.AppImage
 ```
 
 AppImages need FUSE 2 (on Ubuntu 22.04, `sudo apt install libfuse2`; on
-24.04, `libfuse2t64`). Or install the `.deb`:
+24.04, `libfuse2t64`). On Debian and Ubuntu you can install the `.deb`
+instead, which is also the fix if the AppImage stops with an error about its
+sandbox:
 
 ```bash
 sudo apt install ./botticelli-*-linux-amd64.deb

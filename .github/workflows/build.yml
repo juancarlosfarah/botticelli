@@ -226,6 +226,9 @@ jobs:
             artifacts/botticelli-mac-arm64/latest-mac.yml \
             release/latest-mac.yml
           find artifacts -type f ! -name latest-mac.yml -exec cp {} release/ \;
+          # the checksum of every file, for people who check their download
+          (cd release && sha256sum -- * > ../SHA256SUMS.txt)
+          mv SHA256SUMS.txt release/
           ls -l release
 
       # a draft is visible only to the repository's collaborators
