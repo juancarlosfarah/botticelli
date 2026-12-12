@@ -361,22 +361,24 @@
       return;
     }
 
-    primary.replaceWith(
-      ...targets.map((id) => {
-        const target = TARGETS[id];
-        const label =
+    const [first, ...others] = targets.map((id) => {
+      const target = TARGETS[id];
+      return {
+        href: result.installers[id].browser_download_url,
+        label:
           targets.length > 1 && target.shortLabel
             ? target.shortLabel
-            : target.label;
-        return h(
-          'a',
-          {
-            class: 'button button-primary',
-            href: result.installers[id].browser_download_url,
-          },
-          label,
-        );
-      }),
+            : target.label,
+      };
+    });
+    // Change the existing button rather than replacing it, so that a
+    // keyboard user who focused it while the request was pending keeps focus.
+    primary.href = first.href;
+    primary.textContent = first.label;
+    primary.after(
+      ...others.map(({ href, label }) =>
+        h('a', { class: 'button button-primary', href }, label),
+      ),
     );
     const details = [version];
     if (targets.length === 1)
