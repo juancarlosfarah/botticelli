@@ -36,7 +36,8 @@ pull request, on every push to `main` and on version tags (`v1.2.3`).
 1. Before the first public release, settle the names that cannot change
    afterwards (see [Updates](#updates)).
 2. In a pull request, set `version` in `package.json` (for example `1.0.0`)
-   and describe the changes in the changelog. Merge it.
+   and move the "Unreleased" entries of `CHANGELOG.md` under the new
+   version. Merge it.
 3. Tag the merge commit and push the tag:
 
    ```bash
@@ -202,8 +203,10 @@ and to Zenodo.
    and a link to the article), or tag instead a commit on top of `3225592`
    that adds only those files, so that the code is identical
    (`git diff 3225592 cipher-study-2024` shows only them).
-3. **Then the first public release,** `v1.0.0`, as described above, once
-   `.zenodo.json` and `CITATION.cff` are on `main`.
+3. **Then the first public release,** `v1.0.0`, as described above. Zenodo
+   reads the record's metadata from `.zenodo.json` and ignores
+   `CITATION.cff` when both exist, so keep their authors, description and
+   licence the same.
 4. Put the DOIs in `CITATION.cff`, the README and the article
    ([docs/paper-revision-notes.md](paper-revision-notes.md) has the
    placeholders).
