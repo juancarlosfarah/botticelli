@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /* Copy buttons for the commands, the APA reference and the BibTeX entry ([data-copy] elements). */
 (() => {
   'use strict';
