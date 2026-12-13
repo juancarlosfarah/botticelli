@@ -30,6 +30,9 @@ Planned as 1.0.0, the first public release.
   GitHub Actions, that include ffmpeg and whisper.cpp for voice input (#57).
 - A setup page on first use, which downloads the speech recognition model,
   and update checks against GitHub Releases (#57).
+- Copyright notices that name the Botticelli authors: two SPDX lines at the
+  top of every source file, which a test checks, and a copyright line in the
+  README and the installers (#61).
 
 ### Changed
 
