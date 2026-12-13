@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { AppDataSource } from '@main/data-source';
 import { Setting } from '@main/entity/Setting';
 import { GET_MANY_SETTINGS_CHANNEL } from '@shared/channels';

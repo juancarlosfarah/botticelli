@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 the Botticelli authors
+# SPDX-License-Identifier: AGPL-3.0-only
+
 # Builds whisper.cpp's command-line program, whisper-cli, for Botticelli's
 # installers: one self-contained executable that runs on any CPU of its
 # platform (GGML_NATIVE=OFF), without OpenMP or a C++ runtime to install.

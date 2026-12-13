@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // config/postinstall.js
 /**
  * Runs after `yarn install`: rebuilds `sqlite3` for the current Electron

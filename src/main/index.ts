@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
 import { app } from 'electron';
 import { BrowserWindow, ipcMain } from 'electron';

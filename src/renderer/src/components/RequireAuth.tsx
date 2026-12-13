@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ReactElement } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';

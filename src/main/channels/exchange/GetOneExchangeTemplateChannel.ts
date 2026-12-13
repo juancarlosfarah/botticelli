@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';

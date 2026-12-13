@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** Voice input: which speech-to-text tools this copy of the app has. */
 export type VoiceStatusResponse = {
   ffmpeg: boolean;

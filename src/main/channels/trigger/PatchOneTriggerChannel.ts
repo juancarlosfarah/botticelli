@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { AppDataSource } from '@main/data-source';
 import { Trigger } from '@main/entity/Trigger';
 import { PATCH_ONE_TRIGGER_CHANNEL } from '@shared/channels';

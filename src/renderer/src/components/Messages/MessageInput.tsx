@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import InputType from '../enums/InputType';
 import { GenerationRecord } from '../quiet/generation';
 import Agent from './Agent';

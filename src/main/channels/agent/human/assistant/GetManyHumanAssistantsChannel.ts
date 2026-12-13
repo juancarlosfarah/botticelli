@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { AppDataSource } from '@main/data-source';
 import { HumanAssistant } from '@main/entity/HumanAssistant';
 import { GET_MANY_HUMAN_ASSISTANTS_CHANNEL } from '@shared/channels';

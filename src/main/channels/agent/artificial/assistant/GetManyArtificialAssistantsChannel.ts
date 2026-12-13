@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { AppDataSource } from '@main/data-source';
 import { ArtificialAssistant } from '@main/entity/ArtificialAssistant';
 import { GET_MANY_ARTIFICIAL_ASSISTANTS_CHANNEL } from '@shared/channels';

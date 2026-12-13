@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import MenuIcon from '@mui/icons-material/Menu';
 import GlobalStyles from '@mui/joy/GlobalStyles';
 import IconButton from '@mui/joy/IconButton';

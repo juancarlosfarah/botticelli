@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2024 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import Agent from './Agent';
 import Interaction from './Interaction';
 import SimulationInteractionTemplate from './SimulationInteractionTemplate';

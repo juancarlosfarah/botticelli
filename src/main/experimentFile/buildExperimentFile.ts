@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import {
   EXPERIMENT_FILE_FORMAT,
   EXPERIMENT_FILE_SCHEMA_VERSION,

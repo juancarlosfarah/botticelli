@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { UpdateMode } from '@shared/interfaces/Setup';
 
 /** Where the installers are published; the update feed reads the same releases. */

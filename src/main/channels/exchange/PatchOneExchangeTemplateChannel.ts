@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { AppDataSource } from '@main/data-source';
 import { ExchangeTemplate } from '@main/entity/ExchangeTemplate';
 import { PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL } from '@shared/channels';

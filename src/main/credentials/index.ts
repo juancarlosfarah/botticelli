@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { app, safeStorage } from 'electron';
 import path from 'path';
 

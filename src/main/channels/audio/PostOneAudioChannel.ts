@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { IpcChannel } from '@main/interfaces/IpcChannel';
 import { getUserAudioPath } from '@main/utils/path';
 import { POST_ONE_AUDIO_CHANNEL } from '@shared/channels';

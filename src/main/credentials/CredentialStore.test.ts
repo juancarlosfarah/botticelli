@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';

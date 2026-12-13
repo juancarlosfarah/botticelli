@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { i18n } from 'i18next';
 
 // Contains a whitelist of languages for our app

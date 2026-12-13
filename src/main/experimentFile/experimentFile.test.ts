@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 

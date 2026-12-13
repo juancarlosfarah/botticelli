@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { redactSecrets } from '../../shared/redact';
 
 /** The parts of a fetch Response that are used. */

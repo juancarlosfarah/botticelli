@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Language model providers. Botticelli is model-agnostic: every Interviewer
  * and Evaluator names a provider, a model and optional sampling parameters,

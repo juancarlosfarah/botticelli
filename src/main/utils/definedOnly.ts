@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Returns a copy of `values` without the keys whose value is undefined, so
  * that a partial update only touches the fields that were sent.

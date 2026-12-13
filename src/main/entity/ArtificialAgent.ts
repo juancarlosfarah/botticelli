@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ChildEntity, Column, TableInheritance } from 'typeorm';
 
 import type { ModelParameters } from '../../shared/llm/providers';

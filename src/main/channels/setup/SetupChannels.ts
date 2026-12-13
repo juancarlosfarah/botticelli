@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import {
   CHECK_FOR_UPDATES_CHANNEL,
   DOWNLOAD_VOICE_MODEL_CHANNEL,

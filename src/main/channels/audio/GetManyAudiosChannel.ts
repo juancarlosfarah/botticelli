@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { getUserAudioPath, isFileId } from '@main/utils/path';
 import { GET_MANY_AUDIOS_CHANNEL } from '@shared/channels';
 import { GetManyAudiosParams } from '@shared/interfaces/Audio';

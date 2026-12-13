@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { UPDATES_CHANGED_CHANNEL } from '@shared/channels';
 import { UpdateState, UpdatesStatusResponse } from '@shared/interfaces/Setup';
 import { redactSecrets } from '@shared/redact';

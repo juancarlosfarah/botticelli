@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { whitelistKeys } from '@shared/locales/whitelist';
 import i18n from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { DEFAULT_BASE_URLS, ProviderKind } from '../../../shared/llm/providers';
 import { ProviderError, requestJson } from '../http';
 import type { AdapterResult, ProviderAdapter } from './types';

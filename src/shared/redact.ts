@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Patterns of credentials that providers sometimes echo back in error
  * messages. Anything matching is replaced before a message is logged or shown.

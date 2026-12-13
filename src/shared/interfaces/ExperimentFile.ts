@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Requests and responses of the experiment file channels. Paths on disk are
 // chosen in the main process (with the system's file dialogs) and never sent
 // to the renderer.

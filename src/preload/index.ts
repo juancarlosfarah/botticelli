@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { IpcRendererEvent, contextBridge, ipcRenderer } from 'electron';
 
 import { LANGUAGE_CHANGED_CHANNEL } from '../shared/channels';

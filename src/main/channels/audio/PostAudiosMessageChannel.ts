@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2025 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Message } from '@main/entity/Message';
 import { getUserAudioPath } from '@main/utils/path';
 import { POST_AUDIOS_CHANNEL } from '@shared/channels';

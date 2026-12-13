@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import {
   DELETE_LLM_CREDENTIAL_CHANNEL,
   LLM_PROVIDERS_STATUS_CHANNEL,

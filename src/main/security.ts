@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import { IpcMainEvent, WebContents, app, session, shell } from 'electron';
 import log from 'electron-log/main';
 

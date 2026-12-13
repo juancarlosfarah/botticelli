@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** What the preload script gives the interface (src/preload/index.ts). */
 export interface BotticelliIpc {
   /** Sends a request on a channel of `@shared/channels`. */

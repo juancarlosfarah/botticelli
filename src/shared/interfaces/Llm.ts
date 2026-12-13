@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ProviderKind } from '../llm/providers';
 
 /** Whether a key is saved for a provider; never the key itself. */
