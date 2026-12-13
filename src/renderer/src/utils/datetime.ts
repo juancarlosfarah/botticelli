@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 // known problem with date-fns:
 // https://stackoverflow.com/questions/63375527/how-to-set-up-imported-multiple-times-rule-for-date-fns-in-eslint

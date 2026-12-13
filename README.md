@@ -162,8 +162,8 @@ DOI.
 
 ## 📄 License
 
-Copyright © 2023–2026 the Botticelli authors, that is, everyone who has
-contributed to Botticelli. The Git history records who wrote what.
+Copyright © 2023–2026 the authors, that is, everyone who has contributed to
+Botticelli. The Git history records who wrote what.
 
 Botticelli is free software: you can redistribute it and/or modify it under
 the terms of the GNU Affero General Public License, version 3 only, as

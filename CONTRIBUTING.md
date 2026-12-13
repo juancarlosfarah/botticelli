@@ -74,14 +74,13 @@ but check `git status` before you commit.
 Contributions are accepted under the licence of the project, the GNU Affero
 General Public License, version 3 only (see the
 [README](README.md#-license)). You keep the copyright in what you contribute:
-the notices name the Botticelli authors, that is, everyone who has
-contributed.
+the notices name the authors, that is, everyone who has contributed.
 
 Start each new source file with the two lines that the others carry, with the
 year in which you write it:
 
 ```ts
-// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 ```
 

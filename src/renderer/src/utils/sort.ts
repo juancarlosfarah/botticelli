@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 
 function descendingComparator<T>(a: T, b: T, orderBy: keyof T): 0 | 1 | -1 {

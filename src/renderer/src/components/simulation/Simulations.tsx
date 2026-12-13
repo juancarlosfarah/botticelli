@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 the Botticelli authors
+// SPDX-FileCopyrightText: 2024 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';

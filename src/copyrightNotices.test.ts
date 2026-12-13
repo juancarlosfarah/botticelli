@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
@@ -16,7 +16,7 @@ const root = path.resolve(__dirname, '..');
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs|css|html|sh)$/;
 const VENDORED = /^(\.yarn|unpacked-app)\//;
 const NOTICE = [
-  /SPDX-FileCopyrightText: \d{4} the Botticelli authors\b/,
+  /SPDX-FileCopyrightText: \d{4} the authors\b/,
   /SPDX-License-Identifier: AGPL-3\.0-only\b/,
 ];
 

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { POST_ONE_INTERACTION_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';

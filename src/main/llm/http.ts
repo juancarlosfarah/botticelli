@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 the Botticelli authors
+// SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { redactSecrets } from '../../shared/redact';
 

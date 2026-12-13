@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 the Botticelli authors
+// SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /** What the preload script gives the interface (src/preload/index.ts). */

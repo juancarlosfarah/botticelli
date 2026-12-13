@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 the Botticelli authors
+# SPDX-FileCopyrightText: 2026 the authors
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # Builds whisper.cpp's command-line program, whisper-cli, for Botticelli's
