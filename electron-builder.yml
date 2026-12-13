@@ -6,6 +6,9 @@
 # public release, because changing them later breaks updates.
 appId: com.electron.app
 productName: botticelli
+# Shown in the macOS About panel and in the Windows file properties. Without
+# it, electron-builder names the author in package.json.
+copyright: Copyright © 2023–2026 the Botticelli authors
 directories:
   buildResources: build
   output: dist
