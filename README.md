@@ -162,7 +162,24 @@ DOI.
 
 ## 📄 License
 
-This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
+Copyright © 2023–2026 the Botticelli authors, that is, everyone who has
+contributed to Botticelli. The Git history records who wrote what.
+
+Botticelli is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3 only, as
+published by the Free Software Foundation.
+
+Botticelli is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details.
+
+You should have received a copy of the GNU Affero General Public License
+along with Botticelli, in [LICENSE](LICENSE). If not, see
+<https://www.gnu.org/licenses/>.
+
+Each source file names its copyright holder and its licence in two lines at
+the top, in the [SPDX](https://spdx.dev/) format.
 
 ## 👥 Contributors
 
