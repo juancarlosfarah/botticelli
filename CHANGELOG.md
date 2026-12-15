@@ -68,8 +68,10 @@ Planned as 1.0.0, the first public release.
   the database and the renderer's saved state, and could write it to the
   logs; builds made with a `.env` file contain the key from that file. Revoke
   any key used with them. Upgrading deletes the stored copies (#54).
-- Message contents, transcripts and the main process's replies to the
-  interface are no longer written to the logs (#53, #54, #57, #59).
+- Message contents, transcripts, participants' names and descriptions, and
+  the main process's replies to the interface are no longer written to the
+  logs, and an installed copy writes no debug lines to its log file (#53,
+  #54, #57, #59, #62).
 - The interface runs in Chromium's sandbox and can use only the app's own
   messages to the main process, which answers the app's page only (#59).
 - The main process no longer reads or writes any file that the interface
