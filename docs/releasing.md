@@ -195,14 +195,18 @@ and to Zenodo.
    each one a DOI, plus one concept DOI for all versions.
 2. **Archive the version of the study first,** so that it comes first among
    the versions. Tag the commit that ran the study's interviews
-   (`3225592`) as `cipher-study-2024` and publish a release of that tag,
+   (`3225592`) as `farah2026capturing` and publish a release of that tag,
    without installers. (The build workflow runs only for `v*` tags.)
    Zenodo reads the record's metadata from `.zenodo.json` or
    `CITATION.cff` _in the tagged commit_, and `3225592` has neither. Either
    edit the record on Zenodo after it is created (authors, title, licence,
    and a link to the article), or tag instead a commit on top of `3225592`
    that adds only those files, so that the code is identical
-   (`git diff 3225592 cipher-study-2024` shows only them).
+   (`git diff 3225592 farah2026capturing` shows only them). Title the record
+   after the article, like its analysis code and data: _Botticelli: the
+   conversational agent used in "[the article's title]"_. Write the title in
+   once the article is published: during the double-anonymized review, it
+   should not appear here next to its authors' names.
 3. **Then the first public release,** `v1.0.0`, as described above. Zenodo
    reads the record's metadata from `.zenodo.json` and ignores
    `CITATION.cff` when both exist, so keep their authors, description and

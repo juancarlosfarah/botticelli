@@ -13,8 +13,9 @@ Two versions of Botticelli matter to the article, and each gets its own DOI from
 integration:
 
 - **The version used in the case study**: commit `3225592` (July 2024), archived under the Git tag
-  `cipher-study-2024`. It is the code that ran the interviews (paper-parity.md, "Versions
-  compared").
+  `farah2026capturing`. It is the code that ran the interviews (paper-parity.md, "Versions
+  compared"). Its Zenodo record is titled after the article, like the article's analysis code and
+  data: _Botticelli: the conversational agent used in "[article title]"_.
 - **The version the article describes in §3.4**: the first public release, `v1.0.0`. It has the five
   prompt layers, the three Trigger conditions, several model providers and experiment files, which
   the study version did not have.
@@ -27,8 +28,9 @@ the article.
 > Farah, J.C., [authors], [year]. Botticelli, version 1.0.0 [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.[v1.0.0]
 >
-> Farah, J.C., [authors], [year]. Botticelli, version used in the case study (Git tag
-> cipher-study-2024, July 2024) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.[study]
+> Farah, J.C., [authors], [year]. Botticelli: the conversational agent used in "[article title]"
+> (Git tag farah2026capturing, July 2024) [Computer software]. Zenodo.
+> https://doi.org/10.5281/zenodo.[study]
 
 `[year]` is the year of the Zenodo record, which for the study version is the year it is archived,
 not 2024. The authors are to be confirmed: the software's commit history does not match the
@@ -47,9 +49,9 @@ article's CRediT "Software" roles.
 
 @misc{botticelli_study,
   author    = {Farah, Juan Carlos and [authors]},
-  title     = {Botticelli},
+  title     = {Botticelli: the conversational agent used in ``[article title]''},
   year      = {[year]},
-  note      = {Version used in the case study (Git tag cipher-study-2024, July 2024). Computer software},
+  note      = {Version used in the case study (Git tag farah2026capturing, July 2024). Computer software},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.[study]},
   url       = {https://doi.org/10.5281/zenodo.[study]}

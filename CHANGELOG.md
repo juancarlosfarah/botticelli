@@ -93,5 +93,5 @@ Planned as 1.0.0, the first public release.
 Botticelli has been developed since 2023 without numbered releases; the
 version in `package.json` was 0.1.0. The interviews of the case study were
 conducted from June to August 2024 with commit `3225592`, which is to be
-archived as `cipher-study-2024` ([paper-parity.md](docs/paper-parity.md)
+archived as `farah2026capturing` ([paper-parity.md](docs/paper-parity.md)
 compares it with the article).

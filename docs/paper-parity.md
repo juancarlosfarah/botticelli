@@ -13,7 +13,7 @@ Section, figure and table numbers refer to the submitted manuscript.
   [`4079707`][s-next] (October 2024), which moved to a later GPT-4o snapshot. The two commits made
   while data were being collected added experimenter-facing features only: setting an Interaction's
   current Exchange by hand ([`4404037`][s-manual]) and ordering Experiments by name (`3225592`).
-  Proposed archive tag: `cipher-study-2024` (see [paper-revision-notes.md](paper-revision-notes.md)).
+  Proposed archive tag: `farah2026capturing` (see [paper-revision-notes.md](paper-revision-notes.md)).
 - **`main`**: commit [`9b33268`][m-tree], the starting point of this work.
 - **Now**: `main` once pull requests #53 (QuIET prompt layers and Triggers), #54 (language models)
   and #55 (experiment files) are merged. Links without a commit point to files in this repository;
