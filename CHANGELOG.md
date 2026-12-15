@@ -53,6 +53,8 @@ Planned as 1.0.0, the first public release.
   missing (#57).
 - A failed transcription is no longer saved as the participant's message
   (#57).
+- In a small window, the participants table of an Experiment no longer
+  shrinks to its header, which hid the links to start an Interaction (#63).
 
 ### Removed
 
