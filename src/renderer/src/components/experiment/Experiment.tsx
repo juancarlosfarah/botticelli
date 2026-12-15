@@ -121,9 +121,10 @@ export default function Experiment(): ReactElement {
           display: { xs: 'none', sm: 'initial' },
           width: '100%',
           borderRadius: 'sm',
-          flexShrink: 1,
+          // keep every row reachable: the page scrolls when the details above
+          // leave the table too little room, instead of the table shrinking
+          flexShrink: 0,
           overflow: 'auto',
-          minHeight: 0,
         }}
       >
         <Table
