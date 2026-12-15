@@ -19,7 +19,6 @@ import icon from '../../resources/icon.png?asset';
 import { LANGUAGE_CHANGED_CHANNEL } from '../shared/channels';
 import { REQUEST_CHANNELS } from '../shared/ipc';
 import i18nextMainBackend from '../shared/locales/i18n.main.config';
-import { redactValue } from '../shared/redact';
 import { DeleteAgentChannel } from './channels/agent/DeleteAgentChannel';
 import { GetAgentChannel } from './channels/agent/GetAgentChannel';
 import { GetAgentsChannel } from './channels/agent/GetAgentsChannel';
@@ -122,16 +121,13 @@ import { PatchOneTriggerChannel } from './channels/trigger/PatchOneTriggerChanne
 import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel';
 import { AppDataSource } from './data-source';
 import { IpcChannel } from './interfaces/IpcChannel';
+import { configureLog } from './logging';
 import MenuFactory from './menu';
 import { isTrustedSender, setUpSecurity } from './security';
 import { checkForUpdatesOnStart } from './updates';
 import { currentVoiceTools } from './voice';
 
-// never write API keys or tokens to the logs
-log.hooks.push((message) => ({
-  ...message,
-  data: message.data.map((item) => redactValue(item)),
-}));
+configureLog(log, { isPackaged: app.isPackaged });
 
 log.info('[MAIN] Main process started from:', __filename);
 
