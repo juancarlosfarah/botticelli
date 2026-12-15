@@ -42,7 +42,7 @@ export abstract class GetOneChannel implements IpcChannel {
     const instance = await repository.findOneBy(query);
 
     // debugging
-    log.debug(`got ${this.entity}:`, instance);
+    log.debug(`got ${repository.metadata.name} ${instance?.id}`);
 
     event.sender.send(request.responseChannel, instanceToPlain(instance));
   }

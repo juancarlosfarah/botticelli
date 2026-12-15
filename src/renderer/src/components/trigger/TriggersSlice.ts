@@ -6,7 +6,6 @@ import {
 } from '@reduxjs/toolkit';
 import Trigger from '@shared/interfaces/Trigger';
 import { PatchOneTriggerParams } from '@shared/interfaces/Trigger';
-import log from 'electron-log/renderer';
 
 import {
   DELETE_ONE_TRIGGER_CHANNEL,
@@ -32,9 +31,6 @@ export const fetchTrigger = createAsyncThunk(
       GET_ONE_TRIGGER_CHANNEL,
       { params: { id } },
     );
-
-    // debugging
-    log.debug(response);
 
     return response;
   },
@@ -82,13 +78,9 @@ export const saveNewTrigger = createAsyncThunk<
 export const deleteTrigger = createAsyncThunk<string | number, string | number>(
   'triggers/deleteTrigger',
   async (id) => {
-    const response = await IpcService.send<{ trigger: Trigger }>(
-      DELETE_ONE_TRIGGER_CHANNEL,
-      {
-        params: { id },
-      },
-    );
-    log.debug(response);
+    await IpcService.send<{ trigger: Trigger }>(DELETE_ONE_TRIGGER_CHANNEL, {
+      params: { id },
+    });
     return id;
   },
 );

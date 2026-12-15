@@ -46,7 +46,7 @@ export class PostMessageChannel implements IpcChannel {
         : null;
 
       if (!senderAgent) {
-        log.error(`Invalid sender provided:`, sender);
+        log.error(`invalid sender ${sender?.id}`);
         event.sender.send(request.responseChannel, {
           error: `Invalid sender`,
         });

@@ -82,8 +82,6 @@ const NewExperiment = (): ReactElement => {
         }),
       );
 
-      log.debug(`saveNewExperiment response.payload:`, payload);
-
       navigate(`/experiments/${payload.id}`);
     } catch (error) {
       log.error('Failed to save experiment:', error);

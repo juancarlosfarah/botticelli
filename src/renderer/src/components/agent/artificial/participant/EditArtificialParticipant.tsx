@@ -69,7 +69,7 @@ const EditArtificialParticipant = (): ReactElement => {
   };
 
   const handleEditAgent = async (): Promise<void> => {
-    const { payload, type } = await dispatch(
+    const { type } = await dispatch(
       editArtificialParticipant({
         id: agentId,
         description,
@@ -77,7 +77,7 @@ const EditArtificialParticipant = (): ReactElement => {
         modelInstructions,
       }),
     );
-    log.debug(type, payload);
+    log.debug(type);
 
     // navigate back to the view page
     navigate(`/agents/artificial/participants/${agentId}`);

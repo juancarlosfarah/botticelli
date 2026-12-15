@@ -21,8 +21,6 @@ import Option from '@mui/joy/Option';
 import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
-import log from 'electron-log/renderer';
-
 import { fetchAgents, selectEvaluators } from '../agent/AgentsSlice';
 import { selectCurrentUser } from '../user/UsersSlice';
 import { saveNewTrigger } from './TriggersSlice';
@@ -60,7 +58,6 @@ const NewTrigger = (): ReactElement => {
         email: currentUser,
       }),
     );
-    log.debug(`saveNewTrigger response.payload:`, payload);
     navigate(`/triggers/${payload.id}`);
   };
 

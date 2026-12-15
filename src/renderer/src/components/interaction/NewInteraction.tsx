@@ -21,7 +21,6 @@ import Textarea from '@mui/joy/Textarea';
 
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
-import log from 'electron-log/renderer';
 
 import { fetchExchanges, selectAllExchanges } from '../exchange/ExchangesSlice';
 import { saveNewInteraction } from './InteractionsSlice';
@@ -59,7 +58,6 @@ const NewInteraction = (): ReactElement => {
         email: currentUser,
       }),
     );
-    log.debug(`saveNewInteraction response.payload:`, payload);
     navigate(`/interactions/${payload.id}`);
   };
 

@@ -10,7 +10,7 @@ export const messagesToText = (messages: Message[]): string => {
     const sender = message.sender;
 
     if (!sender || typeof sender === 'string' || !('type' in sender)) {
-      log.warn('Skipping message with invalid sender:', sender);
+      log.warn(`skipping message ${message.id}: it has no valid sender`);
       return;
     }
 

@@ -110,8 +110,7 @@ export const saveNewMessage = createAsyncThunk<Message, PostOneMessageParams>(
     },
     { dispatch },
   ) => {
-    // debugging
-    log.debug(`saveNewMessage:`, exchangeId, content);
+    log.debug(`saving a message for exchange ${exchangeId}`);
 
     const response = await IpcService.send<
       Message,
@@ -206,7 +205,6 @@ const messagesSlice = createSlice({
   reducers: {
     messageDeleted: messagesAdapter.removeOne,
     updateMessage: (state, action) => {
-      console.log('[REDUX] updateMessage called', action.payload);
       messagesAdapter.updateOne(state, action.payload);
     },
   },

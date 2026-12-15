@@ -27,7 +27,7 @@ export class GetAgentChannel implements IpcChannel {
     const agent = await agentRepository.findOneBy(query);
 
     // debugging
-    log.debug(`got agent:`, agent);
+    log.debug(`got agent ${agent?.id}`);
 
     event.sender.send(request.responseChannel, instanceToPlain(agent));
   }

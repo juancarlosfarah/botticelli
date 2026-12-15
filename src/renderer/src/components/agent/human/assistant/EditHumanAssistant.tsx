@@ -64,14 +64,14 @@ const EditHumanAssistant = (): ReactElement => {
   };
 
   const handleEditAgent = async (): Promise<void> => {
-    const { payload, type } = await dispatch(
+    const { type } = await dispatch(
       editHumanAssistant({
         id: agentId,
         description,
         name,
       }),
     );
-    log.debug(type, payload);
+    log.debug(type);
 
     // navigate back to the view page
     navigate(`/agents/human/assistants/${agentId}`);

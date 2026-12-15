@@ -15,7 +15,6 @@ import Textarea from '@mui/joy/Textarea';
 
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
-import log from 'electron-log/renderer';
 
 import { saveNewHumanAssistant } from '../../AgentsSlice';
 
@@ -43,7 +42,6 @@ const NewHumanAssistant = (): ReactElement => {
         email: currentUser,
       }),
     );
-    log.debug(`saveNewHumanAssistant response.payload:`, payload);
     if (payload.id) {
       navigate(`/agents/human/assistants/${payload.id}`);
     }

@@ -61,9 +61,6 @@ export const fetchAgent = createAsyncThunk(
       },
     );
 
-    // debugging
-    log.debug(response);
-
     return response;
   },
 );
@@ -187,13 +184,9 @@ export const saveNewHumanParticipant = createAsyncThunk<
 export const deleteAgent = createAsyncThunk<string | number, string | number>(
   'agents/deleteAgent',
   async (id) => {
-    const response = await IpcService.send<{ agent: Agent }>(
-      DELETE_AGENT_CHANNEL,
-      {
-        params: { id },
-      },
-    );
-    log.debug(response);
+    await IpcService.send<{ agent: Agent }>(DELETE_AGENT_CHANNEL, {
+      params: { id },
+    });
     return id;
   },
 );
@@ -243,7 +236,7 @@ export const editArtificialParticipant = createAsyncThunk<
 export const editHumanAssistant = createAsyncThunk<Agent, PatchOneAgentParams>(
   'agents/editHumanAssistant',
   async ({ id, name, description }) => {
-    log.debug('Editing human assistant:', { id, name, description });
+    log.debug(`editing human assistant ${id}`);
     const response = await IpcService.send<Agent, PatchOneAgentParams>(
       PATCH_ONE_HUMAN_ASSISTANT_CHANNEL,
       {

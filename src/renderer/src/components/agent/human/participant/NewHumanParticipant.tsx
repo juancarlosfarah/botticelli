@@ -17,7 +17,6 @@ import PromptField from '@renderer/components/common/PromptField';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
-import log from 'electron-log/renderer';
 
 import { saveNewHumanParticipant } from '../../AgentsSlice';
 
@@ -48,7 +47,6 @@ const NewHumanParticipant = (): ReactElement => {
         modelInstructions,
       }),
     );
-    log.debug(`saveNewHumanParticipant response.payload:`, payload);
     if (payload.id) {
       navigate(`/agents/human/participants/${payload.id}`);
     }
