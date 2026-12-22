@@ -4,6 +4,16 @@ import log from 'electron-log/renderer';
 
 import { IpcRequest } from '../../../shared/interfaces/IpcRequest';
 
+// the number of the last request: the time of the request, or one more than
+// the last number when two requests come in the same millisecond
+let lastRequest = 0;
+
+/** A number that no other request from this page has had. */
+export const nextRequestNumber = (): number => {
+  lastRequest = Math.max(lastRequest + 1, Date.now());
+  return lastRequest;
+};
+
 export class IpcService {
   public static send<ResponseType, RequestType = ResponseType>(
     channel: string,
@@ -15,9 +25,10 @@ export class IpcService {
       throw new Error('The bridge to the main process is missing.');
     }
 
-    // if there's no responseChannel let's auto-generate it
+    // each request gets its own reply channel: with the time alone, two
+    // requests in the same millisecond would both take the first reply
     if (!request.responseChannel) {
-      request.responseChannel = `${channel}:response:${new Date().getTime()}`;
+      request.responseChannel = `${channel}:response:${nextRequestNumber()}`;
     }
 
     // returns a promise which will be resolved when the response has arrived
