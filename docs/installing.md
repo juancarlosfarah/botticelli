@@ -54,14 +54,14 @@ refuses, for example saying that the app is damaged, remove the quarantine
 flag in Terminal, then open it again:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/botticelli.app
+xattr -dr com.apple.quarantine /Applications/Botticelli.app
 ```
 
 Botticelli also asks to use the microphone, which it needs only for voice
 input.
 
 Botticelli encrypts API keys with a password that it keeps in your keychain,
-under "botticelli Safe Storage". If another copy of Botticelli made that item,
+under "Botticelli Safe Storage". If another copy of Botticelli made that item,
 macOS asks whether this one may use it. Unless a release says that it is
 signed, each update counts as another copy, so macOS asks again on the first
 start after an update. Enter your login password and click **Always Allow**.
@@ -131,11 +131,11 @@ Botticelli keeps its database, the participants' recordings, your API keys
 
 | System  | Folder                                     |
 | ------- | ------------------------------------------ |
-| macOS   | `~/Library/Application Support/botticelli` |
-| Windows | `%APPDATA%\botticelli`                     |
-| Linux   | `~/.config/botticelli`                     |
+| macOS   | `~/Library/Application Support/Botticelli` |
+| Windows | `%APPDATA%\Botticelli`                     |
+| Linux   | `~/.config/Botticelli`                     |
 
-Its logs are in `~/Library/Logs/botticelli` on macOS, and in a `logs`
+Its logs are in `~/Library/Logs/Botticelli` on macOS, and in a `logs`
 folder inside the folder above on Windows and Linux. Botticelli does not
 write API keys or transcripts to its logs.
 

@@ -17,9 +17,9 @@ const location = (
   overrides: Partial<VoiceToolLocation> = {},
 ): VoiceToolLocation => ({
   packaged: true,
-  resourcesPath: '/Applications/botticelli.app/Contents/Resources',
-  appPath: '/Applications/botticelli.app/Contents/Resources/app',
-  userDataPath: '/Users/someone/Library/Application Support/botticelli',
+  resourcesPath: '/Applications/Botticelli.app/Contents/Resources',
+  appPath: '/Applications/Botticelli.app/Contents/Resources/app',
+  userDataPath: '/Users/someone/Library/Application Support/Botticelli',
   platform: 'darwin',
   arch: 'arm64',
   ...overrides,
@@ -29,17 +29,17 @@ describe('voiceToolPaths', () => {
   it('finds the programs in the resources folder of a packaged app', () => {
     expect(voiceToolPaths(location())).toEqual({
       ffmpeg: path.join(
-        '/Applications/botticelli.app/Contents/Resources',
+        '/Applications/Botticelli.app/Contents/Resources',
         'bin',
         'ffmpeg',
       ),
       whisper: path.join(
-        '/Applications/botticelli.app/Contents/Resources',
+        '/Applications/Botticelli.app/Contents/Resources',
         'bin',
         'whisper-cli',
       ),
       model: path.join(
-        '/Users/someone/Library/Application Support/botticelli',
+        '/Users/someone/Library/Application Support/Botticelli',
         'models',
         'ggml-base.bin',
       ),

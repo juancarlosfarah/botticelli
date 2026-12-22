@@ -122,6 +122,7 @@ import { GetOneTriggerChannel } from './channels/trigger/GetOneTriggerChannel';
 import { PatchOneTriggerChannel } from './channels/trigger/PatchOneTriggerChannel';
 import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel';
 import { AppDataSource } from './data-source';
+import { APP_ID } from './identity';
 import { IpcChannel } from './interfaces/IpcChannel';
 import { configureLog } from './logging';
 import MenuFactory from './menu';
@@ -158,8 +159,9 @@ class Main {
 
     AppDataSource.initialize()
       .then(() => {
-        // set app user model id for windows
-        electronApp.setAppUserModelId('com.electron');
+        // on Windows, the id that the installer gave the app's shortcuts, so
+        // that the app's windows and notifications belong to them
+        electronApp.setAppUserModelId(APP_ID);
 
         // This method will be called when Electron has finished
         // initialization and is ready to create browser windows.

@@ -16,7 +16,7 @@ vi.mock('electron-log/main', () => ({
 }));
 
 const PAGE =
-  'file:///Applications/botticelli.app/Contents/Resources/app/out/renderer/index.html';
+  'file:///Applications/Botticelli.app/Contents/Resources/app/out/renderer/index.html';
 const DEV = 'http://localhost:5173';
 
 describe('isAppUrl', () => {
