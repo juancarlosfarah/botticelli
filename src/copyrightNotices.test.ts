@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 const root = path.resolve(__dirname, '..');
 
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs|css|html|sh)$/;
-const VENDORED = /^(\.yarn|unpacked-app)\//;
+const VENDORED = /^\.yarn\//;
 const NOTICE = [
   /SPDX-FileCopyrightText: \d{4} the authors\b/,
   /SPDX-License-Identifier: AGPL-3\.0-only\b/,

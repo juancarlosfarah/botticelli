@@ -43,3 +43,6 @@ resources/ffmpeg/
 resources/bin/
 resources/licenses/
 src/saved_audios/
+
+# from unpacking an installed copy
+unpacked-app/
