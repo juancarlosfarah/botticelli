@@ -39,6 +39,13 @@ jobs:
         with:
           node-version: 20
 
+      # Yarn's packages, which the repository does not keep
+      - uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Check that the tag matches package.json
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -91,6 +98,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      # Yarn's packages, which the repository does not keep
+      - uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
 
       # in case sqlite3 is built from source: node-gyp 9 needs distutils
       - uses: actions/setup-python@v5
@@ -218,6 +232,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      # Yarn's packages, which the repository does not keep
+      - uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
 
       # only js-yaml is needed, for merge-latest-mac.mjs
       - name: Install, without build scripts
