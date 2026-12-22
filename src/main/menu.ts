@@ -4,6 +4,7 @@ import { Menu } from 'electron';
 import type { i18n } from 'i18next';
 
 import whitelist from '../shared/locales/whitelist';
+import { HOME_PAGE } from './identity';
 
 const isMac = process.platform === 'darwin';
 
@@ -239,7 +240,7 @@ const MenuBuilder = function (
             label: i18nextMainBackend.t('Learn More'),
             click: async (): Promise<void> => {
               const { shell } = require('electron');
-              await shell.openExternal('https://electronjs.org');
+              await shell.openExternal(HOME_PAGE);
             },
           },
         ],

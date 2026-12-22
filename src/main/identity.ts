@@ -8,3 +8,6 @@
  * by it.
  */
 export const APP_ID = 'io.github.juancarlosfarah.botticelli';
+
+/** The page that Help → Learn More opens. */
+export const HOME_PAGE = 'https://juancarlosfarah.github.io/botticelli/';
