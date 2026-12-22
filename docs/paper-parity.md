@@ -13,7 +13,7 @@ Section, figure and table numbers refer to the submitted manuscript.
   [`4079707`][s-next] (October 2024), which moved to a later GPT-4o snapshot. The two commits made
   while data were being collected added experimenter-facing features only: setting an Interaction's
   current Exchange by hand ([`4404037`][s-manual]) and ordering Experiments by name (`3225592`).
-  Proposed archive tag: `farah2026capturing` (see [paper-revision-notes.md](paper-revision-notes.md)).
+  Proposed archive tag: `farah2026capturing` (see [releasing.md](releasing.md)).
 - **`main`**: commit [`9b33268`][m-tree], the starting point of this work.
 - **Now**: `main` once pull requests #53 (QuIET prompt layers and Triggers), #54 (language models)
   and #55 (experiment files) are merged. Links without a commit point to files in this repository;
@@ -25,8 +25,7 @@ Section, figure and table numbers refer to the submitted manuscript.
 - **Added**: `main` fell short of the article; the pull request named implements the statement, with
   tests.
 - **Revise text**: the study version differs from what the article says about the case study. The
-  code is left as it was, and [paper-revision-notes.md](paper-revision-notes.md) proposes text (R1,
-  R2, …).
+  code is left as it was. R1, R2, … number the changes of text proposed to the article's authors.
 - **Needs JCF**: a decision outside the code.
 
 ## Summary
