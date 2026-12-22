@@ -14,7 +14,7 @@ abstract: >-
   the app. Botticelli records every message and keystroke timing, and each
   generated question with the configuration that produced it.
 authors:
-  # TODO(JCF): complete the list of authors (docs/paper-revision-notes.md).
+  # TODO(JCF): complete the list of authors.
   - given-names: Juan Carlos
     family-names: Farah
 repository-code: "https://github.com/juancarlosfarah/botticelli"

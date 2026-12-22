@@ -211,9 +211,7 @@ and to Zenodo.
    reads the record's metadata from `.zenodo.json` and ignores
    `CITATION.cff` when both exist, so keep their authors, description and
    licence the same.
-4. Put the DOIs in `CITATION.cff`, the README and the article
-   ([docs/paper-revision-notes.md](paper-revision-notes.md) has the
-   placeholders).
+4. Put the DOIs in `CITATION.cff`, the README and the article.
 
 A Zenodo record names its authors. While the article is under
 double-anonymized review, publishing the records, or linking to them, can
