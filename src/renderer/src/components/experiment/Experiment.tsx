@@ -43,13 +43,14 @@ export default function Experiment(): ReactElement {
     dispatch(fetchExperiment(query));
   }, [experimentId]);
 
+  // hooks come before any early return, so that each render calls the same ones
+  const experiment = useSelector((state) =>
+    experimentId ? selectExperimentById(state, experimentId) : undefined,
+  );
+
   if (!experimentId) {
     return <div>{t('Invalid Experiment ID')}</div>;
   }
-
-  const experiment = useSelector((state) =>
-    selectExperimentById(state, experimentId),
-  );
 
   if (!experiment) {
     return <div>{t('Experiment Not Found')}</div>;
