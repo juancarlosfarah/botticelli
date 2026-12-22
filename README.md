@@ -58,9 +58,12 @@ page is about working on Botticelli itself.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/juancarlosfarah/botticelli.git
+   git clone --filter=blob:none https://github.com/juancarlosfarah/botticelli.git
    cd botticelli
    ```
+
+   `--filter=blob:none` leaves out the files of earlier versions, mostly
+   Yarn's packages, until you check one out.
 
 2. **Install dependencies**
    ```bash

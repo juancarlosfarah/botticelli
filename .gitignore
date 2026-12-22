@@ -44,5 +44,14 @@ resources/bin/
 resources/licenses/
 src/saved_audios/
 
+# Yarn: `yarn install` downloads the packages, so its cache and install
+# state stay out of the repository; its release stays in
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
 # from unpacking an installed copy
 unpacked-app/
