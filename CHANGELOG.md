@@ -58,6 +58,14 @@ Planned as 1.0.0, the first public release.
   (#57).
 - In a small window, the participants table of an Experiment no longer
   shrinks to its header, which hid the links to start an Interaction (#63).
+- Participants are told when their recording cannot be turned into text or
+  sent, or when the microphone cannot be used: before, they saw no answer.
+  The recording stays, to be sent again.
+- Two requests made in the same millisecond, such as two messages saved at
+  once, each get their own reply: before, both took the first.
+- The forms that create an Exchange template, an Experiment, a Simulation or
+  a Trigger load the researcher's agents: they showed only the agents loaded
+  at sign-in.
 
 ### Removed
 
