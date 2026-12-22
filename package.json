@@ -1,5 +1,6 @@
 {
   "name": "botticelli",
+  "productName": "Botticelli",
   "version": "0.1.0",
   "description": "An environment to configure and deploy conversational agents.",
   "repository": "https://github.com/juancarlosfarah/botticelli",

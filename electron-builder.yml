@@ -2,10 +2,11 @@
 # (.github/workflows/build.yml) runs this on each platform and attaches the
 # results to a draft GitHub Release; docs/releasing.md explains signing.
 #
-# appId and productName are unchanged: see docs/releasing.md before the first
-# public release, because changing them later breaks updates.
-appId: com.electron.app
-productName: botticelli
+# The app's identifier, which must never change: updates find the installed
+# copy by it (see docs/releasing.md). src/main/identity.ts gives Windows the
+# same one. The app's name, productName, is in package.json, where Electron
+# reads it too.
+appId: io.github.juancarlosfarah.botticelli
 # Shown in the macOS About panel and in the Windows file properties. Without
 # it, electron-builder names the author in package.json.
 copyright: Copyright © 2023–2026 the authors

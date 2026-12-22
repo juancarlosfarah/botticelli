@@ -137,16 +137,19 @@ Signed macOS builds are marked by the workflow
 the app knows.
 
 Updates rely on some things staying the same from one version to the next.
-Decide them before the first public release:
+Never change them:
 
-- `appId` in `electron-builder.yml`: the Windows installer finds the
-  installed copy by it, and macOS accepts an update only for the same bundle
-  identifier;
-- the name in `package.json` (`name`, or a `productName` added there):
-  Electron names the data folder after it, so a new name, on Linux even a
-  change of case, leaves the earlier data behind;
-- `productName` in `electron-builder.yml`, the name people see: of the app,
-  its shortcuts and its install folder;
+- `appId` in `electron-builder.yml`, `io.github.juancarlosfarah.botticelli`,
+  which `src/main/identity.ts` gives Windows too: the Windows installer
+  finds the installed copy by it, and macOS accepts an update only for the
+  same bundle identifier;
+- `productName` in `package.json`, `Botticelli`: the name people see, of
+  the app and its shortcuts, and the name Electron gives the data folder, the
+  logs folder and the macOS keychain item that holds the password to the API
+  keys. A new name, on Linux even a change of case, leaves the earlier data
+  and keys behind;
+- `name` in `package.json`, `botticelli`: the installers are named after
+  it, and so is the install folder on Windows;
 - the macOS signing identity, once builds are signed.
 
 ## Voice input
