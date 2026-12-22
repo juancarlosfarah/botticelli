@@ -67,7 +67,8 @@ linux:
   target:
     - AppImage
     - deb
-  maintainer: electronjs.org
+  # the .deb package's Maintainer: Debian asks for a name and an e-mail address
+  maintainer: Juan Carlos Farah <1707188+juancarlosfarah@users.noreply.github.com>
   category: Utility
   artifactName: ${name}-${version}-linux-${arch}.${ext}
 
