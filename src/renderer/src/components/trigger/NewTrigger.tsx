@@ -47,7 +47,9 @@ const NewTrigger = (): ReactElement => {
   }, [currentUser, navigate]);
 
   useEffect(() => {
-    dispatch(fetchAgents());
+    if (currentUser) {
+      dispatch(fetchAgents({ email: currentUser }));
+    }
   }, []);
 
   const handleNewTrigger = async (): Promise<void> => {
