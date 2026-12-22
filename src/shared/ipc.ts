@@ -24,7 +24,7 @@ export const REQUEST_CHANNELS: ReadonlySet<string> = new Set(
 );
 
 // a reply comes on `<request channel>:response`, optionally followed by the
-// time of the request (IpcService) to tell replies apart
+// number IpcService gives each request, to tell replies apart
 const RESPONSE_CHANNEL = /^(.+):response(?::\d+)?$/;
 
 /** Whether the interface may send a request on `channel`. */
