@@ -3,5 +3,5 @@
   "title": "A link without a web address leaves the interview",
   "cases": ["interview/text/links-inside"],
   "effect": "If the model writes a link like \"[here](#lake)\", a click on it shows \"404 Not Found\" instead of the interview. A link whose address is removed because it could run something leads to the login page.",
-  "fix": "Show a link in a message as a link only if its address starts with https:// or http://, and as text otherwise."
+  "fix": "Show a link in a message as a link only if its address starts with https://, which is all that the app opens, and as text otherwise."
 }

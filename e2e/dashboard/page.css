@@ -135,6 +135,7 @@ code {
 .facts {
   margin-top: 12px;
   color: var(--ink-2);
+  text-wrap: balance;
 }
 .note {
   margin-top: 16px;

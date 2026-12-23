@@ -39,7 +39,6 @@ test(
   'the database uses all its columns, and everything in it can be deleted',
   { annotation: covers(...everyEntity('stored'), ...everyEntity('deleted')) },
   async ({ app }) => {
-    test.setTimeout(2 * 60_000);
     const model = {
       provider: 'openai-compatible',
       baseUrl: app.model.compatibleBaseUrl,
