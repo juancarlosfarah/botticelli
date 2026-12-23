@@ -1,7 +1,0 @@
-{
-  "id": "evaluator-failure",
-  "title": "If an evaluator fails, the participant gets no Question",
-  "cases": ["triggers/criterion/fails-before", "triggers/criterion/fails-with"],
-  "effect": "When the model that judges a criterion cannot be reached or refuses, the app gives up the whole turn. The participant sees an empty message instead of the next Question, even if that was written already.",
-  "fix": "Take a failure of an evaluator for a \"No\", and note it in the log."
-}
