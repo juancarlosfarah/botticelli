@@ -27,6 +27,7 @@ import Option from '@mui/joy/Option';
 import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 
@@ -71,7 +72,7 @@ const NewSimulation = (): ReactElement => {
   }, []);
 
   const handleNewSimulation = async (): Promise<void> => {
-    const resultAction = await dispatch(
+    const { id } = await dispatch(
       saveNewSimulation({
         name,
         description,
@@ -79,12 +80,8 @@ const NewSimulation = (): ReactElement => {
         participants,
         email: currentUser,
       }),
-    );
-    // todo: handle error
-    if (saveNewSimulation.fulfilled.match(resultAction)) {
-      const simulation = resultAction.payload;
-      navigate(`/simulations/${simulation.id}`);
-    }
+    ).unwrap();
+    navigate(`/simulations/${id}`);
   };
 
   const handleChangeDescription = (
@@ -200,7 +197,7 @@ const NewSimulation = (): ReactElement => {
           ))}
         </Select>
       </FormControl>
-      <Button onClick={handleNewSimulation}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewSimulation} />
     </>
   );
 };

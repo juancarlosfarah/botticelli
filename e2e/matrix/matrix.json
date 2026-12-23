@@ -560,7 +560,9 @@
           "cases": {
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
             "choices": "The Interactions chosen are in the new Experiment in the order in which they were chosen, and every participant chosen gets one of each.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -586,7 +588,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -608,6 +611,8 @@
           "cases": {
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
             "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one.",
             "choices": "The Interactions chosen are copied for every participant chosen, with all of their settings."
           }
         },
@@ -631,7 +636,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -654,7 +660,9 @@
           "cases": {
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
             "choices": "The Exchange templates chosen are in the new one, in the order in which they were chosen.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -676,7 +684,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -701,7 +710,9 @@
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
             "choices": "The input type, the Interviewer, the numbers and the criteria that were chosen are the ones of the new one.",
             "numbers": "Numbers are whole and at least 0, and the form shows what it will save.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -723,7 +734,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -747,7 +759,9 @@
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
             "choices": "The evaluator that was chosen is the one that judges.",
             "no-name": "A name is needed: without one, the form says so and stores nothing.",
-            "without-an-evaluator": "Without an evaluator, the criterion stays without one, or the form asks for one."
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one.",
+            "without-an-evaluator": "Without an evaluator, the form asks for one and stores nothing."
           }
         },
         {
@@ -769,7 +783,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -795,7 +810,9 @@
             "refused": "An address that cannot be one is refused with the reason; nothing is stored, and the form keeps what was filled in.",
             "out-of-range": "A parameter outside of its range is refused with the reason, and nothing is stored.",
             "suggested-model": "Without a model, the one that the empty field suggests is used.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -819,7 +836,8 @@
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
             "choices": "Another provider replaces the model, the address and the parameters of the one before.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -845,7 +863,9 @@
             "refused": "An address that cannot be one is refused with the reason; nothing is stored, and the form keeps what was filled in.",
             "out-of-range": "A parameter outside of its range is refused with the reason, and nothing is stored.",
             "suggested-model": "Without a model, the one that the empty field suggests is used.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -869,7 +889,8 @@
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
             "choices": "Another provider replaces the model, the address and the parameters of the one before.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -891,7 +912,9 @@
           "route": "/agents/artificial/participants/new",
           "cases": {
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -913,7 +936,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -934,7 +958,9 @@
           "route": "/agents/human/assistants/new",
           "cases": {
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -956,7 +982,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {
@@ -978,7 +1005,9 @@
           "route": "/agents/human/participants/new",
           "cases": {
             "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
-            "no-name": "A name is needed: without one, the form says so and stores nothing."
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
+            "twice": "A double click on \"Save\" stores one."
           }
         },
         {
@@ -1000,7 +1029,8 @@
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
-            "no-name": "A name is needed: without one, the form says so and changes nothing."
+            "no-name": "A name is needed: without one, the form says so and changes nothing.",
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
           }
         },
         {

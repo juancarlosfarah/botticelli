@@ -12,8 +12,10 @@ import {
 } from '../experiments/plan';
 import type { App } from './app';
 import type { Participant } from './interview';
+import { make } from './make';
 import {
   KINDS,
+  type Kind,
   choose,
   field,
   idFromAddress,
@@ -52,6 +54,19 @@ export async function fillModel(
   })) {
     await field(app, label).fill(value === undefined ? '' : String(value));
   }
+}
+
+/** The one who judges a criterion that is not about judging. */
+const JUDGE = 'Judge';
+
+/** Makes what has to exist before the form for a new one can be saved. */
+export async function makeNeeded(app: App, { id }: Kind): Promise<void> {
+  if (id === 'triggers') await make.evaluator(app, JUDGE);
+}
+
+/** Chooses it in the form. */
+export async function chooseNeeded(app: App, { id }: Kind): Promise<void> {
+  if (id === 'triggers') await choose(app, 'Evaluator', JUDGE);
 }
 
 type Texts = Record<string, string | undefined>;

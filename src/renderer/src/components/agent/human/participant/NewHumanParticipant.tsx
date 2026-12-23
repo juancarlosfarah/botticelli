@@ -16,6 +16,7 @@ import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
@@ -41,17 +42,15 @@ const NewHumanParticipant = (): ReactElement => {
   }, [currentUser, navigate]);
 
   const handleNewAgent = async (): Promise<void> => {
-    const { payload } = await dispatch(
+    const { id } = await dispatch(
       saveNewHumanParticipant({
-        description,
         name,
+        description,
         email: currentUser,
         modelInstructions,
       }),
-    );
-    if (payload.id) {
-      navigate(`/agents/human/participants/${payload.id}`);
-    }
+    ).unwrap();
+    navigate(`/agents/human/participants/${id}`);
   };
 
   const handleChangeDescription = (
@@ -98,7 +97,7 @@ const NewHumanParticipant = (): ReactElement => {
         value={modelInstructions}
         onChange={setModelInstructions}
       />
-      <Button onClick={handleNewAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewAgent} />
     </>
   );
 };

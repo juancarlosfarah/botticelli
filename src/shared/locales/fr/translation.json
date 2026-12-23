@@ -12,6 +12,8 @@
   "Not deleted": "Non effacé",
   "This cannot be deleted because it is still in use.": "Cet élément ne peut pas être effacé, car il est encore utilisé.",
   "Save": "Sauvegarder",
+  "A name is required.": "Un nom est requis.",
+  "An evaluator is required.": "Un évaluateur est requis.",
   "Temperature must be a number from 0 to 2.": "La température doit être un nombre compris entre 0 et 2.",
   "Top P must be a number from 0 to 1.": "Top P doit être un nombre compris entre 0 et 1.",
   "Max tokens must be a whole number, at least 1.": "Le nombre maximal de jetons doit être un nombre entier d'au moins 1.",

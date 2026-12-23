@@ -16,6 +16,7 @@ import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
@@ -71,17 +72,14 @@ const EditArtificialParticipant = (): ReactElement => {
   };
 
   const handleEditAgent = async (): Promise<void> => {
-    const { type } = await dispatch(
+    await dispatch(
       editArtificialParticipant({
         id: agentId,
-        description,
         name,
+        description,
         modelInstructions,
       }),
-    );
-    log.debug(type);
-
-    // navigate back to the view page
+    ).unwrap();
     navigate(`/agents/artificial/participants/${agentId}`);
   };
 
@@ -123,7 +121,7 @@ const EditArtificialParticipant = (): ReactElement => {
         value={modelInstructions}
         onChange={setModelInstructions}
       />
-      <Button onClick={handleEditAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditAgent} />
     </>
   );
 };

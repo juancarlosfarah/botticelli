@@ -15,8 +15,8 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
-import log from 'electron-log/renderer';
 
 import {
   editSimulation,
@@ -64,16 +64,14 @@ export default function EditSimulation(): ReactElement {
   };
 
   const handleEditSimulation = async (): Promise<void> => {
-    if (!name?.trim()) {
-      log.error('Name is required');
-      return;
-    }
-    try {
-      await dispatch(editSimulation({ id: simulationId, name, description }));
-      navigate(`/simulations/${simulationId}`);
-    } catch (error) {
-      log.error(error);
-    }
+    await dispatch(
+      editSimulation({
+        id: simulationId,
+        name,
+        description,
+      }),
+    ).unwrap();
+    navigate(`/simulations/${simulationId}`);
   };
 
   if (!simulation) {
@@ -110,7 +108,7 @@ export default function EditSimulation(): ReactElement {
         </FormHelperText>
       </FormControl>
 
-      <Button onClick={handleEditSimulation}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditSimulation} />
     </>
   );
 }

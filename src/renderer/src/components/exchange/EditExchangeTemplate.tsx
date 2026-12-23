@@ -24,6 +24,7 @@ import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import InputType from '@shared/enums/InputType';
 import { PromptLayer } from '@shared/quiet/promptLayers';
@@ -88,29 +89,21 @@ export default function EditExchangeTemplate(): ReactElement {
   }
 
   const handleEditExchangeTemplate = async (): Promise<void> => {
-    if (!name.trim()) {
-      log.error('Name is required');
-      return;
-    }
-    try {
-      await dispatch(
-        editExchangeTemplate({
-          id: exchangeTemplateId,
-          name,
-          description,
-          instructions,
-          cue,
-          participantInstructionsOnComplete,
-          inputType,
-          softLimit,
-          timeLimit,
-          hardLimit,
-        }),
-      );
-      navigate(`/exchanges/templates/${exchangeTemplateId}`);
-    } catch (error) {
-      log.error(`Error editing exchange template:`, error);
-    }
+    await dispatch(
+      editExchangeTemplate({
+        id: exchangeTemplateId,
+        name,
+        description,
+        instructions,
+        cue,
+        participantInstructionsOnComplete,
+        inputType,
+        softLimit,
+        timeLimit,
+        hardLimit,
+      }),
+    ).unwrap();
+    navigate(`/exchanges/templates/${exchangeTemplateId}`);
   };
 
   return (
@@ -221,7 +214,7 @@ export default function EditExchangeTemplate(): ReactElement {
         )}
       </Typography>
 
-      <Button onClick={handleEditExchangeTemplate}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditExchangeTemplate} />
     </>
   );
 }
