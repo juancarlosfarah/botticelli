@@ -3,5 +3,10 @@
     "id": "case-study",
     "name": "The case study, complete",
     "about": "All three Interactions of the study's protocol, from the first instruction to the last message, then an export."
+  },
+  {
+    "id": "short",
+    "name": "A short interview",
+    "about": "One Interaction with two topics of two replies each and a rating, from the first instruction to the last message."
   }
 ]
