@@ -2,10 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vitest';
 
-import { FetchLike, ProviderError, requestJson } from './http';
+import { FetchLike, ProviderError, ResponseLike, requestJson } from './http';
 import { fakeFetch, noSleep } from './testing';
 
 const post = { method: 'POST' as const, headers: {}, body: { a: 1 } };
+
+/** An answer that is about to come: `text` is what there is of it. */
+const answer = (text: () => Promise<string>): ResponseLike => ({
+  ok: true,
+  status: 200,
+  headers: { get: (): null => null },
+  text,
+});
 
 describe('requestJson', () => {
   it('sends JSON and parses the response', async () => {
@@ -89,5 +97,17 @@ describe('requestJson', () => {
         retries: 0,
       }),
     ).rejects.toThrow('The request to api.example timed out');
+  });
+
+  it('asks again if the answer breaks off', async () => {
+    const text = vi
+      .fn<[], Promise<string>>()
+      .mockRejectedValueOnce(new TypeError('terminated'))
+      .mockResolvedValueOnce('{"ok":true}');
+    const fetch = vi.fn(() => Promise.resolve(answer(text)));
+    await expect(
+      requestJson('https://api.example/x', post, { fetch, sleep: noSleep }),
+    ).resolves.toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });

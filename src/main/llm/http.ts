@@ -132,6 +132,7 @@ export async function requestJson<T>(
   for (let attempt = 0; ; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    // stays 0 if the answer does not come or breaks off, to try again
     let status = 0;
     let delay: number | null = null;
     let failure: ProviderError;
@@ -142,8 +143,8 @@ export async function requestJson<T>(
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
         signal: controller.signal,
       });
-      status = response.status;
       const text = await response.text();
+      status = response.status;
       if (response.ok) {
         try {
           return JSON.parse(text) as T;

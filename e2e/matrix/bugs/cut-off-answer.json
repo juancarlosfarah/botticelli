@@ -1,7 +1,0 @@
-{
-  "id": "cut-off-answer",
-  "title": "An answer that breaks off is not asked for again",
-  "cases": ["providers/failures/cut-off"],
-  "effect": "If the connection breaks in the middle of the model's answer, the participant gets no Question. Other failures that may pass are tried again.",
-  "fix": "Try again in this case too."
-}
