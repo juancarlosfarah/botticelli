@@ -8,8 +8,10 @@ const builderConfig = readFileSync(
   path.resolve(__dirname, '../../electron-builder.yml'),
   'utf8',
 );
-// the indented lines under electronFuses:
-const fuses = builderConfig.match(/^electronFuses:\n((?: {2}.*\n)+)/m)?.[1];
+// the indented lines under electronFuses: (Git may give Windows CRLF endings)
+const fuses = builderConfig.match(
+  /^electronFuses:\r?\n((?: {2}.*\r?\n)+)/m,
+)?.[1];
 
 describe('the packaged app', () => {
   it('cannot be run as plain Node.js', () => {
