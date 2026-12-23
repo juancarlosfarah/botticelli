@@ -1,0 +1,7 @@
+{
+  "id": "two-copies",
+  "title": "Two copies of the app can run on the same data",
+  "cases": ["window/frame/second-copy"],
+  "effect": "On Windows and Linux, starting the app a second time opens a second copy. Both write to the same database, and neither shows what the other has changed.",
+  "fix": "Let the second copy show the window of the first one, and end."
+}

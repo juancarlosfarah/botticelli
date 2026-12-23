@@ -1137,7 +1137,7 @@ test(
           page,
         ]) {
           const sender = {
-            send: () => answered.push(url === page ? 'own' : url),
+            send: (): unknown => answered.push(url === page ? 'own' : url),
           };
           ipcMain.emit(
             'agent:get:one',

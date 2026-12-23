@@ -16,8 +16,8 @@ export const INSTALLS_UPDATES: AppOptions = {
   env: { APPIMAGE: '/tmp/Botticelli.AppImage' },
 };
 
-/** Publishes a version where the app looks for updates. */
-export function publish({ files }: App, version: string): void {
+/** The files that tell the app about a version, by path. */
+export function newsOf(version: string): Record<string, string> {
   const file = `Botticelli-${version}.zip`;
   const sha512 = Buffer.alloc(64).toString('base64');
   const news = JSON.stringify({
@@ -27,8 +27,18 @@ export function publish({ files }: App, version: string): void {
     sha512,
     releaseDate: '2026-12-24T00:00:00.000Z',
   });
-  for (const system of ['', '-mac', '-linux']) {
-    files.content.set(`/updates/latest${system}.yml`, news);
+  return Object.fromEntries(
+    ['', '-mac', '-linux'].map((system) => [
+      `/updates/latest${system}.yml`,
+      news,
+    ]),
+  );
+}
+
+/** Publishes a version where the app looks for updates. */
+export function publish({ files }: App, version: string): void {
+  for (const [file, news] of Object.entries(newsOf(version))) {
+    files.content.set(file, news);
   }
 }
 
