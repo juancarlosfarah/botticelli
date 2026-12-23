@@ -64,9 +64,29 @@ const scrollToBottom = (): void => {
 
 export const messagesAdapter = createEntityAdapter<Message>();
 
-const initialState = messagesAdapter.getInitialState({
+/** Why the last thing the participant did in an Exchange came to nothing. */
+export type Problem = {
+  exchangeId: string;
+  /** Their message was not stored, or the Interviewer could not answer it. */
+  kind: 'not-saved' | 'no-answer';
+  detail?: string;
+};
+
+const initialState = messagesAdapter.getInitialState<{
+  status: string[];
+  problem: Problem | null;
+}>({
   status: [],
+  problem: null,
 });
+
+/** The main process answers `{ error }` to a request that has failed. */
+const checked = <T extends object>(response: T | { error: string }): T => {
+  if ('error' in response) {
+    throw new Error(response.error);
+  }
+  return response;
+};
 
 // thunk functions
 export const fetchMessage = createAsyncThunk(
@@ -114,12 +134,12 @@ export const saveNewMessage = createAsyncThunk<Message, PostOneMessageParams>(
   ) => {
     log.debug(`saving a message for exchange ${exchangeId}`);
 
-    const response = await IpcService.send<
-      Message,
-      PostOneMessageHandlerParams
-    >(POST_MESSAGE_CHANNEL, {
-      params: { exchangeId, content, sender, inputType },
-    });
+    const response = checked(
+      await IpcService.send<Message, PostOneMessageHandlerParams>(
+        POST_MESSAGE_CHANNEL,
+        { params: { exchangeId, content, sender, inputType } },
+      ),
+    );
 
     // debug
     log.debug(`saveNewMessage response`);
@@ -160,13 +180,14 @@ export const generateResponse = createAsyncThunk<
       params: { exchangeId },
     });
 
+    // the Exchange can be complete although the model has failed
     dispatch(fetchExchange({ id: exchangeId }));
     dispatch(fetchInteraction({ id: interactionId }));
 
     // debug
     log.debug(`generateResponse response`);
 
-    return response;
+    return checked(response);
   },
 );
 
@@ -214,7 +235,7 @@ const messagesSlice = createSlice({
     builder
       .addCase(fetchMessages.pending, (state) => {
         // adds a '1' to the loading queue
-        state.status = [...state.status, '1' as never];
+        state.status = [...state.status, '1'];
       })
       .addCase(fetchMessages.fulfilled, (state, action) => {
         // debug
@@ -227,24 +248,43 @@ const messagesSlice = createSlice({
       })
       .addCase(saveNewMessage.pending, (state) => {
         // adds a '1' to the loading queue
-        state.status = [...state.status, '1' as never];
+        state.status = [...state.status, '1'];
+        state.problem = null;
       })
       .addCase(saveNewMessage.fulfilled, (state, action) => {
         messagesAdapter.addOne(state, action.payload);
         state.status = state.status.slice(0, -1);
         scrollToBottom();
       })
+      .addCase(saveNewMessage.rejected, (state, action) => {
+        // removes the last element from the loading queue
+        state.status = state.status.slice(0, -1);
+        state.problem = {
+          exchangeId: action.meta.arg.exchangeId,
+          kind: 'not-saved',
+        };
+        scrollToBottom();
+      })
       .addCase(generateResponse.pending, (state) => {
         // adds a '1' to the loading queue
-        state.status = [...state.status, '1' as never];
+        state.status = [...state.status, '1'];
+        state.problem = null;
         scrollToBottom();
       })
       .addCase(generateResponse.fulfilled, (state, action) => {
-        if (action.payload) {
-          messagesAdapter.addOne(state, action.payload);
-        }
+        messagesAdapter.addOne(state, action.payload);
         // removes the last element from the loading queue
         state.status = state.status.slice(0, -1);
+        scrollToBottom();
+      })
+      .addCase(generateResponse.rejected, (state, action) => {
+        // removes the last element from the loading queue
+        state.status = state.status.slice(0, -1);
+        state.problem = {
+          exchangeId: action.meta.arg.exchangeId,
+          kind: 'no-answer',
+          detail: action.error.message,
+        };
         scrollToBottom();
       })
       .addCase(deleteMessage.fulfilled, messagesAdapter.removeOne);

@@ -23,7 +23,7 @@ import {
   oneInteraction,
   shortInterview,
 } from '../experiments/plan';
-import { covers, expectCase, interview, knownBug } from '../matrix/matrix';
+import { covers, expectCase, interview } from '../matrix/matrix';
 import type { Answer, ModelCall } from '../model/simulatedModel';
 import { STUDY_PERSONAS } from '../personas/personas';
 
@@ -557,6 +557,7 @@ test(
   {
     annotation: covers(
       'providers/failures/shown',
+      'providers/failures/try-again',
       'providers/failures/goes-on',
     ),
   },
@@ -567,20 +568,35 @@ test(
       oneInteraction({ replies: 2 }, { cue: 'The second cue.' }),
     );
     await enter(app, prepared);
-    app.model.next({ status: 400, message: 'Simulated.' });
+    const refusal: Answer = { status: 400, message: 'Simulated.' };
+    app.model.next(refusal, refusal);
     await say(app, 'It was quiet.');
-    await expect.poll(() => app.model.chats.length).toBe(1);
-    await app.settle();
-    await knownBug('failure-shows-nothing', async () => {
-      const texts = (await chat(app)).map(({ text }) => text);
-      expect(texts).toEqual([
-        'What did you see on part 1 of the way?',
-        'It was quiet.',
-      ]);
-      await expect(page.getByRole('alert')).toBeVisible({ timeout: 2_000 });
-    });
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('there was no answer');
+    await expect(alert).toContainText('Simulated.');
+    const texts = async (): Promise<string[]> =>
+      (await chat(app)).map(({ text }) => text);
+    const said = ['What did you see on part 1 of the way?', 'It was quiet.'];
+    expect(await texts()).toEqual(said);
 
-    // the next reply is answered, and completes the Exchange
+    // asking once more does not help the first time, …
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(() => app.model.chats.length).toBe(2);
+    await expect(alert).toContainText('Simulated.');
+    expect(await texts()).toEqual(said);
+
+    // … but then it does, with the same request
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(texts).toHaveLength(3);
+    await expect(alert).toBeHidden();
+    const [first, , third] = app.model.chats;
+    expect(third.body).toEqual(first.body);
+    expect(await storedExchanges(app)).toMatchObject([
+      { completed: false, messages: [{}, { content: said[1] }, {}] },
+      {},
+    ]);
+
+    // the next reply is answered as well, and completes the Exchange
     await reply(app, 'It still is.');
     await doneButton(app).click();
     await expect(page.getByText('The second cue.')).toBeVisible();

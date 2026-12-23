@@ -67,7 +67,13 @@ export default function ScaleInput({
             type: 'user',
           },
         }),
-      );
+      )
+        .unwrap()
+        .catch(() => {
+          // not stored: choose it again, unless another one has been chosen
+          setValue((since) => since ?? value);
+          setKeypressData((since) => [...keypressData, ...since]);
+        });
       setValue(null);
       setKeypressData([]);
     }
