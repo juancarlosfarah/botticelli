@@ -157,8 +157,9 @@ changes.
 
 If you use Botticelli in your research, please cite it.
 [CITATION.cff](CITATION.cff) holds the metadata, which GitHub's **Cite this
-repository** button formats. Releases will be archived on Zenodo, each with a
-DOI.
+repository** button formats. Until the first release, add the commit you used,
+as the [site](https://juancarlosfarah.github.io/botticelli/#cite) shows.
+Releases will be archived on Zenodo, each with a DOI.
 
 ## 📄 License
 
