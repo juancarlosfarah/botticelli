@@ -9,6 +9,7 @@ import log from 'electron-log/main';
 import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
 import { Interaction } from '../../entity/Interaction';
+import { goOn } from '../../quiet/progress';
 import { DismissChannel } from '../common/DismissChannel';
 
 export class DismissExchangeChannel extends DismissChannel<Exchange> {
@@ -57,14 +58,7 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
 
       // proceed to the next exchange in the interaction
       if (interaction) {
-        interaction.currentExchange = exchange.next;
-
-        // if this is the last exchange, mark the interaction as completed
-        if (!exchange.next) {
-          interaction.completed = true;
-          interaction.completedAt = new Date();
-        }
-        await interactionRepository.save(interaction);
+        await goOn(interaction, exchange);
       }
     }
 

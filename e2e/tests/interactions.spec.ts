@@ -224,9 +224,7 @@ test(
       'SELECT currentExchange FROM interaction',
     );
     const [rest] = await app.database.all('SELECT id FROM exchange');
-    await knownBug('points-to-a-deleted-exchange', () =>
-      expect(stays.currentExchange).toBe(rest.id),
-    );
+    expect(stays.currentExchange).toBe(rest.id);
   },
 );
 

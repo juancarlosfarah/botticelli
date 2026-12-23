@@ -88,7 +88,7 @@ export class Exchange {
   template: Relation<ExchangeTemplate>;
 
   @Column({ type: 'uuid', default: null })
-  next: string;
+  next: string | null;
 
   @ManyToMany(() => Trigger)
   @JoinTable()
