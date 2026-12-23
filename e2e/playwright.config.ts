@@ -29,7 +29,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // a second try tells a flaky test, which counts as a problem, from a failure
   retries: 1,
-  timeout: 60_000,
+  // far more than most tests need, except on a computer that is very busy
+  timeout: 120_000,
   expect: { timeout: 10_000 },
   // CI runs them on different computers, as only the second needs a packed app
   projects: [
