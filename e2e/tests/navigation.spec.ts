@@ -5,7 +5,7 @@ import type { Locator } from '@playwright/test';
 import type { App } from '../app/app';
 import { make } from '../app/make';
 import { KINDS, listRow, main } from '../app/pages';
-import { RESEARCHER, goTo, signIn } from '../app/screens';
+import { RESEARCHER, goTo, openSidebar, signIn, signOut } from '../app/screens';
 import { expect, test } from '../app/test';
 import { covers, knownBug } from '../matrix/matrix';
 
@@ -79,8 +79,7 @@ test(
     await signIn(app);
     await goTo(app, '/experiments');
     await expect(listRow(app, 'Mine')).toBeVisible();
-    await page.locator('.Sidebar').getByRole('button').last().click();
-    await expect(page.getByPlaceholder('Email')).toBeVisible();
+    await signOut(app);
     await expect(page.getByText('Mine')).toBeHidden();
     await signIn(app, 'other@example.org');
     await goTo(app, '/experiments');
@@ -114,6 +113,7 @@ test(
   },
   async ({ app }) => {
     await signIn(app);
+    await openSidebar(app);
     // the groups are closed at first, and open and close with a click
     for (const groups of [
       ['Interactions'],
@@ -221,10 +221,7 @@ test(
       return Boolean(box && box.x + box.width > 0);
     };
     await expect.poll(inView).toBe(false);
-    await page
-      .getByRole('button')
-      .filter({ has: page.getByTestId('MenuIcon') })
-      .click();
+    await openSidebar(app);
     await expect.poll(inView).toBe(true);
     await entry(app, 'Experiments').click();
     await expect(page).toHaveURL(/#\/experiments$/);
@@ -242,12 +239,14 @@ test(
     const scheme = (): Promise<string | null> =>
       app.page.locator('html').getAttribute('data-joy-color-scheme');
     expect(await scheme()).toBe('light');
+    await openSidebar(app);
     await app.page.locator('#toggle-mode').click();
     await expect.poll(scheme).toBe('dark');
     await app.close();
     await app.open();
     await signIn(app);
     await expect.poll(scheme).toBe('dark');
+    await openSidebar(app);
     await app.page.locator('#toggle-mode').click();
     await expect.poll(scheme).toBe('light');
   },

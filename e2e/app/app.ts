@@ -233,6 +233,8 @@ export class App {
       'resources/app-update.yml',
       `provider: generic\nurl: ${files.url}/updates\n`,
     );
+    // Linux: installed from a .deb file; an AppImage has no folder of its own
+    if (process.platform === 'linux') write('resources/package-type', 'deb');
     if (voice.programs) {
       const extension = process.platform === 'win32' ? '.exe' : '';
       for (const program of ['ffmpeg', 'whisper-cli']) {
