@@ -8,7 +8,7 @@ import {
   resume,
   storedExchanges,
 } from '../app/chat';
-import { ask, prepare } from '../app/prepare';
+import { ask, bring, prepare, saveKeys } from '../app/prepare';
 import { API_KEY, goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { type Turn, expectedRequest } from '../checks/providers';
@@ -109,6 +109,47 @@ test(
     expect(messages[2].generation?.layers).toEqual(
       Object.entries(prompts).map(([layer, content]) => ({ layer, content })),
     );
+  },
+);
+
+const LAYERS = Object.keys(PLAIN) as (keyof Prompts)[];
+
+test(
+  'any layer can be left out, and the others keep their order',
+  {
+    annotation: covers(
+      'paper/m6/normal',
+      ...LAYERS.flatMap((layer) => [
+        `prompts/${layer}/normal`,
+        `prompts/${layer}/left-out`,
+      ]),
+    ),
+  },
+  async ({ app }) => {
+    await saveKeys(app);
+    await signIn(app);
+    for (const left of LAYERS) {
+      const prompts = { ...PLAIN, [left]: '' };
+      const others = LAYERS.filter((layer) => layer !== left);
+      const before = app.model.chats.length;
+      const brought = await bring(
+        app,
+        planWith(prompts),
+        participantWith(prompts),
+      );
+      await goTo(app, `/experiments/${brought.id}`);
+      await enter(app, brought);
+      await reply(app, 'It was quiet.');
+      expect(
+        app.model.chats.slice(before).map(({ body }) => body),
+        `without the prompt of the ${left}`,
+      ).toEqual(
+        requestsFor(
+          others.map((layer) => PLAIN[layer]),
+          conversation(CUE, ['It was quiet.']),
+        ),
+      );
+    }
   },
 );
 

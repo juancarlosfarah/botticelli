@@ -22,7 +22,7 @@ export type Bug = {
 };
 
 const bugsFolder = path.join(__dirname, 'bugs');
-const bugs: Bug[] = (
+export const bugs: Bug[] = (
   fs.existsSync(bugsFolder) ? fs.readdirSync(bugsFolder) : []
 ).map((file) =>
   JSON.parse(fs.readFileSync(path.join(bugsFolder, file), 'utf8')),
@@ -44,6 +44,8 @@ const cases = new Set(
     ),
   ),
 );
+
+export const isCase = (id: string): boolean => cases.has(id);
 
 const known = (id: string, ids: Iterable<string>, what: string): string => {
   if (![...ids].includes(id)) throw new Error(`there is no ${what} "${id}"`);

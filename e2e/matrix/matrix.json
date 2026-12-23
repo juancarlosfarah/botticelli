@@ -3,7 +3,7 @@
   "areas": [
     {
       "id": "safety",
-      "name": "Safety of the tests",
+      "name": "The tests themselves",
       "rows": [
         {
           "id": "folders",
@@ -24,6 +24,16 @@
             "normal": "Requests to a provider reach the simulated model.",
             "main-process": "The main process cannot reach any other computer.",
             "interface": "The interface cannot reach any other computer."
+          }
+        },
+        {
+          "id": "matrix",
+          "name": "The matrix",
+          "source": "e2e/matrix/matrix.json",
+          "cases": {
+            "complete": "It has a row for everything that the source names: each screen, request, table, provider, condition of a Trigger and prompt layer.",
+            "sources": "Each row names a file that exists.",
+            "bugs": "Each known bug breaks cases that are in the matrix."
           }
         }
       ]
@@ -65,6 +75,7 @@
           "id": "interaction",
           "name": "An Interaction",
           "source": "src/renderer/src/components/interaction/ParticipantInteraction.tsx",
+          "route": "/experiments/:experimentId/participants/:participantId/interactions/:interactionId",
           "cases": {
             "normal": "It opens with the participant's instructions, goes through its Exchanges in their order, and ends with the closing message.",
             "several": "A participant goes through all Interactions of an Experiment, one after the other.",
@@ -198,11 +209,11 @@
           }
         },
         {
-          "id": "none",
-          "name": "Without a Trigger",
+          "id": "manual",
+          "name": "By hand",
           "source": "src/main/quiet/exchangeService.ts",
           "cases": {
-            "normal": "The Exchange goes on, and every reply is answered, until the researcher moves the participant on."
+            "normal": "Without any condition the Exchange goes on, and every reply is answered, until the researcher moves the participant on."
           }
         }
       ]
@@ -245,6 +256,51 @@
           "cases": {
             "none": "Without configured parameters, none are sent, so that the provider's defaults apply.",
             "normal": "A parameter that is set is sent with every request, under the provider's own name for it."
+          }
+        },
+        {
+          "id": "interviewer",
+          "name": "Layer 1: the Interviewer",
+          "source": "src/shared/quiet/promptLayers.ts",
+          "cases": {
+            "normal": "What the researcher wrote for the Interviewer is system message number 1, or comes as much earlier as there are layers left out before it.",
+            "left-out": "Without it, the others are sent in their order, and nothing takes its place."
+          }
+        },
+        {
+          "id": "experiment",
+          "name": "Layer 2: the Experiment",
+          "source": "src/shared/quiet/promptLayers.ts",
+          "cases": {
+            "normal": "What the researcher wrote for the Experiment is system message number 2, or comes as much earlier as there are layers left out before it.",
+            "left-out": "Without it, the others are sent in their order, and nothing takes its place."
+          }
+        },
+        {
+          "id": "participant",
+          "name": "Layer 3: the participant",
+          "source": "src/shared/quiet/promptLayers.ts",
+          "cases": {
+            "normal": "What the researcher wrote for the participant is system message number 3, or comes as much earlier as there are layers left out before it.",
+            "left-out": "Without it, the others are sent in their order, and nothing takes its place."
+          }
+        },
+        {
+          "id": "interaction",
+          "name": "Layer 4: the Interaction",
+          "source": "src/shared/quiet/promptLayers.ts",
+          "cases": {
+            "normal": "What the researcher wrote for the Interaction is system message number 4, or comes as much earlier as there are layers left out before it.",
+            "left-out": "Without it, the others are sent in their order, and nothing takes its place."
+          }
+        },
+        {
+          "id": "exchange",
+          "name": "Layer 5: the Exchange",
+          "source": "src/shared/quiet/promptLayers.ts",
+          "cases": {
+            "normal": "What the researcher wrote for the Exchange is system message number 5, or comes as much earlier as there are layers left out before it.",
+            "left-out": "Without it, the others are sent in their order, and nothing takes its place."
           }
         }
       ]
@@ -2140,17 +2196,64 @@
           "name": "All channels",
           "source": "src/shared/ipc.ts",
           "cases": {
-            "answered": "Every channel that the interface may use has somebody who answers.",
             "others": "The interface can neither send nor listen on any other channel.",
             "other-pages": "Only the page of the app is answered, whatever else is ever shown in a window."
           }
         },
         {
-          "id": "language-signal",
-          "name": "languageSignal",
+          "id": "languageSignal",
+          "name": "News: the language chosen in the menu",
           "source": "src/shared/channels.ts",
           "cases": {
             "normal": "The main process tells the interface which language was chosen in the menu."
+          }
+        },
+        {
+          "id": "message:get",
+          "name": "Nothing uses this one",
+          "source": "src/shared/channels.ts",
+          "cases": {
+            "normal": "Somebody answers."
+          }
+        },
+        {
+          "id": "messages:delete",
+          "name": "Nothing uses this one",
+          "source": "src/shared/channels.ts",
+          "cases": {
+            "normal": "Somebody answers."
+          }
+        },
+        {
+          "id": "setting:post",
+          "name": "Nothing uses this one",
+          "source": "src/shared/channels.ts",
+          "cases": {
+            "normal": "Somebody answers."
+          }
+        },
+        {
+          "id": "agent:post",
+          "name": "Nothing uses this one",
+          "source": "src/shared/channels.ts",
+          "cases": {
+            "normal": "Somebody answers."
+          }
+        },
+        {
+          "id": "audio:transcribe:one",
+          "name": "Nothing uses this one",
+          "source": "src/shared/channels.ts",
+          "cases": {
+            "normal": "Somebody answers."
+          }
+        },
+        {
+          "id": "audios:send",
+          "name": "Nothing uses this one",
+          "source": "src/shared/channels.ts",
+          "cases": {
+            "normal": "Somebody answers."
           }
         }
       ]
@@ -2367,6 +2470,7 @@
           "id": "page",
           "name": "The settings page",
           "source": "src/renderer/src/components/settings/Setting.tsx",
+          "route": "/settings",
           "cases": {
             "normal": "It shows who is signed in and the model that new agents start with."
           }
@@ -2375,6 +2479,7 @@
           "id": "edit",
           "name": "Changing settings",
           "source": "src/renderer/src/components/settings/EditSettings.tsx",
+          "route": "/settings/edit",
           "cases": {
             "normal": "The model that new Interviewers and evaluators start with is stored with its parameters, and fills in their forms.",
             "reset": "\"Reset to Default Settings\" takes it back.",
@@ -2401,6 +2506,7 @@
           "id": "keys",
           "name": "API keys",
           "source": "src/renderer/src/components/llm/LanguageModelProviders.tsx",
+          "route": "/settings/language-models",
           "cases": {
             "normal": "The page shows which providers have a key. A new one is saved, encrypted.",
             "replaced": "A new key replaces the old one. If the field is left empty, the old one stays.",
@@ -2418,6 +2524,7 @@
           "id": "model",
           "name": "Setting up a language model",
           "source": "src/renderer/src/components/llm/SetUpLanguageModel.tsx",
+          "route": "/settings/language-models/setup",
           "cases": {
             "normal": "The key is tested and saved. The model chosen with it is what new agents start with.",
             "failed": "If the test fails, the page shows what the provider said, without the key.",
