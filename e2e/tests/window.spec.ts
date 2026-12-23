@@ -358,14 +358,18 @@ test(
 
 test(
   'the page comes back if it crashes',
-  { annotation: covers('window/frame/crash') },
+  { annotation: covers('window/frame/crash', 'window/frame/crash-loop') },
   async ({ app }) => {
     await enter(app, await prepare(app, shortInterview()));
     await reply(app, 'It was quiet.');
+    const crash = (): Promise<void> =>
+      app.electron.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer(),
+      );
+    const crashes = (): number =>
+      app.log.split('[WINDOW] the page has ended').length - 1;
     const crashed = app.page.waitForEvent('crash');
-    await app.electron.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer(),
-    );
+    await crash();
     await crashed;
     const works = (): Promise<string> =>
       app.electron.evaluate(({ BrowserWindow }) =>
@@ -376,9 +380,14 @@ test(
           new Promise<string>((go) => setTimeout(() => go(''), 500)),
         ]),
       );
-    await knownBug('crashed-page-stays-blank', () =>
-      expect.poll(works, { timeout: 4_000 }).toContain('It was quiet.'),
-    );
+    await expect.poll(works).toContain('It was quiet.');
+    expect(crashes()).toBe(1);
+
+    // but not if it crashes again at once
+    await crash();
+    await expect.poll(crashes).toBe(2);
+    await new Promise((go) => setTimeout(go, 1_000));
+    expect(await works()).toBe('');
   },
 );
 
