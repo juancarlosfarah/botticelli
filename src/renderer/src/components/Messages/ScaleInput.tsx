@@ -16,6 +16,7 @@ import InputType from '@shared/enums/InputType';
 import { KeyPressData } from '@shared/interfaces/Event';
 
 import { AppDispatch } from '../../store';
+import { recordKeyPress } from '../../utils/keyPress';
 import { saveNewMessage } from './MessagesSlice';
 
 export type ScaleInputProps = {
@@ -41,14 +42,7 @@ export default function ScaleInput({
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
     const value = event.target.value;
-    setKeypressData([
-      ...keypressData,
-      {
-        timestamp: event.timeStamp,
-        key: value,
-        timeOrigin: performance.timeOrigin,
-      },
-    ]);
+    setKeypressData([...keypressData, recordKeyPress(value, event)]);
     setValue(value);
   };
 

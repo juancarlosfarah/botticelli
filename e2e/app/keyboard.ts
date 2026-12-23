@@ -29,7 +29,10 @@ export async function recordKeys(page: Page): Promise<void> {
     const received: ReceivedKey[] = [];
     (window as RecordingWindow).__received = received;
     const record = (key: string, { timeStamp }: Event): void => {
-      const { timeOrigin } = performance;
+      // the largest of a few, in case the computer interrupts the two readings
+      const timeOrigin = Math.max(
+        ...[1, 2, 3].map(() => Date.now() - performance.now()),
+      );
       received.push({ key, timestamp: timeStamp, timeOrigin });
     };
     window.addEventListener(

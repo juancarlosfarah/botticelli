@@ -16,6 +16,7 @@ import InputType from '@shared/enums/InputType';
 import { KeyPressData } from '@shared/interfaces/Event';
 
 import { AppDispatch } from '../../store';
+import { recordKeyPress } from '../../utils/keyPress';
 import { dismissExchange } from '../exchange/ExchangesSlice';
 import { saveNewMessage } from './MessagesSlice';
 
@@ -146,15 +147,9 @@ export default function TextInput({
             </Stack>
           }
           onKeyDown={(event): void => {
-            // `timeStamp` is relative to the page's time origin, which is
-            // recorded with it so that absolute times can be recovered
             const recorded = [
               ...keypressData,
-              {
-                timestamp: event.timeStamp,
-                key: event.key,
-                timeOrigin: performance.timeOrigin,
-              },
+              recordKeyPress(event.key, event),
             ];
             // submit with enter key (and no other key pressed), including the
             // Enter key press itself in the record; an input method, such as
