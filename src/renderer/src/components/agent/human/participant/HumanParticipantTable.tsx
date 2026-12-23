@@ -67,7 +67,9 @@ function HumanParticipantTable(): ReactElement {
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>{t('Name')}</th>
-              <th style={{ width: 100, padding: '12px 6px' }}>Description</th>
+              <th style={{ width: 100, padding: '12px 6px' }}>
+                {t('Description')}
+              </th>
               <th style={{ width: 50, padding: '12px 6px' }}></th>
             </tr>
           </thead>

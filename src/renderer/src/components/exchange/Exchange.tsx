@@ -24,7 +24,7 @@ export default function Exchange(): ReactElement {
   const { t } = useTranslation();
 
   if (!exchangeId) {
-    return <div>Invalid Exchange ID</div>;
+    return <div>{t('Invalid Exchange ID')}</div>;
   }
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function Exchange(): ReactElement {
   );
 
   if (!exchange) {
-    return <div>Exchange Not Found</div>;
+    return <div>{t('Exchange Not Found')}</div>;
   }
 
   // show first trigger only if triggers exist
@@ -68,27 +68,27 @@ export default function Exchange(): ReactElement {
       <Typography>{exchange.name}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{exchange.description}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Instructions
+        {t('Instructions')}
       </Typography>
       <Typography>{exchange.instructions}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Assistant
+        {t('Assistant')}
       </Typography>
       <Typography>{exchange?.assistant?.name || '—'}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Participant
+        {t('Participant')}
       </Typography>
       <Typography>{exchange?.interaction?.participant?.name || '—'}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Interaction
+        {t('Interaction')}
       </Typography>
       <Typography>
         {exchange?.interaction ? (
@@ -110,7 +110,7 @@ export default function Exchange(): ReactElement {
       <Typography>{exchange?.order ?? '—'}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Type
+        {t('Type')}
       </Typography>
       <Typography>{capitalize(exchange.inputType)}</Typography>
 

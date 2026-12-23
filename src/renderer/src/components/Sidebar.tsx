@@ -174,7 +174,7 @@ export default function Sidebar(): ReactElement {
             >
               <ImportantDevicesIcon />
               <ListItemContent>
-                <Typography level="title-sm">Simulations</Typography>
+                <Typography level="title-sm">{t('Simulations')}</Typography>
               </ListItemContent>
             </ListItemButton>
           </ListItem>
@@ -185,7 +185,9 @@ export default function Sidebar(): ReactElement {
                 <ListItemButton onClick={(): void => setOpen(!open)}>
                   <AssignmentIcon />
                   <ListItemContent>
-                    <Typography level="title-sm">Interactions</Typography>
+                    <Typography level="title-sm">
+                      {t('Interactions')}
+                    </Typography>
                   </ListItemContent>
                   <KeyboardArrowDownIcon
                     sx={{ transform: open ? 'rotate(180deg)' : 'none' }}
@@ -281,7 +283,7 @@ export default function Sidebar(): ReactElement {
                 <ListItemButton onClick={(): void => setOpen(!open)}>
                   <GroupRoundedIcon />
                   <ListItemContent>
-                    <Typography level="title-sm">Agents</Typography>
+                    <Typography level="title-sm">{t('Agents')}</Typography>
                   </ListItemContent>
                   <KeyboardArrowDownIcon
                     sx={{ transform: open ? 'rotate(180deg)' : 'none' }}
@@ -315,7 +317,9 @@ export default function Sidebar(): ReactElement {
                         to="/agents/artificial/assistants"
                       >
                         <ListItemContent>
-                          <Typography level="body-sm">Assistants</Typography>
+                          <Typography level="body-sm">
+                            {t('Assistants')}
+                          </Typography>
                         </ListItemContent>
                       </ListItemButton>
                       <ListItemButton
@@ -341,7 +345,9 @@ export default function Sidebar(): ReactElement {
                         to="/agents/artificial/participants"
                       >
                         <ListItemContent>
-                          <Typography level="body-sm">Participants</Typography>
+                          <Typography level="body-sm">
+                            {t('Participants')}
+                          </Typography>
                         </ListItemContent>
                       </ListItemButton>
                     </List>
@@ -371,7 +377,9 @@ export default function Sidebar(): ReactElement {
                         to="/agents/human/assistants"
                       >
                         <ListItemContent>
-                          <Typography level="body-sm">Assistants</Typography>
+                          <Typography level="body-sm">
+                            {t('Assistants')}
+                          </Typography>
                         </ListItemContent>
                       </ListItemButton>
                       <ListItemButton
@@ -382,7 +390,9 @@ export default function Sidebar(): ReactElement {
                         to="/agents/human/participants"
                       >
                         <ListItemContent>
-                          <Typography level="body-sm">Participants</Typography>
+                          <Typography level="body-sm">
+                            {t('Participants')}
+                          </Typography>
                         </ListItemContent>
                       </ListItemButton>
                     </List>
@@ -412,7 +422,7 @@ export default function Sidebar(): ReactElement {
             >
               <SupportRoundedIcon />
               <ListItemContent>
-                <Typography level="title-sm">Support</Typography>
+                <Typography level="title-sm">{t('Support')}</Typography>
               </ListItemContent>
             </ListItemButton>
           </ListItem>
@@ -435,7 +445,7 @@ export default function Sidebar(): ReactElement {
         <Avatar variant="outlined" size="sm" />
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography level="title-sm">
-            {currentUser ? currentUser.split('@')[0] : 'Guest'}
+            {currentUser ? currentUser.split('@')[0] : t('Guest')}
           </Typography>
           <Typography
             level="body-xs"
@@ -443,7 +453,7 @@ export default function Sidebar(): ReactElement {
             to="/login"
             sx={{ textDecoration: 'underline', cursor: 'pointer' }}
           >
-            {currentUser || 'Click to sign in'}
+            {currentUser || t('Click to sign in')}
           </Typography>
         </Box>
         <IconButton

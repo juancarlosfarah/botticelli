@@ -11,8 +11,8 @@ describe('the translations of the menu', () => {
     await i18n.changeLanguage('fr');
     expect(i18n.t('Edit')).toBe('Éditer');
     expect(i18n.t('Language')).toBe('Langue');
-    // labels without a French translation stay in English
-    expect(i18n.t('Paste and Match Style')).toBe('Paste and Match Style');
+    // a text without a French translation stays in English
+    expect(i18n.t('No such entry')).toBe('No such entry');
     await i18n.changeLanguage('en');
   });
 });

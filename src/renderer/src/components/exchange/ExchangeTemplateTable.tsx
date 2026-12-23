@@ -84,7 +84,9 @@ export default function ExchangeTemplateTable(): ReactElement {
               <th style={{ width: 100, padding: '12px 6px' }}>
                 <Link onClick={handleSetOrder}>{t('Name')}</Link>
               </th>
-              <th style={{ width: 100, padding: '12px 6px' }}>Description</th>
+              <th style={{ width: 100, padding: '12px 6px' }}>
+                {t('Description')}
+              </th>
               <th style={{ width: 50, padding: '12px 6px' }}> </th>
             </tr>
           </thead>

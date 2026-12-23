@@ -32,7 +32,7 @@ export default function Simulation(): ReactElement {
   const [order] = React.useState<Order>('desc');
 
   if (!simulationId) {
-    return <div>Invalid Simulation ID</div>;
+    return <div>{t('Invalid Simulation ID')}</div>;
   }
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function Simulation(): ReactElement {
   );
 
   if (!simulation) {
-    return <div>Simulation Not Found</div>;
+    return <div>{t('Simulation Not Found')}</div>;
   }
 
   const participants = simulation.participants || [];
@@ -78,7 +78,7 @@ export default function Simulation(): ReactElement {
           justifyContent: 'space-between',
         }}
       >
-        <Typography level="h2">Simulation</Typography>
+        <Typography level="h2">{t('Simulation')}</Typography>
       </Box>
 
       <Typography sx={{}} level="title-md">
@@ -87,12 +87,12 @@ export default function Simulation(): ReactElement {
       <Typography>{simulation.name}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{simulation.description}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Participants
+        {t('Participants')}
       </Typography>
       <Sheet
         className="OrderTableContainer"
@@ -151,8 +151,8 @@ export default function Simulation(): ReactElement {
                   'asc',
                 ).map((interaction) => {
                   const viewParticipantInteractionText = !interaction.started
-                    ? 'Start'
-                    : 'Resume';
+                    ? t('Start')
+                    : t('Resume');
                   return (
                     <td key={interaction.id} style={{ overflowX: 'scroll' }}>
                       {_.orderBy(interaction.exchanges, 'order', 'asc').map(

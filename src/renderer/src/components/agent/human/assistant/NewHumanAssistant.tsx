@@ -79,7 +79,7 @@ const NewHumanAssistant = (): ReactElement => {
           <Input value={name} onChange={handleChangeName} />
           <FormHelperText>{t("This is the agent's name.")}</FormHelperText>
         </FormControl>
-        <FormLabel>Description</FormLabel>
+        <FormLabel>{t('Description')}</FormLabel>
         <Textarea value={description} onChange={handleChangeDescription} />
         <FormHelperText>
           {t(

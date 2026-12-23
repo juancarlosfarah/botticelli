@@ -50,7 +50,7 @@ export default function HumanParticipant(): ReactElement {
         >
           {t('Back')}
         </Button>
-        <Typography level="h2">Agent</Typography>
+        <Typography level="h2">{t('Agent')}</Typography>
       </Box>
       <Typography sx={{}} level="title-md">
         {t('Name')}

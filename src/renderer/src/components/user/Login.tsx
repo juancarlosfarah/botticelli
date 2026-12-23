@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { FormEvent, startTransition, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
@@ -12,6 +13,7 @@ import { AppDispatch } from '@renderer/store';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 
 const Login = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const dispatch = useDispatch<AppDispatch>();
@@ -67,7 +69,7 @@ const Login = () => {
         }}
       >
         <Button color="neutral" onClick={() => navigate('/home')}>
-          Back
+          {t('Back')}
         </Button>
       </Box>
 
@@ -83,11 +85,11 @@ const Login = () => {
         component="form"
         onSubmit={handleLogin}
       >
-        <Typography level="h3">Login</Typography>
+        <Typography level="h3">{t('Login')}</Typography>
 
         <Input
           type="text"
-          placeholder="Email"
+          placeholder={t('Email')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           sx={{ minWidth: 300 }}
@@ -95,12 +97,12 @@ const Login = () => {
 
         {error && (
           <Typography level="body-sm" color="danger">
-            {error}
+            {t(error)}
           </Typography>
         )}
 
         <Button type="submit" color="primary">
-          Login
+          {t('Login')}
         </Button>
       </Box>
     </Box>

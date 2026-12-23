@@ -29,7 +29,7 @@ export default function ExchangeTemplate(): ReactElement {
   const { t } = useTranslation();
 
   if (!exchangeTemplateId) {
-    return <div>Invalid Exchange Template ID</div>;
+    return <div>{t('Invalid Exchange Template ID')}</div>;
   }
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export default function ExchangeTemplate(): ReactElement {
       <Typography>{exchangeTemplate.name}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{exchangeTemplate.description}</Typography>
 
@@ -98,7 +98,7 @@ export default function ExchangeTemplate(): ReactElement {
       </Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Cue
+        {t('Cue')}
       </Typography>
       <Typography>{exchangeTemplate.cue}</Typography>
 

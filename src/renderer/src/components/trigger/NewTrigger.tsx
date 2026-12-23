@@ -119,14 +119,14 @@ const NewTrigger = (): ReactElement => {
         <FormHelperText>{t("This is the trigger's name.")}</FormHelperText>
       </FormControl>
       <FormControl>
-        <FormLabel>Description</FormLabel>
+        <FormLabel>{t('Description')}</FormLabel>
         <Textarea value={description} onChange={handleChangeDescription} />
         <FormHelperText>
           {t('This is an internal description for this trigger.')}
         </FormHelperText>
       </FormControl>
       <FormControl>
-        <FormLabel>Instructions</FormLabel>
+        <FormLabel>{t('Instructions')}</FormLabel>
         <Textarea value={criteria} onChange={handleChangeCriteria} />
         <FormHelperText>
           {t(
