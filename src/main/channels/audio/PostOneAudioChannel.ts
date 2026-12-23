@@ -3,19 +3,19 @@
 import { IpcChannel } from '@main/interfaces/IpcChannel';
 import { getUserAudioPath } from '@main/utils/path';
 import { POST_ONE_AUDIO_CHANNEL } from '@shared/channels';
-import { GenerateAudioTranscriptionHandlerParams } from '@shared/interfaces/Audio';
 import { PostOneAudioHandlerParams } from '@shared/interfaces/Audio';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
-import { IpcMainEvent, app, ipcRenderer } from 'electron';
+import { randomUUID } from 'crypto';
+import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
 import * as fs from 'fs';
-import * as path from 'path';
 
 import { AppDataSource } from '../../data-source';
 import { Audio } from '../../entity/Audio';
 import { Exchange } from '../../entity/Exchange';
-import { PostOneChannel } from '../common/PostOneChannel';
+import { findOne } from '../../utils/findOne';
+import { deleteRecordingFiles } from '../../utils/recordings';
 
 async function saveAudio(
   arrayBuffer: ArrayBuffer,
@@ -65,38 +65,25 @@ export class PostOneAudioChannel implements IpcChannel {
 
     const { exchangeId, blobBuffer } = request.params;
 
+    const exchange = await findOne(Exchange, { id: exchangeId });
+    if (!exchange) {
+      throw new Error('Exchange Not Found');
+    }
+
+    // the file comes first, so that no entry leads nowhere
     const audio = new Audio();
-
-    // audio.exchange = exchangeId;
-
-    const audioRepository = AppDataSource.getRepository(Audio);
-    const exchangeRepository = AppDataSource.getRepository(Exchange);
-
-    log.debug('before id');
-    audio.blobPath = 'initialPath';
-    audio.transcription = 'initialTranscription';
-    const exchange = await exchangeRepository.findOneBy({ id: exchangeId });
-    if (exchange) {
-      audio.exchange = exchange;
+    audio.id = randomUUID();
+    audio.exchange = exchange;
+    audio.transcription = '';
+    audio.blobPath = await saveAudio(blobBuffer, `${audio.id}.webm`);
+    try {
+      await AppDataSource.manager.save(audio);
+    } catch (error) {
+      await deleteRecordingFiles(audio.id);
+      throw error;
     }
 
-    const { id } = await audioRepository.save(audio);
-    log.debug('after id');
-
-    const fileName = id + '.webm';
-    log.debug('file name ' + fileName);
-
-    const blobPath = await saveAudio(blobBuffer, fileName);
-    audio.blobPath = blobPath;
-    audio.binaryData = Buffer.from(blobBuffer);
-    if (audio.binaryData) {
-      log.debug('binary data not empty');
-    }
-
-    await audioRepository.save(audio);
-    const savedResponse = await audioRepository.findOneBy({ id });
-
-    // const savedResponse = await audioRepository.findOneBy({ id });
-    event.sender.send(request.responseChannel, instanceToPlain(savedResponse));
+    const saved = await findOne(Audio, { id: audio.id });
+    event.sender.send(request.responseChannel, instanceToPlain(saved));
   }
 }
