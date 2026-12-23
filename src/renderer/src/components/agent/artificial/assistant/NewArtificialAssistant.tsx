@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import {
-  Alert,
   Button,
   FormControl,
   FormHelperText,
@@ -16,11 +15,11 @@ import {
 import Input from '@mui/joy/Input';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import { ModelSettings } from '@shared/llm/providers';
 import { PromptLayer } from '@shared/quiet/promptLayers';
-import log from 'electron-log/renderer';
 
 import LanguageModelSection, {
   useStartingModelSettings,
@@ -36,7 +35,6 @@ const NewArtificialAssistant = (): ReactElement => {
   const [description, setDescription] = useState('');
   const startingModel = useStartingModelSettings();
   const [model, setModel] = useState<ModelSettings>(startingModel);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!currentUser) {
@@ -45,20 +43,15 @@ const NewArtificialAssistant = (): ReactElement => {
   }, [currentUser, navigate]);
 
   const handleNewAgent = async (): Promise<void> => {
-    const result = await dispatch(
+    const { id } = await dispatch(
       saveNewArtificialAssistant({
-        description,
         name,
+        description,
         email: currentUser,
         ...model,
       }),
-    );
-    if (saveNewArtificialAssistant.rejected.match(result)) {
-      setError(result.payload ?? t('The agent could not be saved.'));
-      return;
-    }
-    log.debug(`saved agent ${result.payload.id}`);
-    navigate(`/agents/artificial/assistants/${result.payload.id}`);
+    ).unwrap();
+    navigate(`/agents/artificial/assistants/${id}`);
   };
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -92,12 +85,7 @@ const NewArtificialAssistant = (): ReactElement => {
         onChange={setDescription}
       />
       <LanguageModelSection value={model} onChange={setModel} />
-      {error && (
-        <Alert color="danger" sx={{ mt: 1 }}>
-          {error}
-        </Alert>
-      )}
-      <Button onClick={handleNewAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewAgent} />
     </>
   );
 };

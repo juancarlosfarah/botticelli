@@ -23,12 +23,15 @@ import Option from '@mui/joy/Option';
 import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
+import { AppDispatch } from '@renderer/store';
+
 import { fetchAgents, selectEvaluators } from '../agent/AgentsSlice';
 import { selectCurrentUser } from '../user/UsersSlice';
 import { saveNewTrigger } from './TriggersSlice';
 
 const NewTrigger = (): ReactElement => {
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const currentUser = useSelector(selectCurrentUser);
@@ -53,7 +56,10 @@ const NewTrigger = (): ReactElement => {
   }, []);
 
   const handleNewTrigger = async (): Promise<void> => {
-    const { payload } = await dispatch(
+    if (!evaluator) {
+      throw new Error('An evaluator is required.');
+    }
+    const { id } = await dispatch(
       saveNewTrigger({
         name,
         description,
@@ -61,8 +67,8 @@ const NewTrigger = (): ReactElement => {
         evaluator,
         email: currentUser,
       }),
-    );
-    navigate(`/triggers/${payload.id}`);
+    ).unwrap();
+    navigate(`/triggers/${id}`);
   };
 
   const handleChangeDescription = (
@@ -135,7 +141,7 @@ const NewTrigger = (): ReactElement => {
           ))}
         </Select>
       </FormControl>
-      <Button onClick={handleNewTrigger}>Save</Button>
+      <SaveButton name={name} onSave={handleNewTrigger} />
     </>
   );
 };

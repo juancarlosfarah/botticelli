@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import {
-  Alert,
   Button,
   FormControl,
   FormHelperText,
@@ -16,10 +15,10 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import { ModelSettings } from '@shared/llm/providers';
-import log from 'electron-log/renderer';
 
 import LanguageModelSection, {
   useStartingModelSettings,
@@ -35,7 +34,6 @@ const NewArtificialEvaluator = (): ReactElement => {
   const [description, setDescription] = useState('');
   const startingModel = useStartingModelSettings();
   const [model, setModel] = useState<ModelSettings>(startingModel);
-  const [error, setError] = useState<string | null>(null);
   const currentUser = useSelector(selectCurrentUser);
 
   useEffect(() => {
@@ -45,20 +43,15 @@ const NewArtificialEvaluator = (): ReactElement => {
   }, [currentUser, navigate]);
 
   const handleNewAgent = async (): Promise<void> => {
-    const result = await dispatch(
+    const { id } = await dispatch(
       saveNewArtificialEvaluator({
-        description,
         name,
+        description,
         email: currentUser,
         ...model,
       }),
-    );
-    if (saveNewArtificialEvaluator.rejected.match(result)) {
-      setError(result.payload ?? t('The agent could not be saved.'));
-      return;
-    }
-    log.debug(`saved agent ${result.payload.id}`);
-    navigate(`/agents/artificial/evaluators/${result.payload.id}`);
+    ).unwrap();
+    navigate(`/agents/artificial/evaluators/${id}`);
   };
 
   const handleChangeDescription = (
@@ -101,12 +94,7 @@ const NewArtificialEvaluator = (): ReactElement => {
         </FormHelperText>
       </FormControl>
       <LanguageModelSection value={model} onChange={setModel} />
-      {error && (
-        <Alert color="danger" sx={{ mt: 1 }}>
-          {error}
-        </Alert>
-      )}
-      <Button onClick={handleNewAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewAgent} />
     </>
   );
 };

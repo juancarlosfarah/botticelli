@@ -29,6 +29,7 @@ import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import InputType from '@shared/enums/InputType';
@@ -80,7 +81,7 @@ const NewExchangeTemplate = (): ReactElement => {
   }, []);
 
   const handleNewExchangeTemplate = async (): Promise<void> => {
-    const resultAction = await dispatch(
+    const { id } = await dispatch(
       saveNewExchangeTemplate({
         name,
         description,
@@ -95,13 +96,8 @@ const NewExchangeTemplate = (): ReactElement => {
         timeLimit,
         email: currentUser,
       }),
-    );
-
-    // todo: handle error
-    if (saveNewExchangeTemplate.fulfilled.match(resultAction)) {
-      const exchangeTemplate = resultAction.payload;
-      navigate(`/exchanges/templates/${exchangeTemplate.id}`);
-    }
+    ).unwrap();
+    navigate(`/exchanges/templates/${id}`);
   };
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -282,7 +278,7 @@ const NewExchangeTemplate = (): ReactElement => {
         </FormControl>
       </TriggerConditionFields>
 
-      <Button onClick={handleNewExchangeTemplate}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewExchangeTemplate} />
     </>
   );
 };

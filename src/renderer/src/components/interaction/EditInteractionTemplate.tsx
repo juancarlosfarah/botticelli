@@ -15,8 +15,8 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
-import log from 'electron-log/renderer';
 
 import {
   editInteractionTemplate,
@@ -66,22 +66,14 @@ export default function EditInteractionTemplate(): ReactElement {
   };
 
   const handleEditInteractionTemplate = async (): Promise<void> => {
-    if (!name?.trim()) {
-      log.error('Name is required');
-      return;
-    }
-    try {
-      await dispatch(
-        editInteractionTemplate({
-          id: interactionTemplateId,
-          name,
-          description,
-        }),
-      );
-      navigate(`/interactions/templates/${interactionTemplateId}`);
-    } catch (error) {
-      log.error(error);
-    }
+    await dispatch(
+      editInteractionTemplate({
+        id: interactionTemplateId,
+        name,
+        description,
+      }),
+    ).unwrap();
+    navigate(`/interactions/templates/${interactionTemplateId}`);
   };
 
   if (!interactionTemplate) {
@@ -120,7 +112,7 @@ export default function EditInteractionTemplate(): ReactElement {
         </FormHelperText>
       </FormControl>
 
-      <Button onClick={handleEditInteractionTemplate}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditInteractionTemplate} />
     </>
   );
 }

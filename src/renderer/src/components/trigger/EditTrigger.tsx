@@ -15,8 +15,8 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
-import log from 'electron-log/renderer';
 
 import { editTrigger, fetchTrigger, selectTriggerById } from './TriggersSlice';
 
@@ -60,16 +60,14 @@ export default function EditTrigger(): ReactElement {
   };
 
   const handleEditTrigger = async (): Promise<void> => {
-    if (!name?.trim()) {
-      log.error('Name is required');
-      return;
-    }
-    try {
-      await dispatch(editTrigger({ id: triggerId, name, description }));
-      navigate(`/triggers/${triggerId}`);
-    } catch (error) {
-      log.error(error);
-    }
+    await dispatch(
+      editTrigger({
+        id: triggerId,
+        name,
+        description,
+      }),
+    ).unwrap();
+    navigate(`/triggers/${triggerId}`);
   };
 
   if (!trigger) {
@@ -103,7 +101,7 @@ export default function EditTrigger(): ReactElement {
         <Textarea value={description} onChange={handleChangeDescription} />
         <FormHelperText>{t('This is the trigger description.')}</FormHelperText>
       </FormControl>
-      <Button onClick={handleEditTrigger}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditTrigger} />
     </>
   );
 }

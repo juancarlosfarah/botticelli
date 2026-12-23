@@ -28,6 +28,7 @@ import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
@@ -63,7 +64,7 @@ const NewInteractionTemplate = (): ReactElement => {
   }, []);
 
   const handleNewInteractionTemplate = async (): Promise<void> => {
-    const resultAction = await dispatch(
+    const { id } = await dispatch(
       saveNewInteractionTemplate({
         name,
         description,
@@ -73,13 +74,8 @@ const NewInteractionTemplate = (): ReactElement => {
         exchangeTemplates,
         email: currentUser,
       }),
-    );
-
-    // todo: handle error
-    if (saveNewInteractionTemplate.fulfilled.match(resultAction)) {
-      const interactionTemplate = resultAction.payload;
-      navigate(`/interactions/templates/${interactionTemplate.id}`);
-    }
+    ).unwrap();
+    navigate(`/interactions/templates/${id}`);
   };
 
   const handleChangeDescription = (
@@ -201,7 +197,7 @@ const NewInteractionTemplate = (): ReactElement => {
           ))}
         </Select>
       </FormControl>
-      <Button onClick={handleNewInteractionTemplate}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewInteractionTemplate} />
     </>
   );
 };
