@@ -32,6 +32,10 @@ const html = (strings, ...values) =>
 
 // ------------------------------------------------------------------- words
 
+/** A sentence from the data files, where `code` stands between backticks. */
+const prose = (text) =>
+  text.split('`').map((part, n) => (n % 2 ? html`<code>${part}</code>` : part));
+
 const percent = (value) =>
   value === 100 ? '100%' : `${(Math.floor(value * 10) / 10).toFixed(1)}%`;
 
@@ -111,7 +115,7 @@ function header({ run, problems, entry, tests, bugs: known }) {
         run.branch ? ` on ${run.branch}` : ''
       }${run.changed ? ', with changes that are not committed' : ''}`,
     run.platforms.join(', '),
-    `${duration(entry.seconds)} of end-to-end tests`,
+    entry.seconds && `took ${duration(entry.seconds)}`,
   ].filter(Boolean);
   return html`
     <header>
@@ -306,8 +310,8 @@ function knownBugs(summary) {
             <span class="where">${plural(tests.length, 'test')}</span>
           </summary>
           <div class="evidence">
-            <p>${effect}</p>
-            <p><strong>Fix:</strong> ${fix}</p>
+            <p>${prose(effect)}</p>
+            <p><strong>Fix:</strong> ${prose(fix)}</p>
             <p class="where">
               Breaks ${cases.join('; ')}. Shown by ${tests.join('; ')}.
             </p>
@@ -387,7 +391,9 @@ const matrixTable = ({ matrix }) => html`
     const passing = cases.filter(({ state }) => state === 'passed').length;
     return html`<details
       class="area"
-      ${passing < cases.length && new Html('open')}
+      ${cases.some(({ state }) =>
+        ['failed', 'flaky', 'skipped', 'not tested'].includes(state),
+      ) && new Html('open')}
     >
       <summary>
         ${mark(worst(cases.map(({ state }) => state)))}
@@ -419,7 +425,8 @@ const matrixTable = ({ matrix }) => html`
                         : 'open'}"
                     >
                       <td>
-                        ${item.expected}${item.only && ` (${item.only} only)`}
+                        ${prose(item.expected)}${item.only &&
+                        ` (${item.only} only)`}
                       </td>
                       <td>${badge(item.state)}</td>
                       <td class="where">
@@ -698,7 +705,9 @@ function trend({ history }) {
                   <td class="figure">${number(run.failed)}</td>
                   <td class="figure">${number(run.flaky)}</td>
                   <td class="figure">${number(run.knownBugs)}</td>
-                  <td class="figure">${duration(run.seconds)}</td>
+                  <td class="figure">
+                    ${run.seconds ? duration(run.seconds) : '–'}
+                  </td>
                 </tr>`,
             )}
           </tbody>
@@ -713,7 +722,7 @@ const limitList = ({ limits }) =>
     ${limits.map(
       ({ what, why }) =>
         html`<dt>${what}</dt>
-          <dd>${why}</dd>`,
+          <dd>${prose(why)}</dd>`,
     )}
   </dl>`;
 

@@ -16,6 +16,10 @@ import { report } from './dashboard/report.mjs';
  * `--parts` runs some of its parts (build, pack, unit, e2e, report), which is
  * how CI spreads them over several computers. Everything else goes to
  * Playwright, for example `-g "Brief"` for the tests with that name.
+ *
+ * The report is made of everything in `.results`, also of the results of
+ * several computers, each in a folder of its own. `E2E_COMPUTERS` says how
+ * many there should be.
  */
 const PARTS = ['build', 'pack', 'unit', 'e2e', 'report'];
 
@@ -159,9 +163,10 @@ const about = {
   platform: process.platform,
   arch: process.arch,
   // tests chosen by name: the run says nothing about the others
-  partial: chosen.some((argument) => !argument.startsWith('--shard')),
+  partial: chosen.some((argument) => !/^--(shard|project)=/.test(argument)),
   asleep: 0,
 };
+/** `run.json`: what this run is, for the dashboard. */
 const writeAbout = () =>
   fs.writeFileSync(path.join(results, 'run.json'), JSON.stringify(about));
 
@@ -225,9 +230,16 @@ const codes = await Promise.all([
     ]),
 ]);
 failed = Math.max(...codes.map(Number));
+if (codes.some((code) => code !== false)) {
+  about.seconds = Math.round((Date.now() - Date.parse(about.startedAt)) / 1000);
+  writeAbout();
+}
 
 if (parts.includes('report')) {
-  const { problems, dashboard } = report(results);
+  const { problems, dashboard } = report(
+    results,
+    Number(process.env.E2E_COMPUTERS ?? 1),
+  );
   console.log(`\nDashboard: ${dashboard}`);
   for (const problem of problems) console.log(`- ${problem}`);
   failed ||= Number(problems.length > 0);

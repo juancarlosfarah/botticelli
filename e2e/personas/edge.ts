@@ -6,8 +6,9 @@ import { lakeReply } from './text';
 import { type KeyPress, type Rhythm, type } from './typing';
 
 /**
- * What the personas do that the study did not have. Each takes part in a
- * complete interview, and brings one kind of difficulty to all of it.
+ * What the personas for the edge cases do, whatever the study's participants
+ * may have done. Each takes part in a complete interview, and brings one kind
+ * of difficulty to all of it.
  */
 type Edge = Partial<Omit<Persona, 'id' | 'name'>> & Pick<Persona, 'reply'>;
 
