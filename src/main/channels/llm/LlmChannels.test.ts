@@ -25,7 +25,7 @@ vi.mock('electron-log/main', () => ({ default: mocks.log }));
 vi.mock('../../credentials', () => ({
   credentialStore: (): typeof mocks.store => mocks.store,
   getApiKey: mocks.getApiKey,
-  secureStorageAvailable: (): boolean => true,
+  secureStorageAvailable: (): Promise<boolean> => Promise.resolve(true),
 }));
 vi.mock('../../llm/complete', () => ({ listModels: mocks.listModels }));
 
