@@ -25,9 +25,6 @@ import { covers, expectCase } from '../matrix/matrix';
 const texts = async (app: App): Promise<string[]> =>
   (await chat(app)).map(({ text }) => text);
 
-/** For something that a click has already led to, if it is there at all. */
-const SOON = { timeout: 3_000 };
-
 // ------------------------------------------------------------------- the end
 
 test(
@@ -145,10 +142,8 @@ test(
     // the word is still underlined when Enter is pressed, which confirms it
     await compose(page, ['み', 'みず', 'みずうみ'], 'みずうみ', 'Enter');
     await app.settle();
-    await expectCase('interview/text/input-method', async () => {
-      await expect(messageBox(app)).toHaveValue('みずうみ', SOON);
-      expect(await chat(app)).toHaveLength(1);
-    });
+    await expect(messageBox(app)).toHaveValue('みずうみ');
+    expect(await chat(app)).toHaveLength(1);
   },
 );
 

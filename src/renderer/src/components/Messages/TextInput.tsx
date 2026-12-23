@@ -157,9 +157,11 @@ export default function TextInput({
               },
             ];
             // submit with enter key (and no other key pressed), including the
-            // Enter key press itself in the record
+            // Enter key press itself in the record; an input method, such as
+            // the ones for Japanese or Chinese, needs Enter for itself
             if (
               event.key === 'Enter' &&
+              !event.nativeEvent.isComposing &&
               !(event.metaKey || event.ctrlKey || event.shiftKey)
             ) {
               event.preventDefault();
