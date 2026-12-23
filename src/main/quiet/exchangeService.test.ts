@@ -292,6 +292,40 @@ describe('respondToParticipant', () => {
     });
   });
 
+  it('asks the next Question even if an Evaluator fails', async () => {
+    const exchange = makeExchange({
+      triggers: [
+        { id: 't1', criteria: 'First criterion', evaluator },
+        { id: 't2', criteria: 'Second criterion', evaluator },
+      ],
+    });
+    const verdicts = [null, 'No', null, 'Yes'];
+    const complete = vi.fn(async (agent: { type?: string }) => {
+      if (agent.type !== 'ArtificialEvaluator') {
+        return outcome('Anything else?');
+      }
+      const verdict = verdicts.shift();
+      if (!verdict) {
+        throw new Error('The server is overloaded.');
+      }
+      return outcome(verdict);
+    }) as unknown as Complete;
+
+    const question = await respondToParticipant(
+      exchange,
+      conversation(1),
+      complete,
+    );
+
+    expect(question.content).toBe('Anything else?');
+    // the other criterion is judged all the same
+    expect(verdicts).toEqual([]);
+    expect(db.updates).toHaveLength(1);
+    expect(db.updates[0].values).toMatchObject({
+      completedBy: TriggerKind.Criterion,
+    });
+  });
+
   it('leaves a completed Exchange alone but keeps the conversation going', async () => {
     const exchange = makeExchange({
       completed: true,

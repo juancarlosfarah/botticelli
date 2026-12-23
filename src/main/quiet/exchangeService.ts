@@ -8,6 +8,7 @@ import {
   evaluateCountAndTime,
   parseCriterionVerdict,
 } from '../../shared/quiet/triggers';
+import { redactSecrets } from '../../shared/redact';
 import { AppDataSource } from '../data-source';
 import { Exchange } from '../entity/Exchange';
 import { Message } from '../entity/Message';
@@ -76,7 +77,9 @@ export function firedCountOrTime(
 
 /**
  * Asks the Evaluator of each criterion Trigger whether its natural-language
- * criterion has been met. Returns true as soon as one is met.
+ * criterion has been met. Returns true as soon as one is met. An Evaluator
+ * that fails has not said yes: the interview goes on, and it is asked again
+ * after the next reply.
  */
 export async function criterionMet(
   exchange: Exchange,
@@ -89,16 +92,26 @@ export async function criterionMet(
       log.warn(`trigger ${trigger.id} has no evaluator`);
       continue;
     }
-    const outcome = await complete(
-      evaluator,
-      prepareCriterionCall(
-        evaluator.description,
-        trigger.criteria,
-        exchange,
-        messages,
-      ),
-    );
-    const met = parseCriterionVerdict(outcome.content);
+    let verdict: string;
+    try {
+      const outcome = await complete(
+        evaluator,
+        prepareCriterionCall(
+          evaluator.description,
+          trigger.criteria,
+          exchange,
+          messages,
+        ),
+      );
+      verdict = outcome.content;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      log.error(
+        `trigger ${trigger.id}: the evaluator failed: ${redactSecrets(reason)}`,
+      );
+      continue;
+    }
+    const met = parseCriterionVerdict(verdict);
     // the verdict's text can quote the participant: log the outcome only
     log.debug(`trigger ${trigger.id}: criterion ${met ? '' : 'not '}met`);
     if (met) {
