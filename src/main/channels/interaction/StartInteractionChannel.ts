@@ -41,6 +41,11 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
     if (interaction) {
       interaction.started = true;
       interaction.startedAt = new Date();
+      // without Exchanges there is nothing to go through
+      if (!interaction.currentExchange) {
+        interaction.completed = true;
+        interaction.completedAt = interaction.startedAt;
+      }
       await interactionRepository.save(interaction);
     }
 

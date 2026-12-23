@@ -298,20 +298,12 @@ test(
     await expect(page.getByRole('link', { name: 'Start' })).toBeVisible();
     await page.getByRole('link', { name: 'Start' }).click();
     await page.getByRole('button', { name: 'Start' }).click();
-    await expectCase('interview/interaction/no-exchanges', async () => {
-      const [{ participantInstructionsOnComplete }] =
-        prepared.protocol.interactions;
-      await expect(
-        page.getByText(participantInstructionsOnComplete),
-      ).toBeVisible(SOON);
-      expect(await storedInteractions(app)).toMatchObject([
-        { completed: true },
-      ]);
-    });
-    // for now, the page looks for an Exchange that is not there
-    expect(await app.takeErrors()).toEqual([
-      expect.stringContaining('Cannot read properties of null'),
-    ]);
+    const [{ participantInstructionsOnComplete }] =
+      prepared.protocol.interactions;
+    await expect(
+      page.getByText(participantInstructionsOnComplete),
+    ).toBeVisible();
+    expect(await storedInteractions(app)).toMatchObject([{ completed: true }]);
   },
 );
 
