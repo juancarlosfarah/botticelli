@@ -162,9 +162,7 @@ test.describe('with everything that voice input needs', () => {
       expect((await storedExchanges(app))[0].messages[1].content).toBe(
         'Only this.',
       );
-      await knownBug('deleted-recording-stays-listed', async () =>
-        expect(await app.database.all('SELECT id FROM audio')).toEqual([stays]),
-      );
+      expect(await app.database.all('SELECT id FROM audio')).toEqual([stays]);
     },
   );
 
@@ -238,7 +236,18 @@ test.describe('with everything that voice input needs', () => {
       const { protocol } = await begin(app);
       await record(app);
       await send(app, ' I heard a bell.\n');
-      expect(recordings(app)).not.toEqual([]);
+      // earlier versions did not store which reply a recording belongs to
+      await app.database.change('UPDATE audio SET messageId = NULL');
+      await record(app);
+      await send(app, ' And a dog.\n');
+      // and what the database does not know may belong to another one
+      const others = ['other-reply/other.webm', 'other.webm'];
+      for (const file of others) {
+        const other = path.join(app.userData, 'saved_audios', file);
+        fs.mkdirSync(path.dirname(other), { recursive: true });
+        fs.writeFileSync(other, 'another recording');
+      }
+      expect(recordings(app).length).toBeGreaterThan(others.length);
       await app.page.getByRole('link', { name: 'Back' }).click();
       await goTo(app, '/experiments');
       await fromRowMenu(app, protocol.name, 'Delete');
@@ -246,9 +255,13 @@ test.describe('with everything that voice input needs', () => {
       await expect
         .poll(() => app.database.all('SELECT * FROM audio'))
         .toEqual([]);
-      await knownBug('recordings-outlive-interviews', () =>
-        expect(recordings(app)).toEqual([]),
-      );
+      await expect
+        .poll(() => recordings(app))
+        .toEqual(others.map((file) => path.normalize(file)));
+      expect(fs.readdirSync(path.join(app.userData, 'saved_audios'))).toEqual([
+        'other-reply',
+        'other.webm',
+      ]);
     },
   );
 

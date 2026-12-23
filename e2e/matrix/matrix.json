@@ -2093,7 +2093,7 @@
           "name": "Delete a recording",
           "source": "src/main/channels/audio/DeleteOneAudioChannel.ts",
           "cases": {
-            "normal": "The file of this recording is deleted, and no other.",
+            "normal": "This recording is deleted, with its file, and no other.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without an id: nothing is deleted.",
             "unknown-id": "With the id of something that does not exist: nothing is deleted.",
