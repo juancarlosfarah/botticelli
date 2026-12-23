@@ -93,6 +93,8 @@ used.
 
 In CI, several computers share the tests of each system. The last job joins their results, so that the measures
 and the minimum are those of the whole suite. Its dashboard is the artifact `e2e-dashboard` of the workflow run.
+A pull request into the branch of another one is tested on Linux alone, and on macOS and Windows once its base is
+`main`. To test any state on all three, push it to a branch named `ci/…`.
 
 ## Real providers
 
