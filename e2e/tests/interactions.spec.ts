@@ -4,7 +4,6 @@ import type { Row } from '../app/database';
 import { type HeldInteraction, holdInteraction } from '../app/interview';
 import { make } from '../app/make';
 import {
-  choose,
   cut,
   field,
   fromRowMenu,
@@ -17,8 +16,6 @@ import {
 import { type Prepared, prepare } from '../app/prepare';
 import { goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
-import { expectSession } from '../checks/interview';
-import { sessionsInDatabase } from '../checks/sessions';
 import { covers, knownBug } from '../matrix/matrix';
 import { STUDY_PERSONAS } from '../personas/personas';
 
@@ -234,48 +231,6 @@ test(
     // the interview begins with the Exchange that is left
     const [rest] = await app.database.all('SELECT id FROM exchange');
     expect(await interactions()).toMatchObject([{ currentExchange: rest.id }]);
-  },
-);
-
-test(
-  'a new Interaction does not take Exchanges away from an interview',
-  {
-    annotation: covers(
-      'screens/interactions-new/normal',
-      'screens/interactions-new/taken',
-    ),
-  },
-  async ({ app }) => {
-    const { protocol, participants } = await prepare(app, WALK);
-    const [interaction] = protocol.interactions;
-    const held = [
-      await holdInteraction(app, persona, participants[0], interaction),
-    ];
-    await goTo(app, '/exchanges');
-    await expect(listRow(app, 'The way')).toBeVisible();
-    await goTo(app, '/interactions');
-    await main(app).getByRole('link', { name: 'New Interaction' }).click();
-    await field(app, 'Name').fill('Made by hand');
-    await field(app, 'Description').fill('With an Exchange of an interview.');
-    await field(app, 'Instructions').fill('Be brief.');
-    await choose(app, 'Exchanges', 'The way');
-    await save(app);
-    const id = await idFromAddress(app, '/interactions');
-    const [row] = await app.database.all(
-      'SELECT * FROM interaction WHERE id = ?',
-      id,
-    );
-    expect(row).toMatchObject({
-      name: 'Made by hand',
-      description: 'With an Exchange of an interview.',
-    });
-    await knownBug('new-interaction', () =>
-      expect(row.modelInstructions).toBe('Be brief.'),
-    );
-    const sessions = await sessionsInDatabase(app.database);
-    await knownBug('new-interaction', () =>
-      expectSession(protocol, participants[0], held, sessions[0]),
-    );
   },
 );
 

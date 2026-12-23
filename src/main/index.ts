@@ -85,7 +85,6 @@ import { GetOneInteractionChannel } from './channels/interaction/GetOneInteracti
 import { GetOneInteractionTemplateChannel } from './channels/interaction/GetOneInteractionTemplateChannel';
 import { PatchOneInteractionChannel } from './channels/interaction/PatchOneInteractionChannel';
 import { PatchOneInteractionTemplateChannel } from './channels/interaction/PatchOneInteractionTemplateChannel';
-import { PostOneInteractionChannel } from './channels/interaction/PostOneInteractionChannel';
 import { PostOneInteractionTemplateChannel } from './channels/interaction/PostOneInteractionTemplateChannel';
 import { SetCurrentExchangeChannel } from './channels/interaction/SetCurrentExchangeChannel';
 import { StartInteractionChannel } from './channels/interaction/StartInteractionChannel';
@@ -459,7 +458,6 @@ new Main().init([
   new DeleteOneTriggerChannel(),
   new PatchOneTriggerChannel(),
   // interactions
-  new PostOneInteractionChannel(),
   new GetOneInteractionChannel(),
   new GetManyInteractionsChannel(),
   new DeleteOneInteractionChannel(),
