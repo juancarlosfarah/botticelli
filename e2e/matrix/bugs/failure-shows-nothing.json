@@ -1,0 +1,7 @@
+{
+  "id": "failure-shows-nothing",
+  "title": "When the model fails, the participant sees an empty message",
+  "cases": ["providers/failures/shown"],
+  "effect": "If a provider refuses a request or cannot be reached, the chat shows an empty message of the Interviewer and no word about the failure. The documentation says that errors are shown.",
+  "fix": "Do not add the reply to the chat if it holds an error, and show the error above the message box."
+}

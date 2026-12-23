@@ -1,0 +1,15 @@
+{
+  "id": "empty-answers",
+  "title": "An answer without text becomes an empty Question",
+  "cases": [
+    "providers/openai/empty",
+    "providers/anthropic/empty",
+    "providers/google/empty",
+    "providers/openai-compatible/empty",
+    "providers/openai/token-limit",
+    "providers/openai-compatible/token-limit",
+    "providers/anthropic/no-answer"
+  ],
+  "effect": "If a model answers with nothing, or uses up its tokens before writing any text, the app stores an empty Question and shows an empty message. It is also sent with every later reply, and Anthropic refuses requests with empty texts, so an interview with it cannot go on.",
+  "fix": "Treat an answer without text as an error, for every provider."
+}
