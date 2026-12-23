@@ -50,13 +50,14 @@ export default function EditExperiment(): ReactElement {
     dispatch(fetchExperiment({ id: experimentId }));
   }, [experimentId]);
 
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (experiment) {
       setName(experiment.name);
       setDescription(experiment.description);
       setModelInstructions(experiment.modelInstructions || '');
     }
-  }, [experiment]);
+  }, [experiment?.id]);
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     const value = event.target.value;
@@ -89,6 +90,10 @@ export default function EditExperiment(): ReactElement {
       log.error(error);
     }
   };
+
+  if (!experiment) {
+    return <div>{t('Experiment Not Found')}</div>;
+  }
 
   return (
     <>

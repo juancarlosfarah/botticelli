@@ -47,7 +47,9 @@ const NewInteraction = (): ReactElement => {
   }, [currentUser, navigate]);
 
   useEffect(() => {
-    dispatch(fetchExchanges());
+    if (currentUser) {
+      dispatch(fetchExchanges({ email: currentUser }));
+    }
   }, []);
 
   const handleNewInteraction = async (): Promise<void> => {

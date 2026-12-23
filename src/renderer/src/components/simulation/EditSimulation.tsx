@@ -45,12 +45,13 @@ export default function EditSimulation(): ReactElement {
     dispatch(fetchSimulation({ id: simulationId }));
   }, [simulationId]);
 
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (simulation) {
       setName(simulation.name);
       setDescription(simulation.description);
     }
-  }, [simulation]);
+  }, [simulation?.id]);
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     setName(event.target.value);
@@ -74,6 +75,10 @@ export default function EditSimulation(): ReactElement {
       log.error(error);
     }
   };
+
+  if (!simulation) {
+    return <div>{t('Simulation Not Found')}</div>;
+  }
 
   return (
     <>

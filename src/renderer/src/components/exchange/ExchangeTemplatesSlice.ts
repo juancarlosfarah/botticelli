@@ -4,6 +4,7 @@ import {
   createAsyncThunk,
   createEntityAdapter,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import {
   DELETE_ONE_EXCHANGE_TEMPLATE_CHANNEL,
@@ -21,6 +22,7 @@ import {
 } from '@shared/interfaces/ExchangeTemplate';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 import { RootState } from '../../store';
 
 const exchangeTemplatesAdapter = createEntityAdapter<ExchangeTemplate>();
@@ -39,7 +41,7 @@ export const fetchExchangeTemplate = createAsyncThunk<
   }>(GET_ONE_EXCHANGE_TEMPLATE_CHANNEL, {
     params: { id },
   });
-  return response;
+  return found(response);
 });
 
 export const fetchExchangeTemplates = createAsyncThunk<
@@ -74,7 +76,7 @@ export const saveNewExchangeTemplate = createAsyncThunk<
     timeLimit,
     email,
   }) => {
-    return (await IpcService.send<
+    const response = await IpcService.send<
       PostOneExchangeTemplateResponse,
       PostOneExchangeTemplateParams
     >(POST_ONE_EXCHANGE_TEMPLATE_CHANNEL, {
@@ -92,7 +94,8 @@ export const saveNewExchangeTemplate = createAsyncThunk<
         timeLimit,
         email,
       },
-    })) as PostOneExchangeTemplateResponse;
+    });
+    return found(response);
   },
 );
 
@@ -117,7 +120,7 @@ export const editExchangeTemplate = createAsyncThunk<
     ExchangeTemplate,
     PatchOneExchangeTemplateParams
   >(PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL, { params });
-  return response;
+  return found(response);
 });
 
 const exchangeTemplatesSlice = createSlice({
@@ -158,7 +161,13 @@ const exchangeTemplatesSlice = createSlice({
       .addCase(editExchangeTemplate.fulfilled, (state, action) => {
         const exchangeTemplate = action.payload;
         exchangeTemplatesAdapter.setOne(state, exchangeTemplate);
-      });
+      })
+      .addMatcher(
+        isRejected(fetchExchangeTemplates, fetchExchangeTemplate),
+        (state) => {
+          state.status = 'failed';
+        },
+      );
 
     // // example of how to add a case that listens to actions from a different slice
     // .addCase(fetchInteractionTemplate.fulfilled, (state, action) => {

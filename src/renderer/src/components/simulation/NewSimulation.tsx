@@ -64,8 +64,10 @@ const NewSimulation = (): ReactElement => {
   }, [currentUser, navigate]);
 
   useEffect(() => {
-    dispatch(fetchAgents());
-    dispatch(fetchInteractionTemplates());
+    if (currentUser) {
+      dispatch(fetchAgents({ email: currentUser }));
+      dispatch(fetchInteractionTemplates({ email: currentUser }));
+    }
   }, []);
 
   const handleNewSimulation = async (): Promise<void> => {

@@ -39,12 +39,13 @@ export default function EditTrigger(): ReactElement {
     dispatch(fetchTrigger({ id: triggerId }));
   }, [triggerId]);
 
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (trigger) {
       setName(trigger.name);
       setDescription(trigger.description);
     }
-  }, [trigger]);
+  }, [trigger?.id]);
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     const value = event.target.value;
@@ -70,6 +71,10 @@ export default function EditTrigger(): ReactElement {
       log.error(error);
     }
   };
+
+  if (!trigger) {
+    return <div>{t('Trigger Not Found')}</div>;
+  }
 
   return (
     <>

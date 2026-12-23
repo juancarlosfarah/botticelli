@@ -152,14 +152,10 @@ test(
   async ({ app }) => {
     await signIn(app);
     await goTo(app, `/interactions/${NOTHING}`);
-    await knownBug('not-found-keeps-loading', () =>
-      expect(main(app)).toHaveText('Interaction Not Found', { timeout: 2_000 }),
-    );
-    const errors = await app.takeErrors();
-    await knownBug('error-when-not-found', () => expect(errors).toEqual([]));
+    await expect(main(app)).toHaveText('Interaction Not Found');
     await goTo(app, `/exchanges/${NOTHING}`);
     await expect(main(app)).toHaveText('Exchange Not Found');
-    await app.takeErrors();
+    expect(await app.takeErrors()).toEqual([]);
     await goTo(app, `/interactions/${NOTHING}/edit`);
     await knownBug('interaction-edit', () =>
       expect(main(app)).toHaveText('Interaction Not Found', { timeout: 1_000 }),

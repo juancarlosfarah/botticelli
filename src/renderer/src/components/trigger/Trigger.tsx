@@ -9,7 +9,6 @@ import { Button } from '@mui/joy';
 import Box from '@mui/joy/Box';
 import Typography from '@mui/joy/Typography';
 
-import { fetchMessages } from '../Messages/MessagesSlice';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import { selectCurrentUser } from '../user/UsersSlice';
 import { fetchTrigger, selectTriggerById } from './TriggersSlice';
@@ -23,9 +22,7 @@ export default function Trigger(): ReactElement {
 
   useEffect(() => {
     if (triggerId && email) {
-      const query = { id: triggerId };
-      dispatch(fetchTrigger(query));
-      dispatch(fetchMessages(query));
+      dispatch(fetchTrigger({ id: triggerId }));
     }
   }, [triggerId, email]);
   const trigger = useSelector((state) => selectTriggerById(state, triggerId));

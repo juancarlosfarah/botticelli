@@ -4,6 +4,7 @@ import {
   createAsyncThunk,
   createEntityAdapter,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import {
   CHECK_EXCHANGE_TRIGGERS_CHANNEL,
@@ -18,6 +19,7 @@ import log from 'electron-log/renderer';
 
 import { DISMISS_EXCHANGE_CHANNEL } from '../../../../shared/channels';
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 import { fetchInteraction } from '../interaction/InteractionsSlice';
 
 const exchangesAdapter = createEntityAdapter<Exchange>();
@@ -33,7 +35,7 @@ export const fetchExchange = createAsyncThunk<ExchangeResponse, ExchangeQuery>(
     const response = await IpcService.send<Exchange>(GET_ONE_EXCHANGE_CHANNEL, {
       params: { query },
     });
-    return response;
+    return found(response);
   },
 );
 
@@ -58,7 +60,7 @@ export const startExchange = createAsyncThunk<ExchangeResponse, string>(
       },
     );
     log.debug(`startExchange response`);
-    return response;
+    return found(response);
   },
 );
 
@@ -81,9 +83,12 @@ export const checkExchangeTriggers = createAsyncThunk<ExchangeResponse, string>(
 export const dismissExchange = createAsyncThunk<ExchangeResponse, string>(
   'exchanges/dismissExchange',
   async (id, { dispatch }) => {
-    const response = await IpcService.send<Exchange>(DISMISS_EXCHANGE_CHANNEL, {
-      params: { id },
-    });
+    const response = found(
+      await IpcService.send<Exchange, { id: string }>(
+        DISMISS_EXCHANGE_CHANNEL,
+        { params: { id } },
+      ),
+    );
 
     dispatch(fetchInteraction({ id: response.interaction.id }));
 
@@ -148,7 +153,18 @@ const exchangesSlice = createSlice({
           exchangesAdapter.setOne(state, action.payload);
         }
       })
-      .addCase(deleteOneExchange.fulfilled, exchangesAdapter.removeOne);
+      .addCase(deleteOneExchange.fulfilled, exchangesAdapter.removeOne)
+      .addMatcher(
+        isRejected(
+          fetchExchanges,
+          fetchExchange,
+          startExchange,
+          dismissExchange,
+        ),
+        (state) => {
+          state.status = 'failed';
+        },
+      );
   },
 });
 export const { exchangesCleared } = exchangesSlice.actions;

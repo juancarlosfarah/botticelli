@@ -4,6 +4,7 @@ import {
   createAsyncThunk,
   createEntityAdapter,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import {
   DELETE_ONE_SIMULATION_CHANNEL,
@@ -24,6 +25,7 @@ import {
 } from '@shared/interfaces/Simulation';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 import { RootState } from '../../store';
 
 const simulationsAdapter = createEntityAdapter<Simulation>();
@@ -43,7 +45,7 @@ export const fetchSimulation = createAsyncThunk<
   >(GET_ONE_SIMULATION_CHANNEL, {
     params: { id },
   });
-  return response;
+  return found(response);
 });
 
 export const fetchSimulations = createAsyncThunk(
@@ -81,7 +83,7 @@ export const saveNewSimulation = createAsyncThunk<
         },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -105,7 +107,7 @@ export const editSimulation = createAsyncThunk<
       params: { id, name, description },
     },
   );
-  return response;
+  return found(response);
 });
 
 const simulationsSlice = createSlice({
@@ -143,6 +145,9 @@ const simulationsSlice = createSlice({
       .addCase(editSimulation.fulfilled, (state, action) => {
         const simulation = action.payload;
         simulationsAdapter.setOne(state, simulation);
+      })
+      .addMatcher(isRejected(fetchSimulations, fetchSimulation), (state) => {
+        state.status = 'failed';
       });
   },
 });

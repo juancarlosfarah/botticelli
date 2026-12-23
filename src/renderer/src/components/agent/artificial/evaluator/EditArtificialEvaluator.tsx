@@ -51,14 +51,14 @@ const EditArtificialEvaluator = (): ReactElement => {
     dispatch(fetchAgent(query));
   }, [agentId]);
 
-  // update state when agent changes
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (agent) {
       setName(agent.name);
       setDescription(agent.description);
       setModel(modelSettingsOf(agent));
     }
-  }, [agent]);
+  }, [agent?.id]);
 
   const handleChangeDescription = (
     event: ChangeEvent<HTMLTextAreaElement>,
@@ -90,6 +90,10 @@ const EditArtificialEvaluator = (): ReactElement => {
     // navigate back to the view page
     navigate(`/agents/artificial/evaluators/${agentId}`);
   };
+
+  if (!agent) {
+    return <div>{t('Agent Not Found')}</div>;
+  }
 
   return (
     <>

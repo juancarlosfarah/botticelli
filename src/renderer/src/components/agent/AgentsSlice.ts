@@ -5,6 +5,7 @@ import {
   createEntityAdapter,
   createSelector,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import {
   DELETE_AGENT_CHANNEL,
@@ -26,6 +27,7 @@ import { ModelSettings } from '@shared/llm/providers';
 import log from 'electron-log/renderer';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 
 /** An agent, or the reason it could not be saved. */
 type AgentResponse = Agent & { error?: string };
@@ -51,18 +53,20 @@ const initialState = agentsAdapter.getInitialState({
   status: 'idle',
 });
 
+type AgentQuery = { id?: string };
+
 // thunk functions
 export const fetchAgent = createAsyncThunk(
   'agents/fetchAgent',
-  async (query) => {
-    const response = await IpcService.send<{ agent: Agent }>(
+  async (query: AgentQuery) => {
+    const response = await IpcService.send<Agent, { query: AgentQuery }>(
       GET_AGENT_CHANNEL,
       {
         params: { query },
       },
     );
 
-    return response;
+    return found(response);
   },
 );
 
@@ -111,7 +115,7 @@ export const saveNewArtificialParticipant = createAsyncThunk<
         },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -144,7 +148,7 @@ export const saveNewHumanAssistant = createAsyncThunk<
       },
     },
   );
-  return response;
+  return found(response);
 });
 
 export const saveNewHumanParticipant = createAsyncThunk<
@@ -164,7 +168,7 @@ export const saveNewHumanParticipant = createAsyncThunk<
         },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -216,7 +220,7 @@ export const editArtificialParticipant = createAsyncThunk<
         params: { id, name, description, modelInstructions },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -230,7 +234,7 @@ export const editHumanAssistant = createAsyncThunk<Agent, PatchOneAgentParams>(
         params: { id, name, description },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -247,7 +251,7 @@ export const editHumanParticipant = createAsyncThunk<
         params: { id, name, description, modelInstructions },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -269,6 +273,9 @@ const agentsSlice = createSlice({
         );
         agentsAdapter.setAll(state, filtered);
         state.status = 'idle';
+      })
+      .addCase(fetchAgent.fulfilled, (state, action) => {
+        agentsAdapter.setOne(state, action.payload);
       })
 
       .addCase(editArtificialAssistant.fulfilled, (state, action) => {
@@ -311,7 +318,10 @@ const agentsSlice = createSlice({
         const agent = action.payload;
         agentsAdapter.addOne(state, agent);
       })
-      .addCase(deleteAgent.fulfilled, agentsAdapter.removeOne);
+      .addCase(deleteAgent.fulfilled, agentsAdapter.removeOne)
+      .addMatcher(isRejected(fetchAgents), (state) => {
+        state.status = 'failed';
+      });
   },
 });
 

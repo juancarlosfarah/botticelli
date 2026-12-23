@@ -66,6 +66,7 @@ export default function EditExchangeTemplate(): ReactElement {
     dispatch(fetchExchangeTemplate({ id: exchangeTemplateId }));
   }, [dispatch, exchangeTemplateId]);
 
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (exchangeTemplate) {
       setName(exchangeTemplate.name || '');
@@ -80,7 +81,7 @@ export default function EditExchangeTemplate(): ReactElement {
       setTimeLimit(exchangeTemplate.timeLimit || 0);
       setHardLimit(exchangeTemplate.hardLimit || 0);
     }
-  }, [exchangeTemplate]);
+  }, [exchangeTemplate?.id]);
 
   if (!exchangeTemplate || !exchangeTemplateId) {
     return <div>{t('Exchange Template Not Found')}</div>;

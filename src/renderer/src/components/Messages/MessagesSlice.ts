@@ -30,6 +30,7 @@ import log from 'electron-log/renderer';
 import delay from 'lodash.delay';
 
 import { IpcService } from '../../services/IpcService';
+import { checked } from '../../services/answers';
 import { AppDispatch, RootState } from '../../store';
 import {
   checkExchangeTriggers,
@@ -89,16 +90,6 @@ const end = (state: Details, { meta }: ExchangeRequest): void => {
 /** Whether a request was about the Exchange that is on the screen now. */
 const isOnScreen = (state: Details, { meta }: ExchangeRequest): boolean =>
   meta.arg.exchangeId === state.exchangeId;
-
-/** The main process answers `{ error }` to a request that has failed. */
-const checked = <T extends object | null>(
-  response: T | { error: string },
-): T => {
-  if (response && 'error' in response) {
-    throw new Error(response.error);
-  }
-  return response;
-};
 
 export const fetchMessages = createAsyncThunk<
   GetManyMessagesResponse,
