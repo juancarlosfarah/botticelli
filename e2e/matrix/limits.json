@@ -1,7 +1,7 @@
 [
   {
     "what": "Real language models",
-    "why": "A server on the same computer stands in for every provider, so the suite needs no key and no network. What a real model answers is not tested at all."
+    "why": "A server on the same computer stands in for every provider, so the suite needs no key and no network. One small check for each real provider is in `e2e/live`. It costs money, so the suite never runs it."
   },
   {
     "what": "The quality of the interviews",
@@ -12,7 +12,35 @@
     "why": "The first three personas take part as the study's participants did as a group, in rounded ranges of what the study's article reports: how long their replies and interviews are. How they type is invented, and so is everything they say."
   },
   {
-    "what": "Other keyboards",
-    "why": "Personas press the keys of a US keyboard. No other layout and no input method of the system is tested."
+    "what": "Real keyboards and the real clipboard",
+    "why": "The keys of other scripts, the steps of an input method and pasted text reach the page as the system would send them, but the system's own keyboards and clipboard are not used. Pasting would insert whatever the person at the computer has copied."
+  },
+  {
+    "what": "What speech recognition understands",
+    "why": "The microphone plays a test sound, and small programs stand in for ffmpeg and whisper.cpp. The suite shows that recordings are stored, sent and linked, not that the text is right. The real programs have a check of their own, `src/main/voice/transcribe.smoke.test.ts`."
+  },
+  {
+    "what": "Installing the app and its updates",
+    "why": "The app is told that an update was found and downloaded, and nothing is installed. Installers, signatures and what a system says before it opens a downloaded app are not tested. A packed copy, which holds the same files as an installer, is."
+  },
+  {
+    "what": "Going back to an older version",
+    "why": "Only the way forward is tested. If an older version opened the database of a newer one, it would drop the columns that it does not know."
+  },
+  {
+    "what": "Running Simulations",
+    "why": "They can be set up, and the suite tests that. The app has no way to run them yet."
+  },
+  {
+    "what": "Hours of waiting",
+    "why": "A computer that sleeps is simulated by moving the clock. Chromium slows down the timers of a window that has been hidden for more than five minutes. What this does to a Trigger that waits for some time is not tested."
+  },
+  {
+    "what": "How the screens look",
+    "why": "The tests read and use the screens, but compare no pictures. A text can be there and still be in the wrong place. No screen reader was used either."
+  },
+  {
+    "what": "Every version of every system",
+    "why": "The tests run on one version each of macOS, Windows and Linux. Nothing is known about older ones."
   }
 ]

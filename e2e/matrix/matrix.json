@@ -2506,6 +2506,9 @@
           "id": "keys",
           "name": "API keys",
           "source": "src/renderer/src/components/llm/LanguageModelProviders.tsx",
+          "only": {
+            "no-keyring": "Linux"
+          },
           "route": "/settings/language-models",
           "cases": {
             "normal": "The page shows which providers have a key. A new one is saved, encrypted.",
@@ -2514,6 +2517,7 @@
             "never-shown": "No key can be read anywhere: not on the screen, in the database, in the log or in any other file.",
             "own-servers": "Each server of one's own has a key of its own, or none.",
             "no-secure-storage": "If the system cannot encrypt keys, none is saved, and the app says why.",
+            "no-keyring": "Chromium encrypts with a password that everybody knows if there is no keyring. The app does not take that for encryption, and saves no key.",
             "damaged": "If the file with the keys is damaged, the app says so, and does not overwrite it.",
             "other-computer": "If the keys were encrypted on another computer, the app says that it cannot read them, and takes new ones.",
             "environment": "A copy that runs from source takes keys from the environment as well.",
@@ -2635,6 +2639,30 @@
             "frames": "No other page can be shown inside the app.",
             "permissions": "The page may use the microphone, and nothing else: no camera, no location, no notifications.",
             "system": "The page has no access to the computer, nor to other web pages."
+          }
+        }
+      ]
+    },
+    {
+      "id": "packed",
+      "name": "The packed app",
+      "rows": [
+        {
+          "id": "interview",
+          "name": "An interview",
+          "source": "electron-builder.yml",
+          "cases": {
+            "normal": "An API key is saved, an Experiment imported, a participant added, and an interview held and exported. The app sends, stores and exports what it should.",
+            "restart": "The interview goes on after the app was quit, and after it has ended without warning."
+          }
+        },
+        {
+          "id": "files",
+          "name": "Files",
+          "source": "electron-builder.yml",
+          "cases": {
+            "normal": "The packed app has its license, its version and all that it needs to run.",
+            "left-out": "It has neither source maps nor packages for development."
           }
         }
       ]

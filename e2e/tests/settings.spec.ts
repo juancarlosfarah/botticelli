@@ -416,6 +416,21 @@ test(
   },
 );
 
+/** No key can be saved, and the app says so wherever somebody would try. */
+async function expectNoStorage(app: App): Promise<void> {
+  const REASON = 'Secure storage is not available on this system';
+  await signIn(app);
+  await goTo(app, '/settings/language-models');
+  await expect(main(app)).toContainText(REASON);
+  await row(app, 'Anthropic').getByRole('button', { name: 'Set up' }).click();
+  await main(app).getByLabel('API key').fill(API_KEY);
+  await button(app, 'Save').click();
+  await expect(status(app)).toContainText(REASON);
+  expect(fs.existsSync(path.join(app.userData, 'credentials.json'))).toBe(
+    false,
+  );
+}
+
 test.describe('without the secure storage of the system', () => {
   test.use({ appOptions: { settings: { secureStorage: false } } });
 
@@ -423,22 +438,31 @@ test.describe('without the secure storage of the system', () => {
     'no key can be saved, and the app says why',
     { annotation: covers('settings/keys/no-secure-storage') },
     async ({ app }) => {
-      const REASON = 'Secure storage is not available on this system';
-      await signIn(app);
-      await goTo(app, '/settings/language-models');
-      await expect(main(app)).toContainText(REASON);
-      await row(app, 'Anthropic')
-        .getByRole('button', { name: 'Set up' })
-        .click();
-      await main(app).getByLabel('API key').fill(API_KEY);
-      await button(app, 'Save').click();
-      await expect(status(app)).toContainText(REASON);
-      expect(fs.existsSync(path.join(app.userData, 'credentials.json'))).toBe(
-        false,
-      );
+      await expectNoStorage(app);
     },
   );
 });
+
+// other systems always have one
+if (process.platform === 'linux') {
+  test.describe('without a keyring', () => {
+    test.use({
+      appOptions: {
+        settings: { secureStorage: 'none' },
+        // also on a computer that has one
+        args: ['--password-store=basic'],
+      },
+    });
+
+    test(
+      'the app does not take the key that is built into Chromium for one',
+      { annotation: covers('settings/keys/no-keyring') },
+      async ({ app }) => {
+        await expectNoStorage(app);
+      },
+    );
+  });
+}
 
 test.describe('with a file of keys that is damaged', () => {
   const damaged = '{ "version": 1, "entries": {';
