@@ -1,0 +1,7 @@
+{
+  "id": "unsaved-settings-say-nothing",
+  "title": "Settings that cannot be saved say nothing",
+  "cases": ["settings/edit/wrong-address"],
+  "effect": "If the address of a server is not a web address, \"Save\" does nothing: the page stays as it is, and only the log says why.",
+  "fix": "Show the reason on the page."
+}

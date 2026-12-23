@@ -40,12 +40,17 @@ export type AppOptions = {
    * the model. Nothing is there if this is left out, as in a new copy.
    */
   voice?: { programs?: boolean; model?: boolean };
+  /** Files that can be downloaded from the start, by path. */
+  files?: Record<string, string>;
   /** Entries of the app's `package.json`, such as how it was built. */
   manifest?: Record<string, unknown>;
   /** Settings of the bootstrap, which are described there. */
   settings?: {
     /** How long a provider may take, instead of five minutes. */
     providerTimeoutMs?: number;
+    updateCheckMs?: number;
+    /** Hosts that the app may ask for in this test. It gets no answer. */
+    expectedHosts?: string[];
     /** Whether the system can encrypt keys. */
     secureStorage?: boolean;
     /** Whether the person lets the app use the microphone (macOS). */
@@ -149,6 +154,8 @@ export class App {
   private pid!: number;
   /** Errors that nothing in the interface caught. */
   readonly pageErrors: string[] = [];
+  /** The process that draws the page has ended: nobody can ask it anything. */
+  private pageCrashed = false;
   /** How many of the main process's errors `takeErrors` has returned. */
   private errorsTaken = 0;
 
@@ -164,7 +171,7 @@ export class App {
   private static async prepare(options: AppOptions): Promise<App> {
     const { userData, voice = {}, manifest } = options;
     const root = makeTestFolder();
-    const files = await Files.start();
+    const files = await Files.start(options.files);
     const { version } = JSON.parse(
       fs.readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'),
     );
@@ -231,16 +238,12 @@ export class App {
   ): Promise<{ exitCode: number | null; said: string }> {
     const app = await App.prepare(options);
     try {
-      const { args, cwd, env } = app.command();
-      const child = spawn(
-        electronPath as unknown as string,
-        // as Playwright does
-        process.platform === 'linux' ? ['--no-sandbox', ...args] : args,
-        { cwd, env, signal: AbortSignal.timeout(30_000) },
-      );
+      const child = app.startOnItsOwn();
       let said = '';
-      child.stderr.on('data', (data) => (said += data));
-      const [exitCode] = await once(child, 'close');
+      child.stderr?.on('data', (data) => (said += data));
+      const [exitCode] = await once(child, 'close', {
+        signal: AbortSignal.timeout(30_000),
+      });
       return { exitCode, said };
     } finally {
       await app.dispose();
@@ -282,6 +285,8 @@ export class App {
   async open(): Promise<void> {
     await this.launch();
     this.page = await this.electron.firstWindow();
+    this.pageCrashed = false;
+    this.page.on('crash', () => (this.pageCrashed = true));
     this.page.on('pageerror', (error) =>
       this.pageErrors.push(error.stack ?? String(error)),
     );
@@ -297,6 +302,20 @@ export class App {
     this.pid = this.process.pid as number;
     // on Windows, that is a shell which has started the app
     this.pid = await this.electron.evaluate(() => process.pid);
+  }
+
+  /**
+   * Starts the app without Playwright: one that ends at once, or a second
+   * copy while the first is running. Whoever does has to end it.
+   */
+  startOnItsOwn(): ChildProcess {
+    const { args, cwd, env } = this.command();
+    return spawn(
+      electronPath as unknown as string,
+      // as Playwright does
+      process.platform === 'linux' ? ['--no-sandbox', ...args] : args,
+      { cwd, env },
+    );
   }
 
   /** Quits the app as a person would, and waits until it has ended. */
@@ -448,7 +467,7 @@ export class App {
    * before it ends, because no other test may have any.
    */
   async takeErrors(): Promise<string[]> {
-    if (this.isRunning) await this.settle();
+    if (this.isRunning && !this.pageCrashed) await this.settle();
     const inMainProcess = this.noted().uncaught.slice(this.errorsTaken);
     this.errorsTaken += inMainProcess.length;
     return [...this.pageErrors.splice(0), ...inMainProcess];
@@ -488,7 +507,7 @@ export class App {
   /** Saves what ran in the interface; the main process saves its own. */
   private async savePageCoverage(): Promise<void> {
     // there is no page if the app has failed to start
-    if (this.page?.isClosed() ?? true) return;
+    if (this.pageCrashed || (this.page?.isClosed() ?? true)) return;
     const session = await this.page.context().newCDPSession(this.page);
     const contexts: number[] = [];
     session.on('Runtime.executionContextCreated', ({ context }) =>

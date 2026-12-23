@@ -1,0 +1,11 @@
+{
+  "id": "language-forgotten",
+  "title": "The interface forgets the language, and the menu does not know of it",
+  "cases": [
+    "settings/language/afterwards",
+    "settings/language/meanwhile",
+    "window/menu/language-again"
+  ],
+  "effect": "After each interview the interface is in English again, whatever was chosen. A language chosen in the menu has no effect during an interview, nor if it is the same as the last one chosen there. The menu does not follow a language that is chosen on the settings page.",
+  "fix": "Keep the language in one place that the menu, the settings and the participants' screens share."
+}
