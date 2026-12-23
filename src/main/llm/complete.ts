@@ -83,6 +83,11 @@ export function createComplete({
       { settings, apiKey, messages },
       { fetch, sleep, timeoutMs },
     );
+    // an empty message would stay in the conversation, and some providers
+    // refuse every later request that holds one
+    if (!result.content.trim()) {
+      throw new ProviderError('The model returned no text.');
+    }
 
     return {
       content: result.content,

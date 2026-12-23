@@ -66,6 +66,22 @@ describe('createComplete', () => {
     expect(outcome.responseModel).toBeUndefined();
   });
 
+  it('takes an answer without text for an error', async () => {
+    const complete = createComplete({
+      getApiKey: async () => 'k',
+      fetch: fakeFetch(
+        ['', ' \n', null].map((content) => ({
+          body: { choices: [{ message: { content } }] },
+        })),
+      ),
+    });
+    for (let nth = 1; nth <= 3; nth += 1) {
+      await expect(complete({ id: 'a1' }, messages)).rejects.toThrow(
+        'The model returned no text.',
+      );
+    }
+  });
+
   it('asks for a key before calling a hosted provider without one', async () => {
     const fetch = fakeFetch([]);
     const complete = createComplete({ getApiKey: async () => null, fetch });

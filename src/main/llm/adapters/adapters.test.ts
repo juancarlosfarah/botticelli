@@ -95,6 +95,26 @@ describe('OpenAI', () => {
     ).rejects.toThrow('The model declined to respond: No.');
   });
 
+  it('says so if the tokens run out before any text', async () => {
+    const fetch = fakeFetch([
+      {
+        body: {
+          choices: [{ message: { content: '' }, finish_reason: 'length' }],
+        },
+      },
+    ]);
+    await expect(
+      openAiAdapter.complete(
+        {
+          settings: { provider: ProviderKind.OpenAI, model: 'm' },
+          apiKey: KEY,
+          messages,
+        },
+        { fetch },
+      ),
+    ).rejects.toThrow('raise Max tokens');
+  });
+
   it('lists models to test a key', async () => {
     const fetch = fakeFetch([{ body: { data: [{ id: 'b' }, { id: 'a' }] } }]);
     await expect(
