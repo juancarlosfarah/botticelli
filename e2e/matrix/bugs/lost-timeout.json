@@ -1,0 +1,7 @@
+{
+  "id": "lost-timeout",
+  "title": "A timeout can get lost",
+  "cases": ["providers/failures/timeout"],
+  "effect": "In Electron 25, a request to a provider no longer ends after its time if the app has cleaned up its memory while waiting. \"Test connection\" then waits for five minutes instead of half a minute.",
+  "fix": "Stop waiting after the time, whatever becomes of the request. Newer versions of Electron do not have this problem."
+}

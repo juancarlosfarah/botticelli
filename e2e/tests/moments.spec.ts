@@ -186,7 +186,7 @@ test(
 
 test(
   'HTML in replies and Questions is shown as text, and Markdown never loads or runs anything',
-  { annotation: covers('interview/text/markup') },
+  { annotation: covers('paper/i5/normal', 'interview/text/markup') },
   async ({ app }) => {
     const { page } = app;
     await enter(app, await prepare(app, oneInteraction({ replies: 5 })));

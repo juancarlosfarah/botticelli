@@ -13,6 +13,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { Files } from '../model/files';
 import { SimulatedModel } from '../model/simulatedModel';
 import { deleteFolder } from './cleanUp';
 import { Database } from './database';
@@ -26,7 +27,38 @@ const COVERAGE = path.join(
   'coverage',
 );
 
+/** The app as its installers hold it, with the guard, packed by `run.mjs`. */
+const PACKED = path.join(REPOSITORY, 'e2e', '.build', 'packed');
+
+/** Where the packed copy has its program, and where everything else. */
+export function packedApp(): { program: string; resources: string } {
+  const name = 'botticelli-e2e';
+  const folder = fs.existsSync(PACKED)
+    ? fs
+        .readdirSync(PACKED, { withFileTypes: true })
+        .find((entry) => entry.isDirectory())
+    : undefined;
+  if (!folder) {
+    throw new Error('Pack the app first: node e2e/run.mjs --parts=build,pack');
+  }
+  const inside = path.join(PACKED, folder.name);
+  if (process.platform === 'darwin') {
+    const contents = path.join(inside, `${name}.app`, 'Contents');
+    return {
+      program: path.join(contents, 'MacOS', name),
+      resources: path.join(contents, 'Resources'),
+    };
+  }
+  const extension = process.platform === 'win32' ? '.exe' : '';
+  return {
+    program: path.join(inside, name + extension),
+    resources: path.join(inside, 'resources'),
+  };
+}
+
 export type AppOptions = {
+  /** Use the packed copy, whose code is what a release would have. */
+  packed?: boolean;
   /**
    * Behave as an installed copy (the default) or as one run from its source,
    * which keeps its database in the working folder.
@@ -34,14 +66,31 @@ export type AppOptions = {
   installed?: boolean;
   /** Files to put in the user data folder before the app starts. */
   userData?: Record<string, string | Buffer>;
+  /**
+   * What voice input needs: its two programs, played by `voiceTools.cjs`, and
+   * the model. Nothing is there if this is left out, as in a new copy.
+   */
+  voice?: { programs?: boolean; model?: boolean };
+  /** Files that can be downloaded from the start, by path. */
+  files?: Record<string, string>;
+  /** Entries of the app's `package.json`, such as how it was built. */
+  manifest?: Record<string, unknown>;
   /** Settings of the bootstrap, which are described there. */
   settings?: {
     /** How long a provider may take, instead of five minutes. */
     providerTimeoutMs?: number;
-    /** Whether the system can encrypt keys. */
-    secureStorage?: boolean;
+    updateCheckMs?: number;
+    /** Hosts that the app may ask for in this test. It gets no answer. */
+    expectedHosts?: string[];
+    /**
+     * Whether the system can encrypt keys. `none`, on Linux only: there is no
+     * keyring, and the app has to find that out by itself.
+     */
+    secureStorage?: boolean | 'none';
     /** Whether the person lets the app use the microphone (macOS). */
     microphone?: boolean;
+    /** Only for `live.spec.ts`: the host of a provider to really ask. */
+    live?: string;
     /** Only for tests of the guard: leave the app its usual folders. */
     keepUsualFolders?: boolean;
     /** Only for tests of the guard: a folder that is not the test's. */
@@ -67,8 +116,22 @@ type WithState = { __botticelliE2E: E2EState };
 type Noted = {
   refused: string[];
   opened: string[];
-  dialogs: { kind: 'save' | 'open'; options: Record<string, unknown> }[];
+  dialogs: {
+    kind: 'save' | 'open' | 'message' | 'error';
+    options: Record<string, unknown>;
+  }[];
   uncaught: string[];
+};
+
+/** How a program for voice input was called, and with which recording. */
+type VoiceCall = {
+  program: 'ffmpeg' | 'whisper-cli';
+  args: string[];
+  input: string;
+  bytes: number;
+  /** The first four bytes, which tell the kind of file. */
+  begins: string;
+  hash: string;
 };
 
 /** Environment variables that the app under test may see. */
@@ -105,21 +168,12 @@ export function makeTestFolder(): string {
     fs.mkdtempSync(path.join(process.env.E2E_FOLDERS ?? os.tmpdir(), 'test-')),
   );
   fs.writeFileSync(path.join(root, 'botticelli-e2e.marker'), '');
-  for (const folder of ['home', 'work', 'shell', 'user-data']) {
+  for (const folder of ['home', 'work', 'shell', 'user-data', 'resources']) {
     fs.mkdirSync(path.join(root, folder));
   }
-  const { version } = JSON.parse(
-    fs.readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'),
-  );
-  fs.writeFileSync(
-    path.join(root, 'shell', 'package.json'),
-    // not the app's own name, which also names folders and the keychain item
-    JSON.stringify({ name: 'botticelli-e2e', version, main: 'bootstrap.cjs' }),
-  );
-  fs.copyFileSync(
-    path.join(__dirname, 'bootstrap.cjs'),
-    path.join(root, 'shell', 'bootstrap.cjs'),
-  );
+  for (const file of ['bootstrap.cjs', 'voiceTools.cjs']) {
+    fs.copyFileSync(path.join(__dirname, file), path.join(root, 'shell', file));
+  }
   return root;
 }
 
@@ -136,32 +190,73 @@ export class App {
   private pid!: number;
   /** Errors that nothing in the interface caught. */
   readonly pageErrors: string[] = [];
+  /** The process that draws the page has ended: nobody can ask it anything. */
+  private pageCrashed = false;
   /** How many of the main process's errors `takeErrors` has returned. */
   private errorsTaken = 0;
 
   private constructor(
     readonly root: string,
     readonly model: SimulatedModel,
+    /** What the app can download. */
+    readonly files: Files,
     private readonly options: AppOptions,
   ) {}
 
   /** The app with its folder and its model, not running yet. */
   private static async prepare(options: AppOptions): Promise<App> {
+    const { userData, voice = {}, manifest } = options;
     const root = makeTestFolder();
-    for (const [name, content] of Object.entries({
-      // no test waits for the check for updates
-      'preferences.json': '{"checkForUpdates":false}',
-      ...options.userData,
-    })) {
-      fs.writeFileSync(path.join(root, 'user-data', name), content);
+    const files = await Files.start(options.files);
+    const { version } = JSON.parse(
+      fs.readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'),
+    );
+    const write = (
+      file: string,
+      content: string | Buffer,
+      mode = 0o644,
+    ): void => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), content, { mode });
+    };
+    write(
+      'shell/package.json',
+      JSON.stringify({
+        // not the app's own name, which also names folders and the keychain item
+        name: 'botticelli-e2e',
+        version,
+        main: 'bootstrap.cjs',
+        ...manifest,
+      }),
+    );
+    write(
+      'resources/app-update.yml',
+      `provider: generic\nurl: ${files.url}/updates\n`,
+    );
+    if (voice.programs) {
+      const extension = process.platform === 'win32' ? '.exe' : '';
+      for (const program of ['ffmpeg', 'whisper-cli']) {
+        write(`resources/bin/${program}${extension}`, '', 0o755);
+      }
     }
-    return new App(root, await SimulatedModel.start(), options);
+    if (voice.model) write('user-data/models/ggml-base.bin', '');
+    // no test waits for the check for updates
+    write('user-data/preferences.json', '{"checkForUpdates":false}');
+    for (const [name, content] of Object.entries(userData ?? {})) {
+      write(`user-data/${name}`, content);
+    }
+    return new App(root, await SimulatedModel.start(), files, options);
   }
 
-  static async start(options: AppOptions = {}): Promise<App> {
+  static async start(
+    options: AppOptions = {},
+    /** What to wait for, if no window is expected. */
+    until: 'window' | 'process' = 'window',
+  ): Promise<App> {
     const app = await App.prepare(options);
     try {
-      await app.open();
+      if (until === 'window') await app.open();
+      else await app.launch();
     } catch (error) {
       await app.dispose();
       throw error;
@@ -179,16 +274,12 @@ export class App {
   ): Promise<{ exitCode: number | null; said: string }> {
     const app = await App.prepare(options);
     try {
-      const { args, cwd, env } = app.command();
-      const child = spawn(
-        electronPath as unknown as string,
-        // as Playwright does
-        process.platform === 'linux' ? ['--no-sandbox', ...args] : args,
-        { cwd, env, signal: AbortSignal.timeout(30_000) },
-      );
+      const child = app.startOnItsOwn();
       let said = '';
-      child.stderr.on('data', (data) => (said += data));
-      const [exitCode] = await once(child, 'close');
+      child.stderr?.on('data', (data) => (said += data));
+      const [exitCode] = await once(child, 'close', {
+        signal: AbortSignal.timeout(30_000),
+      });
       return { exitCode, said };
     } finally {
       await app.dispose();
@@ -197,21 +288,35 @@ export class App {
 
   /** How the app is started on the test's folder. */
   private command(): {
+    executablePath?: string;
     args: string[];
     cwd: string;
     env: Record<string, string>;
   } {
-    const { installed = true, args = [], env = {}, settings } = this.options;
+    const { packed, args = [], env = {}, settings } = this.options;
+    const { installed = true } = this.options;
+    const copy = packed ? packedApp() : undefined;
     return {
-      args: [path.join(this.root, 'shell'), ...args],
+      // otherwise the Electron that is installed for development
+      ...(copy && { executablePath: copy.program }),
+      args: [
+        ...(copy ? [] : [path.join(this.root, 'shell')]),
+        // never the real microphone
+        '--use-fake-device-for-media-stream',
+        ...args,
+      ],
       cwd: path.join(this.root, 'work'),
       env: environment(this.root, {
-        ...(installed ? { ELECTRON_FORCE_IS_PACKAGED: 'true' } : {}),
+        ...(installed && !copy ? { ELECTRON_FORCE_IS_PACKAGED: 'true' } : {}),
         ...env,
         BOTTICELLI_E2E: JSON.stringify({
           root: this.root,
-          main: BUILD,
+          main: copy
+            ? path.join(copy.resources, 'app', 'out', 'main', 'index.js')
+            : BUILD,
+          packed,
           model: this.model.url,
+          files: this.files.url,
           coverage: COVERAGE,
           show: process.env.E2E_SHOW === '1',
           ...settings,
@@ -220,20 +325,40 @@ export class App {
     };
   }
 
-  /** Starts the app on the test's folder. */
+  /** Starts the app on the test's folder, and waits for its window. */
   async open(): Promise<void> {
+    await this.launch();
+    this.page = await this.electron.firstWindow();
+    this.pageCrashed = false;
+    this.page.on('crash', () => (this.pageCrashed = true));
+    this.page.on('pageerror', (error) =>
+      this.pageErrors.push(error.stack ?? String(error)),
+    );
+    await this.page.waitForFunction(
+      () => document.getElementById('root')?.childElementCount,
+    );
+  }
+
+  private async launch(): Promise<void> {
     fs.mkdirSync(COVERAGE, { recursive: true });
     this.electron = await _electron.launch(this.command());
     this.process = this.electron.process();
     this.pid = this.process.pid as number;
     // on Windows, that is a shell which has started the app
     this.pid = await this.electron.evaluate(() => process.pid);
-    this.page = await this.electron.firstWindow();
-    this.page.on('pageerror', (error) =>
-      this.pageErrors.push(error.stack ?? String(error)),
-    );
-    await this.page.waitForFunction(
-      () => document.getElementById('root')?.childElementCount,
+  }
+
+  /**
+   * Starts the app without Playwright: one that ends at once, or a second
+   * copy while the first is running. Whoever does has to end it.
+   */
+  startOnItsOwn(): ChildProcess {
+    const { args, cwd, env } = this.command();
+    return spawn(
+      electronPath as unknown as string,
+      // as Playwright does
+      process.platform === 'linux' ? ['--no-sandbox', ...args] : args,
+      { cwd, env },
     );
   }
 
@@ -266,6 +391,7 @@ export class App {
       if (this.isRunning) await this.kill();
     } finally {
       await this.model.stop();
+      await this.files.stop();
       deleteFolder(this.root);
     }
   }
@@ -385,10 +511,30 @@ export class App {
    * before it ends, because no other test may have any.
    */
   async takeErrors(): Promise<string[]> {
-    if (this.isRunning) await this.settle();
+    if (this.isRunning && !this.pageCrashed) await this.settle();
     const inMainProcess = this.noted().uncaught.slice(this.errorsTaken);
     this.errorsTaken += inMainProcess.length;
     return [...this.pageErrors.splice(0), ...inMainProcess];
+  }
+
+  /** Sets what the next recordings say, or why they cannot be understood. */
+  transcripts(...next: (string | { error: string })[]): void {
+    fs.writeFileSync(
+      path.join(this.root, 'transcripts.json'),
+      JSON.stringify(next),
+    );
+  }
+
+  /** How the programs for voice input were called, in turn. */
+  get voiceCalls(): VoiceCall[] {
+    const file = path.join(this.root, 'voice.jsonl');
+    return fs.existsSync(file)
+      ? fs
+          .readFileSync(file, 'utf8')
+          .trim()
+          .split('\n')
+          .map((line) => JSON.parse(line))
+      : [];
   }
 
   /** Chooses the file of the next save or open dialog. */
@@ -405,7 +551,7 @@ export class App {
   /** Saves what ran in the interface; the main process saves its own. */
   private async savePageCoverage(): Promise<void> {
     // there is no page if the app has failed to start
-    if (this.page?.isClosed() ?? true) return;
+    if (this.pageCrashed || (this.page?.isClosed() ?? true)) return;
     const session = await this.page.context().newCDPSession(this.page);
     const contexts: number[] = [];
     session.on('Runtime.executionContextCreated', ({ context }) =>

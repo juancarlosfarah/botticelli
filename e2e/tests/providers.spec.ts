@@ -116,6 +116,7 @@ for (const provider of IDS) {
     {
       annotation: [
         ...covers(
+          'paper/i8/normal',
           `providers/${provider}/normal`,
           `providers/${provider}/parameters`,
         ),
@@ -431,6 +432,23 @@ test(
 );
 
 test(
+  'an answer that breaks off is asked for again',
+  { annotation: covers('providers/failures/cut-off') },
+  async ({ sharedApp: app }) => {
+    await saveAllKeys(app);
+    const all = await talks(app, 'cut-off');
+    await expectCase('providers/failures/cut-off', () =>
+      withEach(all, async ({ calls, next, talk }) => {
+        next({ fault: 'cut-off' }, 'What did you hear?');
+        const { content } = await talk.say('It was quiet.');
+        expect(content).toBe('What did you hear?');
+        expect(calls()).toHaveLength(2);
+      }),
+    );
+  },
+);
+
+test(
   'a provider that names a time to wait is asked again only then',
   { annotation: covers('providers/failures/retry-after') },
   async ({ sharedApp: app }) => {
@@ -488,6 +506,18 @@ test(
   },
 );
 
+/** Lets the main process clean up its memory now, as it does now and then. */
+const cleanUpMemory = (app: App): Promise<void> =>
+  app.electron.evaluate(() => {
+    const { appRequire } = (
+      globalThis as unknown as {
+        __botticelliE2E: { appRequire: NodeRequire };
+      }
+    ).__botticelliE2E;
+    appRequire('v8').setFlagsFromString('--expose-gc');
+    appRequire('vm').runInNewContext('gc')();
+  });
+
 test.describe(() => {
   test.use({ appOptions: { settings: { providerTimeoutMs: 1_000 } } });
 
@@ -496,19 +526,28 @@ test.describe(() => {
     { annotation: covers('providers/failures/timeout') },
     async ({ app }) => {
       await saveAllKeys(app);
-      await withEach(await talks(app, 'silent'), async (item) => {
-        const { calls, next, talk } = item;
-        const silence: Answer = { fault: 'timeout' };
-        next(silence, 'What did you hear?');
-        const { content } = await talk.say('It was quiet.');
-        expect(content).toBe('What did you hear?');
-        expect(calls()).toHaveLength(2);
+      const all = await talks(app, 'silent');
+      const silence: Answer = { fault: 'timeout' };
+      await expectCase('providers/failures/timeout', () =>
+        withEach(all, async ({ calls, next, talk }) => {
+          next(silence, 'What did you hear?');
+          const [{ content }] = await Promise.all([
+            talk.say('It was quiet.', 10_000),
+            // the wait has to end also if memory is cleaned up meanwhile
+            expect
+              .poll(() => calls().length)
+              .toBe(1)
+              .then(() => cleanUpMemory(app)),
+          ]);
+          expect(content).toBe('What did you hear?');
+          expect(calls()).toHaveLength(2);
 
-        next(silence, silence, silence);
-        const { error } = await talk.say('It still is.');
-        expect(error).toContain('timed out');
-        expect(calls()).toHaveLength(5);
-      });
+          next(silence, silence, silence);
+          const { error } = await talk.say('It still is.');
+          expect(error).toContain('timed out');
+          expect(calls()).toHaveLength(5);
+        }),
+      );
     },
   );
 });

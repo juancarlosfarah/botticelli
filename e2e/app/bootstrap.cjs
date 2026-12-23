@@ -12,14 +12,17 @@
  *    is inside the test's own temporary folder, and it is stopped as soon as
  *    it opens a database anywhere else.
  * 2. No network. Requests to a provider go to the simulated model server on
- *    this computer. Every other address is refused and noted.
- * 3. Answers to what would wait for a person: file dialogs, the microphone
- *    permission, links that open in the browser.
+ *    this computer, and downloads to a server for files. Every other address
+ *    is refused and noted. Only `live/live.spec.ts`, which the suite never
+ *    runs, lets the app reach one provider.
+ * 3. Answers to what would wait for a person: file dialogs, messages, the
+ *    microphone permission, links that open in the browser.
  */
 
 // Playwright finds Electron's module with this function, new in Node.js 22
 process.getBuiltinModule ??= (id) => require(id);
 
+const childProcess = require('child_process');
 const electron = require('electron');
 const fs = require('fs');
 const { createRequire } = require('module');
@@ -27,7 +30,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 
-const { app, dialog, safeStorage, shell, systemPreferences } = electron;
+const { app, dialog, net: web, safeStorage, shell } = electron;
 
 /** The exit code that means "stopped by the guard". */
 const GUARD_EXIT_CODE = 97;
@@ -100,8 +103,8 @@ sqlite3.Database = new Proxy(sqlite3.Database, {
 
 /**
  * Keeps in a file what `App.noted()` returns: addresses that the app tried to
- * reach, links it opened, file dialogs it showed, and errors that nothing
- * caught. So all of it is still known when the app has ended.
+ * reach, links it opened, dialogs it showed, and errors that nothing caught.
+ * So all of it is still known when the app has ended.
  */
 const note = (kind, what) =>
   fs.appendFileSync(
@@ -111,7 +114,7 @@ const note = (kind, what) =>
 
 /** What the tests read and set, through `app.evaluate`. */
 const state = {
-  /** The answers to the next file dialogs. Without one, they are canceled. */
+  /** The answers to the next dialogs. Without one, they are canceled. */
   dialogAnswers: [],
   electron,
   appRequire,
@@ -122,6 +125,8 @@ globalThis.__botticelliE2E = state;
 
 const isLocal = (host) =>
   ['127.0.0.1', '::1', '[::1]', 'localhost'].includes(host);
+/** For Node.js: the interface never asks a provider anything itself. */
+const isAllowed = (host) => isLocal(host) || host === settings.live;
 
 /** The hosts of the hosted providers, played by the simulated model server. */
 const PROVIDER_HOSTS = [
@@ -131,8 +136,9 @@ const PROVIDER_HOSTS = [
 ];
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
-  const host = PROVIDER_HOSTS.find((name) =>
-    String(input).startsWith(`https://${name}/`),
+  const host = PROVIDER_HOSTS.find(
+    (name) =>
+      name !== settings.live && String(input).startsWith(`https://${name}/`),
   );
   return realFetch(
     host && settings.model
@@ -142,6 +148,17 @@ globalThis.fetch = (input, init) => {
   );
 };
 
+// the model for voice input
+const DOWNLOADS = 'https://huggingface.co/';
+const realWebFetch = web.fetch;
+web.fetch = (input, init) =>
+  realWebFetch(
+    settings.files
+      ? String(input).replace(DOWNLOADS, `${settings.files}/`)
+      : input,
+    init,
+  );
+
 // every connection of Node.js, whichever package opens it
 const realConnect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function connect(...args) {
@@ -149,7 +166,7 @@ net.Socket.prototype.connect = function connect(...args) {
   const options =
     typeof first === 'object' ? first : { port: first, host: args[1] };
   const host = options.host || 'localhost';
-  if (options.path || isLocal(host)) {
+  if (options.path || isAllowed(host)) {
     return realConnect.apply(this, args);
   }
   note('refused', host);
@@ -166,7 +183,7 @@ app.on('session-created', (created) => {
     { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
     ({ url }, callback) => {
       const { hostname } = new URL(url);
-      if (!isLocal(hostname)) {
+      if (!isLocal(hostname) && !settings.expectedHosts?.includes(hostname)) {
         note('refused', hostname);
       }
       callback({ cancel: !isLocal(hostname) });
@@ -174,20 +191,19 @@ app.on('session-created', (created) => {
   );
 });
 
-// the app gives a provider five minutes to answer; tests give it less
-if (settings.providerTimeoutMs) {
-  const FIVE_MINUTES = 300_000;
-  const realSetTimeout = globalThis.setTimeout;
-  globalThis.setTimeout = Object.assign(
-    (callback, ms, ...args) =>
-      realSetTimeout(
-        callback,
-        ms === FIVE_MINUTES ? settings.providerTimeoutMs : ms,
-        ...args,
-      ),
-    realSetTimeout,
-  );
-}
+// What takes the app long goes faster if a test asks for it: a provider has
+// five minutes to answer, and updates are looked for ten seconds after the
+// start.
+const shorter = {
+  300_000: settings.providerTimeoutMs,
+  10_000: settings.updateCheckMs,
+};
+const realSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = Object.assign(
+  (callback, ms, ...args) =>
+    realSetTimeout(callback, shorter[ms] ?? ms, ...args),
+  realSetTimeout,
+);
 
 // ------------------------------------------------- what a person would answer
 
@@ -199,19 +215,48 @@ const answerDialog = (kind, canceled) => {
 };
 dialog.showSaveDialog = answerDialog('save', { canceled: true });
 dialog.showOpenDialog = answerDialog('open', { canceled: true, filePaths: [] });
+dialog.showMessageBox = answerDialog('message', { response: 0 });
+dialog.showErrorBox = (title, content) =>
+  note('dialogs', { kind: 'error', options: { title, content } });
 
 shell.openExternal = async (url) => {
   note('opened', url);
 };
 
 if (process.platform === 'darwin') {
-  systemPreferences.askForMediaAccess = async () =>
+  electron.systemPreferences.askForMediaAccess = async () =>
     settings.microphone !== false;
 }
 
+// ----------------------------------------------- what comes with an installer
+
+// the test's own folder instead of Electron's: it says where updates are, and
+// may hold the programs for voice input
+if (!settings.packed) {
+  Object.defineProperty(process, 'resourcesPath', {
+    value: path.join(root, 'resources'),
+  });
+}
+
+const realExecFile = childProcess.execFile;
+childProcess.execFile = (file, args, options, callback) => {
+  const program = path.basename(String(file)).replace(/\.exe$/, '');
+  return ['ffmpeg', 'whisper-cli'].includes(program)
+    ? realExecFile(
+        process.execPath,
+        [path.join(__dirname, 'voiceTools.cjs'), program, ...args],
+        {
+          ...options,
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+        },
+        callback,
+      )
+    : realExecFile(file, args, options, callback);
+};
+
 // Keys are encrypted by the system, with Chromium's mock keychain on macOS.
 // Test computers with Linux have no keyring, and the app rightly refuses to
-// save keys there: except in the test of that refusal, say that there is one,
+// save keys there: except in the tests of that refusal, say that there is one,
 // and let Electron encrypt with a password that is built into it. Electron
 // has two sets of functions for this, and the later versions of the app use
 // the asynchronous ones.
@@ -219,7 +264,7 @@ app.commandLine.appendSwitch('use-mock-keychain');
 if (settings.secureStorage === false) {
   safeStorage.isEncryptionAvailable = () => false;
   safeStorage.isAsyncEncryptionAvailable = async () => false;
-} else if (process.platform === 'linux') {
+} else if (process.platform === 'linux' && settings.secureStorage !== 'none') {
   safeStorage.setUsePlainTextEncryption(true);
   safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
   const { encryptStringAsync, decryptStringAsync } = safeStorage;

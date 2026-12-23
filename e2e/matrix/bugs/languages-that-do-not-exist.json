@@ -1,0 +1,7 @@
+{
+  "id": "languages-that-do-not-exist",
+  "title": "Languages can be chosen that the interface does not have",
+  "cases": ["settings/language/offered"],
+  "effect": "Under \"Edit Settings\", German, Spanish and Chinese can be chosen. The interface has English and French only.",
+  "fix": "Offer the languages of the interface."
+}

@@ -27,6 +27,8 @@ export type Fault =
   | 'timeout'
   /** The connection breaks before the answer. */
   | 'disconnect'
+  /** The connection breaks in the middle of the answer. */
+  | 'cut-off'
   /** An answer that is not JSON, such as a proxy's error page. */
   | 'not-json'
   /** Valid JSON without any answer in it. */
@@ -298,7 +300,7 @@ export class SimulatedModel {
     if (
       isHttpError(answer) ||
       (isFault(answer) &&
-        ['timeout', 'disconnect', 'not-json'].includes(answer.fault))
+        ['timeout', 'disconnect', 'cut-off', 'not-json'].includes(answer.fault))
     ) {
       return this.fail(provider, answer, response);
     }
@@ -330,6 +332,13 @@ export class SimulatedModel {
       );
     } else if (answer.fault === 'disconnect') {
       response.destroy();
+    } else if (answer.fault === 'cut-off') {
+      response
+        .writeHead(200, {
+          'content-type': 'application/json',
+          'content-length': 1_000,
+        })
+        .write('{"model": "simu', () => response.destroy());
     } else if (answer.fault === 'not-json') {
       response
         .writeHead(200, { 'content-type': 'text/html' })

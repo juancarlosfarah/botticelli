@@ -1,0 +1,7 @@
+{
+  "id": "window-called-electron",
+  "title": "The window is called \"Electron\"",
+  "cases": ["window/frame/name"],
+  "effect": "The title of the window, which also stands in the task bar of Windows and Linux, is \"Electron\".",
+  "fix": "Give the page of the interface the title \"Botticelli\"."
+}

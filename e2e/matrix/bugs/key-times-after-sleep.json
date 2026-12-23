@@ -1,0 +1,7 @@
+{
+  "id": "key-times-after-sleep",
+  "title": "Key press times are too early after the computer has slept",
+  "cases": ["storage/key-presses/after-sleep"],
+  "effect": "The time of a key press is stored as the time at which the page was opened, plus a timer that stops while the computer sleeps. After an hour of sleep, each key press seems to be an hour older than the reply it belongs to. The times between key presses are right, and so are the times of messages.",
+  "fix": "Work out `timeOrigin` at each key press, as `Date.now() - performance.now()`."
+}

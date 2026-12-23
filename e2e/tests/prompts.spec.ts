@@ -8,7 +8,7 @@ import {
   resume,
   storedExchanges,
 } from '../app/chat';
-import { ask, prepare } from '../app/prepare';
+import { ask, bring, prepare, saveKeys } from '../app/prepare';
 import { API_KEY, goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { type Turn, expectedRequest } from '../checks/providers';
@@ -76,7 +76,14 @@ const PLAIN: Prompts = {
 
 test(
   'each prompt reaches the model word for word',
-  { annotation: covers('prompts/layers/word-for-word') },
+  {
+    annotation: covers(
+      'paper/m6/normal',
+      'paper/m9/normal',
+      'paper/m10/normal',
+      'prompts/layers/word-for-word',
+    ),
+  },
   async ({ app }) => {
     const prompts: Prompts = {
       interviewer:
@@ -105,6 +112,47 @@ test(
   },
 );
 
+const LAYERS = Object.keys(PLAIN) as (keyof Prompts)[];
+
+test(
+  'any layer can be left out, and the others keep their order',
+  {
+    annotation: covers(
+      'paper/m6/normal',
+      ...LAYERS.flatMap((layer) => [
+        `prompts/${layer}/normal`,
+        `prompts/${layer}/left-out`,
+      ]),
+    ),
+  },
+  async ({ app }) => {
+    await saveKeys(app);
+    await signIn(app);
+    for (const left of LAYERS) {
+      const prompts = { ...PLAIN, [left]: '' };
+      const others = LAYERS.filter((layer) => layer !== left);
+      const before = app.model.chats.length;
+      const brought = await bring(
+        app,
+        planWith(prompts),
+        participantWith(prompts),
+      );
+      await goTo(app, `/experiments/${brought.id}`);
+      await enter(app, brought);
+      await reply(app, 'It was quiet.');
+      expect(
+        app.model.chats.slice(before).map(({ body }) => body),
+        `without the prompt of the ${left}`,
+      ).toEqual(
+        requestsFor(
+          others.map((layer) => PLAIN[layer]),
+          conversation(CUE, ['It was quiet.']),
+        ),
+      );
+    }
+  },
+);
+
 for (const [kind, prompt] of [
   ['none', ''],
   ['spaces', ' \n\t \u00a0'],
@@ -113,7 +161,7 @@ for (const [kind, prompt] of [
     `the model gets only the conversation if ${
       kind === 'none' ? 'there are no prompts' : 'the prompts hold only spaces'
     }`,
-    { annotation: covers(`prompts/layers/${kind}`) },
+    { annotation: covers('paper/m6/normal', `prompts/layers/${kind}`) },
     async ({ app }) => {
       const prompts = Object.fromEntries(
         Object.keys(PLAIN).map((layer) => [layer, prompt]),
