@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import ReactMarkdown from 'react-markdown';
 import { useDispatch, useSelector } from 'react-redux';
 
 import CheckIcon from '@mui/icons-material/CheckRounded';
@@ -23,6 +22,7 @@ import robot from '../../assets/robot.png';
 import { AppDispatch, RootState } from '../../store';
 import { MessageProps } from '../../types';
 import AvatarWithStatus from '../Avatars/AvatarWithStatus';
+import Markdown from '../common/Markdown';
 import {
   checkExchangeTriggers,
   dismissExchange,
@@ -294,7 +294,7 @@ export default function MessagesPane({
                   </Button>
                 }
               >
-                <ReactMarkdown>{messageOnComplete}</ReactMarkdown>
+                <Markdown>{messageOnComplete}</Markdown>
               </Alert>
             )}
           </Stack>

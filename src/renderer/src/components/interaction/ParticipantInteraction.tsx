@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import ReactMarkdown from 'react-markdown';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 
@@ -14,6 +13,7 @@ import Typography from '@mui/joy/Typography';
 
 import { AppDispatch, RootState } from '../../store';
 import MessagesPane from '../Messages/MessagesPane';
+import Markdown from '../common/Markdown';
 import {
   fetchInteraction,
   selectInteractionById,
@@ -81,9 +81,7 @@ export default function ParticipantInteraction(): ReactElement {
         >
           {interaction.participantInstructions && (
             <Typography level="title-lg" sx={{ p: 10, textAlign: 'justify' }}>
-              <ReactMarkdown>
-                {interaction.participantInstructions}
-              </ReactMarkdown>
+              <Markdown>{interaction.participantInstructions}</Markdown>
             </Typography>
           )}
           <Button
@@ -120,9 +118,7 @@ export default function ParticipantInteraction(): ReactElement {
           }}
         >
           <Typography level="title-lg">
-            <ReactMarkdown>
-              {interaction.participantInstructionsOnComplete}
-            </ReactMarkdown>
+            <Markdown>{interaction.participantInstructionsOnComplete}</Markdown>
           </Typography>
         </Box>
       ) : (
