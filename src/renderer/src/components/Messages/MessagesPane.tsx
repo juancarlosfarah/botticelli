@@ -254,11 +254,13 @@ export default function MessagesPane({
                 </Stack>
               </Box>
             )}
-            {problem?.kind === 'not-saved' && (
-              <Alert variant="soft" color="danger">
-                {t('Your message could not be saved. Send it again.')}
-              </Alert>
-            )}
+            {/* VoiceInput says so itself */}
+            {problem?.kind === 'not-saved' &&
+              exchange.inputType !== InputType.Voice && (
+                <Alert variant="soft" color="danger">
+                  {t('Your message could not be saved. Send it again.')}
+                </Alert>
+              )}
             {problem?.kind === 'no-answer' && (
               <Alert
                 variant="soft"
