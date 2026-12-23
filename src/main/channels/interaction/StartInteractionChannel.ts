@@ -38,7 +38,8 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
     const interactionRepository = AppDataSource.getRepository(Interaction);
     const interaction = await interactionRepository.findOneBy({ id });
 
-    if (interaction) {
+    // a second request does not move the time
+    if (interaction && !interaction.started) {
       interaction.started = true;
       interaction.startedAt = new Date();
       // without Exchanges there is nothing to go through

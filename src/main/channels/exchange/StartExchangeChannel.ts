@@ -48,7 +48,8 @@ export class StartExchangeChannel extends StartChannel<Exchange> {
 
     const exchange = instances?.length ? instances[0] : null;
 
-    if (exchange) {
+    // a second request does not move the time
+    if (exchange && !exchange.started) {
       exchange.started = true;
       exchange.startedAt = new Date();
       await repository.save(exchange);

@@ -50,9 +50,12 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
     const exchange = instances?.length ? instances[0] : null;
 
     if (exchange) {
-      exchange.dismissed = true;
-      exchange.dismissedAt = new Date();
-      await repository.save(exchange);
+      // a second request, as after a double click, does not move the time
+      if (!exchange.dismissed) {
+        exchange.dismissed = true;
+        exchange.dismissedAt = new Date();
+        await repository.save(exchange);
+      }
 
       const interactionRepository = AppDataSource.getRepository(Interaction);
       const interaction = await interactionRepository.findOneBy({
