@@ -267,12 +267,22 @@ test(
   {
     annotation: covers(
       ...KINDS.map(({ id }) => `screens/${id}-edit/typed-early`),
+      'screens/interactions-edit/typed-early',
     ),
   },
   async ({ app }) => {
-    for (const maker of Object.values(makers)) await maker(app, 'As stored');
+    const ids: Record<string, string> = {};
+    for (const [id, maker] of Object.entries(makers)) {
+      ids[id] = await maker(app, 'As stored');
+    }
+    // the interview of a participant is called like its template
+    await make.experiment(app, 'With an interview', {
+      interactionTemplates: [ids['interaction-templates']],
+      participants: [ids['human-participants']],
+    });
     await signIn(app);
-    for (const { id, path } of KINDS) {
+    const interactions = { id: 'interactions', path: '/interactions' };
+    for (const { id, path } of [...KINDS, interactions]) {
       await goTo(app, path);
       await withLateAnswers(app, async () => {
         await fromRowMenu(app, 'As stored', 'Edit');

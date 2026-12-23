@@ -55,9 +55,9 @@ import NewInteractionTemplate from './components/interaction/NewInteractionTempl
 import ParticipantInteraction from './components/interaction/ParticipantInteraction';
 import LanguageModelProviders from './components/llm/LanguageModelProviders';
 import SetUpLanguageModel from './components/llm/SetUpLanguageModel';
-import SetUp from './components/setup/SetUp';
 import EditSettings from './components/settings/EditSettings';
 import Setting from './components/settings/Setting.tsx';
+import SetUp from './components/setup/SetUp';
 import EditSimulation from './components/simulation/EditSimulation.tsx';
 import NewSimulation from './components/simulation/NewSimulation';
 import Simulation from './components/simulation/Simulation';
@@ -147,7 +147,7 @@ const router = createHashRouter([
       },
 
       {
-        path: 'interactions/:interactionTemplateId/edit',
+        path: 'interactions/:interactionId/edit',
         element: <EditInteraction />,
       },
 
