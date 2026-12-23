@@ -1,0 +1,7 @@
+{
+  "id": "misspelled-heading",
+  "title": "A heading says \"New Artifical Participant\"",
+  "cases": ["screens/artificial-participants-new/normal"],
+  "effect": "The form for a new artificial participant has a misspelled heading.",
+  "fix": "Write \"Artificial\" in the heading and in its translations."
+}

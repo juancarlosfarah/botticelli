@@ -62,7 +62,7 @@ row. A test names the cases whose outcome it checks:
 test('…', { annotation: covers('triggers/replies/normal') }, async ({ app }) => { … });
 ```
 
-When a test finds a bug, it stays as it is. The bug goes into [`matrix/bugs.json`](matrix/bugs.json) with the
+When a test finds a bug, it stays as it is. The bug goes into a file of its own in [`matrix/bugs`](matrix/bugs) with the
 cases that it breaks, and `knownBug` marks the one expectation that fails, until a pull request of its own
 fixes the bug.
 

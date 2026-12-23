@@ -1,0 +1,7 @@
+{
+  "id": "empty-start-page",
+  "title": "\"Done\" and the little house lead to an empty page",
+  "cases": ["screens/setup/done", "screens/home/breadcrumbs"],
+  "effect": "Both open the address \"/\", which has nothing to show next to the sidebar. On the very first run, the set-up therefore ends on an empty page.",
+  "fix": "Lead from \"/\" to the home page."
+}

@@ -258,11 +258,14 @@ process.on('exit', () => state.saveCoverage());
 
 // ------------------------------------------------------------------- the app
 
-// Electron would show an error dialog and wait for a click
-process.on('uncaughtException', (error) => {
-  note('uncaught', String(error.stack ?? error));
-  fs.writeSync(2, `E2E uncaught error: ${error.stack ?? error}\n`);
-});
+// Electron would show an error dialog and wait for a click. An error in the
+// answer to a request comes as a rejection: the request then has no reply.
+for (const kind of ['uncaughtException', 'unhandledRejection']) {
+  process.on(kind, (error) => {
+    note('uncaught', String(error?.stack ?? error));
+    fs.writeSync(2, `E2E uncaught error: ${error?.stack ?? error}\n`);
+  });
+}
 
 require(settings.main);
 

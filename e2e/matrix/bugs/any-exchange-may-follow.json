@@ -1,0 +1,10 @@
+{
+  "id": "any-exchange-may-follow",
+  "title": "An Interaction can go on with an Exchange that is not its own",
+  "cases": [
+    "channels/interaction:set:current_exchange/unknown-exchange",
+    "channels/interaction:set:current_exchange/of-another-interaction"
+  ],
+  "effect": "The main process stores any id as the current Exchange. The interface only offers the right ones, so this takes a mistake there.",
+  "fix": "Refuse an Exchange that does not belong to the Interaction."
+}

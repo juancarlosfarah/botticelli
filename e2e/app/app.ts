@@ -132,6 +132,10 @@ export class App {
   process!: ChildProcess;
   /** The number of the app's own process, to end it. */
   private pid!: number;
+  /** Errors that nothing in the interface caught. */
+  readonly pageErrors: string[] = [];
+  /** How many of the main process's errors `takeErrors` has returned. */
+  private errorsTaken = 0;
 
   private constructor(
     readonly root: string,
@@ -183,6 +187,9 @@ export class App {
     // on Windows, that is a shell which has started the app
     this.pid = await this.electron.evaluate(() => process.pid);
     this.page = await this.electron.firstWindow();
+    this.page.on('pageerror', (error) =>
+      this.pageErrors.push(error.stack ?? String(error)),
+    );
     await this.page.waitForFunction(
       () => document.getElementById('root')?.childElementCount,
     );
@@ -264,21 +271,25 @@ export class App {
 
   /**
    * Sends a request to the main process as the interface does, through the
-   * preload script, and returns the reply, or `null` after `timeoutMs`
-   * without one.
+   * preload script, and says whether an answer came within `timeoutMs`.
    */
-  request<Reply>(
+  send<Reply>(
     channel: string,
     params?: unknown,
     timeoutMs = 5_000,
-  ): Promise<Reply | null> {
+  ): Promise<{ answered: boolean; reply: Reply | null }> {
     return this.page.evaluate(
       ([name, payload, responseChannel, timeout]) =>
         new Promise<never>((resolve) => {
           const { ipcRenderer } = (window as unknown as PreloadApi).electron;
-          ipcRenderer.once(responseChannel, (reply) => resolve(reply as never));
+          ipcRenderer.once(responseChannel, (reply) =>
+            resolve({ answered: true, reply } as never),
+          );
           ipcRenderer.send(name, { params: payload, responseChannel });
-          setTimeout(() => resolve(null as never), timeout);
+          setTimeout(
+            () => resolve({ answered: false, reply: null } as never),
+            timeout,
+          );
         }),
       [
         channel,
@@ -288,6 +299,15 @@ export class App {
         timeoutMs,
       ] as const,
     );
+  }
+
+  /** The answer to a request, or `null` without one. */
+  async request<Reply>(
+    channel: string,
+    params?: unknown,
+    timeoutMs?: number,
+  ): Promise<Reply | null> {
+    return (await this.send<Reply>(channel, params, timeoutMs)).reply;
   }
 
   /**
@@ -303,6 +323,30 @@ export class App {
       noted[kind as keyof Noted].push(what);
     }
     return noted;
+  }
+
+  /**
+   * Waits until the app has answered what the interface has asked for so far.
+   * Requests are answered in turn, so the answer to a last one comes after
+   * the answers to all others.
+   */
+  async settle(): Promise<void> {
+    // a page asks for its data right after it has been drawn
+    await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
+    await this.request('experiment:get:one', { query: { id: 'nothing' } });
+    await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
+  }
+
+  /**
+   * The errors so far that nothing caught, in the interface and in the main
+   * process. Asking for them also forgets them: a test that expects one asks
+   * before it ends, because no other test may have any.
+   */
+  async takeErrors(): Promise<string[]> {
+    if (this.isRunning) await this.settle();
+    const inMainProcess = this.noted().uncaught.slice(this.errorsTaken);
+    this.errorsTaken += inMainProcess.length;
+    return [...this.pageErrors.splice(0), ...inMainProcess];
   }
 
   /** Chooses the file of the next save or open dialog. */

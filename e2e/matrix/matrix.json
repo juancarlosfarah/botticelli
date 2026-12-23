@@ -53,7 +53,8 @@
           "source": "src/renderer/src/components/interaction/ParticipantInteraction.tsx",
           "cases": {
             "normal": "It opens with the participant's instructions, goes through its Exchanges in their order, and ends with the closing message.",
-            "several": "A participant goes through all Interactions of an Experiment, one after the other."
+            "several": "A participant goes through all Interactions of an Experiment, one after the other.",
+            "several-participants": "Interviews of several participants do not mix, whatever the order in which they are held."
           }
         },
         {
@@ -85,7 +86,63 @@
           "source": "src/main/quiet/exchangeService.ts",
           "cases": {
             "normal": "The Exchange completes with exactly the reply that the Trigger needs, and the Done button appears.",
-            "more-replies": "The participant can go on after the Trigger has fired, and the time of completion stays."
+            "more-replies": "The participant can go on after the Trigger has fired, and the time of completion stays.",
+            "cue": "A cue is no reply, also when the Exchange has no Interviewer."
+          }
+        },
+        {
+          "id": "time",
+          "name": "After some time",
+          "source": "src/shared/quiet/triggers.ts",
+          "cases": {
+            "normal": "The Exchange completes once its time is over, also if the participant does nothing. The participant can go on.",
+            "own-start": "The time counts from the start of the Exchange, not from that of the Interaction.",
+            "with-a-reply": "A reply that comes when the time is over completes the Exchange, and is answered.",
+            "closed": "The time goes on while the app is closed. The Exchange completes when the participant comes back."
+          }
+        },
+        {
+          "id": "criterion",
+          "name": "When a criterion is met",
+          "source": "src/main/quiet/exchangeService.ts",
+          "cases": {
+            "normal": "The evaluator gets its prompt, its criterion, what the Interviewer was told and the conversation, before the next Question and again with it. Its first \"Yes\" completes the Exchange.",
+            "no": "As long as the answer is \"No\", the interview goes on.",
+            "several": "Several criteria are judged one after the other, until one is met.",
+            "own-model": "An evaluator uses its own provider, model and parameters.",
+            "afterwards": "Once the Exchange is complete, no evaluator is asked again.",
+            "wording": "An answer counts as a \"Yes\" only if it begins with that word, in capital or small letters, whatever follows.",
+            "fails-before": "If the evaluator fails before the next Question, the participant gets the Question all the same.",
+            "fails-with": "If the evaluator fails after the Question was written, the participant gets the Question all the same.",
+            "no-evaluator": "A criterion without an evaluator is never met, and does not stop the interview."
+          }
+        },
+        {
+          "id": "conditions",
+          "name": "Several conditions",
+          "source": "src/main/quiet/exchangeService.ts",
+          "cases": {
+            "first": "The first condition that is met completes the Exchange, and the app stores which one it was.",
+            "none-asked": "If the number of replies is enough, no evaluator is asked."
+          }
+        },
+        {
+          "id": "reply-limit",
+          "name": "The reply limit",
+          "source": "src/renderer/src/components/Messages/MessagesPane.tsx",
+          "cases": {
+            "normal": "With the last reply that the limit allows, the message box goes away. Until then the participant can go on after the Trigger has fired.",
+            "message": "The participant then reads the message that the researcher wrote for it.",
+            "alone": "A limit without a Trigger ends the Exchange.",
+            "below": "A limit below the number of replies that the Trigger needs ends the Exchange."
+          }
+        },
+        {
+          "id": "none",
+          "name": "Without a Trigger",
+          "source": "src/main/quiet/exchangeService.ts",
+          "cases": {
+            "normal": "The Exchange goes on, and every reply is answered, until the researcher moves the participant on."
           }
         }
       ]
@@ -100,7 +157,8 @@
           "source": "src/shared/quiet/promptLayers.ts",
           "cases": {
             "normal": "The configured layers come first, each word for word in a system message of its own, from the most general to the most specific.",
-            "blank": "Layers without text are left out."
+            "blank": "Layers without text are left out.",
+            "each-participant": "A Participant prompt is sent in the interviews of that participant only."
           }
         },
         {
@@ -117,7 +175,8 @@
           "name": "Model parameters",
           "source": "src/main/llm/adapters/openai.ts",
           "cases": {
-            "none": "Without configured parameters, none are sent, so that the provider's defaults apply."
+            "none": "Without configured parameters, none are sent, so that the provider's defaults apply.",
+            "normal": "A parameter that is set is sent with every request, under the provider's own name for it."
           }
         }
       ]
@@ -180,6 +239,1404 @@
           "cases": {
             "conversations": "The file holds every session as it was stored, with its messages, its progress and its key presses.",
             "key-times": "The key presses in the file have exactly the times that the database holds."
+          }
+        }
+      ]
+    },
+    {
+      "id": "screens",
+      "name": "Screens",
+      "rows": [
+        {
+          "id": "experiments",
+          "name": "Experiments",
+          "source": "src/renderer/src/components/experiment/ExperimentTable.tsx",
+          "route": "/experiments",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list."
+          }
+        },
+        {
+          "id": "experiments-new",
+          "name": "New: an Experiment",
+          "source": "src/renderer/src/components/experiment/NewExperiment.tsx",
+          "route": "/experiments/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "choices": "The Interactions chosen are in the new Experiment in the order in which they were chosen, and every participant chosen gets one of each.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "experiments-page",
+          "name": "The page of an Experiment",
+          "source": "src/renderer/src/components/experiment/Experiment.tsx",
+          "route": "/experiments/:experimentId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing.",
+            "participants": "Every participant has their own Interactions; what one does changes nothing for the others.",
+            "progress": "The table shows each participant's Exchanges in order, which ones are over, and the link that fits: Start, Resume or none.",
+            "add-participants": "Participants can join at any time, once each: a list offers only those who have not, and says when nobody is left.",
+            "current-exchange": "The researcher can take a participant to any Exchange that is not over; the interview goes on from there with those that are not over."
+          }
+        },
+        {
+          "id": "experiments-edit",
+          "name": "Change an Experiment",
+          "source": "src/renderer/src/components/experiment/EditExperiment.tsx",
+          "route": "/experiments/:experimentId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "simulations",
+          "name": "Simulations",
+          "source": "src/renderer/src/components/simulation/SimulationTable.tsx",
+          "route": "/simulations",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list."
+          }
+        },
+        {
+          "id": "simulations-new",
+          "name": "New: a Simulation",
+          "source": "src/renderer/src/components/simulation/NewSimulation.tsx",
+          "route": "/simulations/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "choices": "The Interactions chosen are copied for every participant chosen, with all of their settings."
+          }
+        },
+        {
+          "id": "simulations-page",
+          "name": "The page of a Simulation",
+          "source": "src/renderer/src/components/simulation/Simulation.tsx",
+          "route": "/simulations/:simulationId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing.",
+            "participants": "The table shows each participant's Exchanges in order, and leads to their Interactions. Simulations cannot run yet: \"Start\" cannot be clicked."
+          }
+        },
+        {
+          "id": "simulations-edit",
+          "name": "Change a Simulation",
+          "source": "src/renderer/src/components/simulation/EditSimulation.tsx",
+          "route": "/simulations/:simulationId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "interaction-templates",
+          "name": "Interaction templates",
+          "source": "src/renderer/src/components/interaction/InteractionTemplateTable.tsx",
+          "route": "/interactions/templates",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "in-use": "One that is still in use is not deleted, and the app says why."
+          }
+        },
+        {
+          "id": "interaction-templates-new",
+          "name": "New: an Interaction template",
+          "source": "src/renderer/src/components/interaction/NewInteractionTemplate.tsx",
+          "route": "/interactions/templates/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "choices": "The Exchange templates chosen are in the new one, in the order in which they were chosen.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "interaction-templates-page",
+          "name": "The page of an Interaction template",
+          "source": "src/renderer/src/components/interaction/InteractionTemplate.tsx",
+          "route": "/interactions/templates/:interactionTemplateId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "interaction-templates-edit",
+          "name": "Change an Interaction template",
+          "source": "src/renderer/src/components/interaction/EditInteractionTemplate.tsx",
+          "route": "/interactions/templates/:interactionTemplateId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "exchange-templates",
+          "name": "Exchange templates",
+          "source": "src/renderer/src/components/exchange/ExchangeTemplateTable.tsx",
+          "route": "/exchanges/templates",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "sorting": "The list is in the order of the alphabet; a click on \"Name\" turns it around."
+          }
+        },
+        {
+          "id": "exchange-templates-new",
+          "name": "New: an Exchange template",
+          "source": "src/renderer/src/components/exchange/NewExchangeTemplate.tsx",
+          "route": "/exchanges/templates/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "choices": "The input type, the Interviewer, the numbers and the criteria that were chosen are the ones of the new one.",
+            "numbers": "Numbers are whole and at least 0, and the form shows what it will save.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "exchange-templates-page",
+          "name": "The page of an Exchange template",
+          "source": "src/renderer/src/components/exchange/ExchangeTemplate.tsx",
+          "route": "/exchanges/templates/:exchangeTemplateId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "exchange-templates-edit",
+          "name": "Change an Exchange template",
+          "source": "src/renderer/src/components/exchange/EditExchangeTemplate.tsx",
+          "route": "/exchanges/templates/:exchangeTemplateId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "triggers",
+          "name": "Triggers",
+          "source": "src/renderer/src/components/trigger/TriggerTable.tsx",
+          "route": "/triggers",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "in-use": "One that is still in use is not deleted, and the app says why."
+          }
+        },
+        {
+          "id": "triggers-new",
+          "name": "New: a Trigger",
+          "source": "src/renderer/src/components/trigger/NewTrigger.tsx",
+          "route": "/triggers/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "choices": "The evaluator that was chosen is the one that judges.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing.",
+            "without-an-evaluator": "Without an evaluator, the criterion stays without one, or the form asks for one."
+          }
+        },
+        {
+          "id": "triggers-page",
+          "name": "The page of a Trigger",
+          "source": "src/renderer/src/components/trigger/Trigger.tsx",
+          "route": "/triggers/:triggerId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "triggers-edit",
+          "name": "Change a Trigger",
+          "source": "src/renderer/src/components/trigger/EditTrigger.tsx",
+          "route": "/triggers/:triggerId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "artificial-assistants",
+          "name": "Artificial assistants",
+          "source": "src/renderer/src/components/agent/artificial/assistant/ArtificialAssistantTable.tsx",
+          "route": "/agents/artificial/assistants",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "in-use": "One that is still in use is not deleted, and the app says why."
+          }
+        },
+        {
+          "id": "artificial-assistants-new",
+          "name": "New: an artificial assistant (an Interviewer)",
+          "source": "src/renderer/src/components/agent/artificial/assistant/NewArtificialAssistant.tsx",
+          "route": "/agents/artificial/assistants/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "choices": "The provider, the model, its address and its parameters are the ones that were filled in; an empty parameter is not set.",
+            "refused": "An address that cannot be one is refused with the reason; nothing is stored, and the form keeps what was filled in.",
+            "out-of-range": "A parameter outside of its range is refused with the reason, and nothing is stored.",
+            "suggested-model": "Without a model, the one that the empty field suggests is used.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "artificial-assistants-page",
+          "name": "The page of an artificial assistant (an Interviewer)",
+          "source": "src/renderer/src/components/agent/artificial/assistant/ArtificialAssistant.tsx",
+          "route": "/agents/artificial/assistants/:agentId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing.",
+            "choices": "It shows the provider and the model."
+          }
+        },
+        {
+          "id": "artificial-assistants-edit",
+          "name": "Change an artificial assistant (an Interviewer)",
+          "source": "src/renderer/src/components/agent/artificial/assistant/EditArtificialAssistant.tsx",
+          "route": "/agents/artificial/assistants/:agentId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "choices": "Another provider replaces the model, the address and the parameters of the one before.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "artificial-evaluators",
+          "name": "Artificial evaluators",
+          "source": "src/renderer/src/components/agent/artificial/evaluator/ArtificialEvaluatorTable.tsx",
+          "route": "/agents/artificial/evaluators",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "in-use": "One that is still in use is not deleted, and the app says why."
+          }
+        },
+        {
+          "id": "artificial-evaluators-new",
+          "name": "New: an artificial evaluator",
+          "source": "src/renderer/src/components/agent/artificial/evaluator/NewArtificialEvaluator.tsx",
+          "route": "/agents/artificial/evaluators/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "choices": "The provider, the model, its address and its parameters are the ones that were filled in; an empty parameter is not set.",
+            "refused": "An address that cannot be one is refused with the reason; nothing is stored, and the form keeps what was filled in.",
+            "out-of-range": "A parameter outside of its range is refused with the reason, and nothing is stored.",
+            "suggested-model": "Without a model, the one that the empty field suggests is used.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "artificial-evaluators-page",
+          "name": "The page of an artificial evaluator",
+          "source": "src/renderer/src/components/agent/artificial/evaluator/ArtificialEvaluator.tsx",
+          "route": "/agents/artificial/evaluators/:agentId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing.",
+            "choices": "It shows the provider and the model."
+          }
+        },
+        {
+          "id": "artificial-evaluators-edit",
+          "name": "Change an artificial evaluator",
+          "source": "src/renderer/src/components/agent/artificial/evaluator/EditArtificialEvaluator.tsx",
+          "route": "/agents/artificial/evaluators/:agentId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "choices": "Another provider replaces the model, the address and the parameters of the one before.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "artificial-participants",
+          "name": "Artificial participants",
+          "source": "src/renderer/src/components/agent/artificial/participant/ArtificialParticipantTable.tsx",
+          "route": "/agents/artificial/participants",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "in-use": "One that is still in use is not deleted, and the app says why."
+          }
+        },
+        {
+          "id": "artificial-participants-new",
+          "name": "New: an artificial participant",
+          "source": "src/renderer/src/components/agent/artificial/participant/NewArtificialParticipant.tsx",
+          "route": "/agents/artificial/participants/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "artificial-participants-page",
+          "name": "The page of an artificial participant",
+          "source": "src/renderer/src/components/agent/artificial/participant/ArtificialParticipant.tsx",
+          "route": "/agents/artificial/participants/:agentId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "artificial-participants-edit",
+          "name": "Change an artificial participant",
+          "source": "src/renderer/src/components/agent/artificial/participant/EditArtificialParticipant.tsx",
+          "route": "/agents/artificial/participants/:agentId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "human-assistants",
+          "name": "Human assistants",
+          "source": "src/renderer/src/components/agent/human/assistant/HumanAssistantTable.tsx",
+          "route": "/agents/human/assistants",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list."
+          }
+        },
+        {
+          "id": "human-assistants-new",
+          "name": "New: a human assistant",
+          "source": "src/renderer/src/components/agent/human/assistant/NewHumanAssistant.tsx",
+          "route": "/agents/human/assistants/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "human-assistants-page",
+          "name": "The page of a human assistant",
+          "source": "src/renderer/src/components/agent/human/assistant/HumanAssistant.tsx",
+          "route": "/agents/human/assistants/:agentId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "human-assistants-edit",
+          "name": "Change a human assistant",
+          "source": "src/renderer/src/components/agent/human/assistant/EditHumanAssistant.tsx",
+          "route": "/agents/human/assistants/:agentId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "human-participants",
+          "name": "Human participants",
+          "source": "src/renderer/src/components/agent/human/participant/HumanParticipantTable.tsx",
+          "route": "/agents/human/participants",
+          "cases": {
+            "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
+            "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "in-use": "One that is still in use is not deleted, and the app says why."
+          }
+        },
+        {
+          "id": "human-participants-new",
+          "name": "New: a human participant",
+          "source": "src/renderer/src/components/agent/human/participant/NewHumanParticipant.tsx",
+          "route": "/agents/human/participants/new",
+          "cases": {
+            "normal": "Every text is stored exactly as it was typed, whatever is in it (quotes, HTML, other scripts, emoji, line breaks, thousands of characters), and the page of the new one opens.",
+            "no-name": "A name is needed: without one, the form says so and stores nothing."
+          }
+        },
+        {
+          "id": "human-participants-page",
+          "name": "The page of a human participant",
+          "source": "src/renderer/src/components/agent/human/participant/HumanParticipant.tsx",
+          "route": "/agents/human/participants/:agentId",
+          "cases": {
+            "normal": "It shows every value as it is stored, as plain text.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "human-participants-edit",
+          "name": "Change a human participant",
+          "source": "src/renderer/src/components/agent/human/participant/EditHumanParticipant.tsx",
+          "route": "/agents/human/participants/:agentId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
+          }
+        },
+        {
+          "id": "interactions",
+          "name": "Interactions",
+          "source": "src/renderer/src/components/interaction/InteractionTable.tsx",
+          "route": "/interactions",
+          "cases": {
+            "normal": "The list shows every Interaction of the researcher's participants, with whose it is, and leads to its page.",
+            "delete": "Deleting one removes its Exchanges and messages, and nothing else."
+          }
+        },
+        {
+          "id": "interactions-new",
+          "name": "New: an Interaction",
+          "source": "src/renderer/src/components/interaction/NewInteraction.tsx",
+          "route": "/interactions/new",
+          "cases": {
+            "normal": "Everything that is filled in is stored.",
+            "taken": "It takes nothing away from the interviews of the participants."
+          }
+        },
+        {
+          "id": "interactions-page",
+          "name": "The page of an Interaction",
+          "source": "src/renderer/src/components/interaction/Interaction.tsx",
+          "route": "/interactions/:interactionId",
+          "cases": {
+            "normal": "It shows the configuration, the Experiment and the Exchanges in order, with links.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "interactions-edit",
+          "name": "Change an Interaction",
+          "source": "src/renderer/src/components/interaction/EditInteraction.tsx",
+          "route": "/interactions/:interactionTemplateId/edit",
+          "cases": {
+            "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "exchanges",
+          "name": "Exchanges",
+          "source": "src/renderer/src/components/exchange/ExchangeTable.tsx",
+          "route": "/exchanges",
+          "cases": {
+            "normal": "The list shows every Exchange with its number of messages, its Interviewer and its participant, and leads to its page.",
+            "delete": "Deleting one removes its messages, and its interview goes on with the others."
+          }
+        },
+        {
+          "id": "exchanges-page",
+          "name": "The page of an Exchange",
+          "source": "src/renderer/src/components/exchange/Exchange.tsx",
+          "route": "/exchanges/:exchangeId",
+          "cases": {
+            "normal": "It shows the configuration and the whole conversation, without a way to add to it.",
+            "not-found": "It says so when there is no such thing."
+          }
+        },
+        {
+          "id": "login",
+          "name": "Signing in",
+          "source": "src/renderer/src/components/user/Login.tsx",
+          "route": "/login",
+          "cases": {
+            "normal": "An e-mail address is enough to sign in, with Enter or with the button.",
+            "not-an-address": "Without an address, or with something else, the app says so and stays where it is.",
+            "first-time": "The first time, signing in leads to the set-up; the next times, to the home page.",
+            "restart": "After a restart, the app asks who it is.",
+            "sign-out": "Signing out hides everything. Another researcher sees only their own things."
+          }
+        },
+        {
+          "id": "home",
+          "name": "The home page",
+          "source": "src/renderer/src/components/Home.tsx",
+          "route": "/home",
+          "cases": {
+            "normal": "It welcomes the researcher.",
+            "no-key": "As long as no API key is saved, it says so and leads to the set-up of a language model.",
+            "breadcrumbs": "The little house at the top of pages leads here."
+          }
+        },
+        {
+          "id": "setup",
+          "name": "The set-up",
+          "source": "src/renderer/src/components/setup/SetUp.tsx",
+          "route": "/setup",
+          "cases": {
+            "done": "\"Done\" leads to the home page."
+          }
+        },
+        {
+          "id": "unknown-address",
+          "name": "Addresses that do not exist",
+          "source": "src/renderer/src/main.tsx",
+          "route": "/",
+          "cases": {
+            "normal": "The app says that there is no such page, and leads back."
+          }
+        },
+        {
+          "id": "sidebar",
+          "name": "The sidebar",
+          "source": "src/renderer/src/components/Sidebar.tsx",
+          "cases": {
+            "normal": "Every entry leads to its page.",
+            "groups": "Groups close and open.",
+            "narrow-window": "In a narrow window, the sidebar comes and goes when it is called."
+          }
+        },
+        {
+          "id": "support",
+          "name": "Support",
+          "source": "src/renderer/src/components/Support.tsx",
+          "route": "/support",
+          "cases": {
+            "normal": "There is a page for support."
+          }
+        },
+        {
+          "id": "selection",
+          "name": "Selecting entries of a list",
+          "source": "src/renderer/src/components/experiment/ExperimentTable.tsx",
+          "cases": {
+            "normal": "The box at the top selects all entries or none, and says whether some are selected.",
+            "empty": "It is not ticked when there is nothing to select."
+          }
+        }
+      ]
+    },
+    {
+      "id": "channels",
+      "name": "Channels between the interface and the main process",
+      "rows": [
+        {
+          "id": "agent:artificial:assistant:get:one",
+          "name": "Read an artificial assistant",
+          "source": "src/main/channels/agent/artificial/assistant/GetOneArtificialAssistantChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "agents:artificial:assistant:get:many",
+          "name": "List artificial assistants",
+          "source": "src/main/channels/agent/artificial/assistant/GetManyArtificialAssistantsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "agent:artificial:assistant:post:one",
+          "name": "Make an artificial assistant",
+          "source": "src/main/channels/agent/artificial/assistant/PostOneArtificialAssistantChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored."
+          }
+        },
+        {
+          "id": "agent:artificial:assistant:delete:one",
+          "name": "Delete an artificial assistant",
+          "source": "src/main/channels/agent/artificial/assistant/DeleteOneArtificialAssistantChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "agent:artificial:assistant:patch:one",
+          "name": "Change an artificial assistant",
+          "source": "src/main/channels/agent/artificial/assistant/PatchOneArtificialAssistantChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "agent:artificial:evaluator:get:one",
+          "name": "Read an artificial evaluator",
+          "source": "src/main/channels/agent/artificial/evaluator/GetOneArtificialEvaluatorChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "agents:artificial:evaluator:get:many",
+          "name": "List artificial evaluators",
+          "source": "src/main/channels/agent/artificial/evaluator/GetManyArtificialEvaluatorsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "agent:artificial:evaluator:post:one",
+          "name": "Make an artificial evaluator",
+          "source": "src/main/channels/agent/artificial/evaluator/PostOneArtificialEvaluatorChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored."
+          }
+        },
+        {
+          "id": "agent:artificial:evaluator:delete:one",
+          "name": "Delete an artificial evaluator",
+          "source": "src/main/channels/agent/artificial/evaluator/DeleteOneArtificialEvaluatorChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "agent:artificial:evaluator:patch:one",
+          "name": "Change an artificial evaluator",
+          "source": "src/main/channels/agent/artificial/evaluator/PatchOneArtificialEvaluatorChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "agent:artificial:participant:get:one",
+          "name": "Read an artificial participant",
+          "source": "src/main/channels/agent/artificial/participant/GetOneArtificialParticipantChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "agents:artificial:participant:get:many",
+          "name": "List artificial participants",
+          "source": "src/main/channels/agent/artificial/participant/GetManyArtificialParticipantsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "agent:artificial:participant:post:one",
+          "name": "Make an artificial participant",
+          "source": "src/main/channels/agent/artificial/participant/PostOneArtificialParticipantChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored."
+          }
+        },
+        {
+          "id": "agent:artificial:participant:delete:one",
+          "name": "Delete an artificial participant",
+          "source": "src/main/channels/agent/artificial/participant/DeleteOneArtificialParticipantChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "agent:artificial:participant:patch:one",
+          "name": "Change an artificial participant",
+          "source": "src/main/channels/agent/artificial/participant/PatchOneArtificialParticipantChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "agent:human:assistant:get:one",
+          "name": "Read a human assistant",
+          "source": "src/main/channels/agent/human/assistant/GetOneHumanAssistantChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "agents:human:assistant:get:many",
+          "name": "List human assistants",
+          "source": "src/main/channels/agent/human/assistant/GetManyHumanAssistantsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "agent:human:assistant:post:one",
+          "name": "Make a human assistant",
+          "source": "src/main/channels/agent/human/assistant/PostOneHumanAssistantChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored."
+          }
+        },
+        {
+          "id": "agent:human:assistant:patch:one",
+          "name": "Change a human assistant",
+          "source": "src/main/channels/agent/human/assistant/PatchOneHumanAssistantChannel.tsx",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "agent:human:participant:get:one",
+          "name": "Read a human participant",
+          "source": "src/main/channels/agent/human/participant/GetOneHumanParticipantChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "agents:human:participant:get:many",
+          "name": "List human participants",
+          "source": "src/main/channels/agent/human/participant/GetManyHumanParticipantsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "agent:human:participant:post:one",
+          "name": "Make a human participant",
+          "source": "src/main/channels/agent/human/participant/PostOneHumanParticipantChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored."
+          }
+        },
+        {
+          "id": "agent:human:participant:patch:one",
+          "name": "Change a human participant",
+          "source": "src/main/channels/agent/human/participant/PatchOneHumanParticipantChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "trigger:get:one",
+          "name": "Read a criterion",
+          "source": "src/main/channels/trigger/GetOneTriggerChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "trigger:get:many",
+          "name": "List criteria",
+          "source": "src/main/channels/trigger/GetManyTriggersChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "trigger:post:one",
+          "name": "Make a criterion",
+          "source": "src/main/channels/trigger/PostOneTriggerChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "left-out": "What is left out stays empty.",
+            "unknown-reference": "A reference to something that does not exist is not stored."
+          }
+        },
+        {
+          "id": "trigger:delete:one",
+          "name": "Delete a criterion",
+          "source": "src/main/channels/trigger/DeleteOneTriggerChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "trigger:patch:one",
+          "name": "Change a criterion",
+          "source": "src/main/channels/trigger/PatchOneTriggerChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "exchange:template:get:one",
+          "name": "Read an Exchange template",
+          "source": "src/main/channels/exchange/GetOneExchangeTemplateChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "exchange:template:get:many",
+          "name": "List Exchange templates",
+          "source": "src/main/channels/exchange/GetManyExchangeTemplatesChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "exchange:template:post:one",
+          "name": "Make an Exchange template",
+          "source": "src/main/channels/exchange/PostOneExchangeTemplateChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "left-out": "What is left out stays empty.",
+            "unknown-reference": "A reference to something that does not exist is not stored."
+          }
+        },
+        {
+          "id": "exchange:template:delete:one",
+          "name": "Delete an Exchange template",
+          "source": "src/main/channels/exchange/DeleteOneExchangeTemplateChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "exchange:template:patch:one",
+          "name": "Change an Exchange template",
+          "source": "src/main/channels/exchange/PatchOneExchangeTemplateChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "interaction:template:get:one",
+          "name": "Read an Interaction template",
+          "source": "src/main/channels/interaction/GetOneInteractionTemplateChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "interaction:template:get:many",
+          "name": "List Interaction templates",
+          "source": "src/main/channels/interaction/GetManyInteractionTemplatesChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "interaction:template:post:one",
+          "name": "Make an Interaction template",
+          "source": "src/main/channels/interaction/PostOneInteractionTemplateChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "left-out": "What is left out stays empty.",
+            "unknown-reference": "A reference to something that does not exist is not stored."
+          }
+        },
+        {
+          "id": "interaction:template:delete:one",
+          "name": "Delete an Interaction template",
+          "source": "src/main/channels/interaction/DeleteOneInteractionTemplateChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "interaction:template:patch:one",
+          "name": "Change an Interaction template",
+          "source": "src/main/channels/interaction/PatchOneInteractionTemplateChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "experiment:get:one",
+          "name": "Read an Experiment",
+          "source": "src/main/channels/experiment/GetOneExperimentChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "experiment:get:many",
+          "name": "List Experiments",
+          "source": "src/main/channels/experiment/GetManyExperimentsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "experiment:post:one",
+          "name": "Make an Experiment",
+          "source": "src/main/channels/experiment/PostOneExperimentChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "left-out": "What is left out stays empty.",
+            "unknown-reference": "A reference to something that does not exist is not stored."
+          }
+        },
+        {
+          "id": "experiment:delete:one",
+          "name": "Delete an Experiment",
+          "source": "src/main/channels/experiment/DeleteOneExperimentChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "experiment:patch:one",
+          "name": "Change an Experiment",
+          "source": "src/main/channels/experiment/PatchOneExperimentChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "simulation:get:one",
+          "name": "Read a Simulation",
+          "source": "src/main/channels/simulation/GetOneSimulationChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "simulation:get:many",
+          "name": "List Simulations",
+          "source": "src/main/channels/simulation/GetManySimulationsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "simulation:post:one",
+          "name": "Make a Simulation",
+          "source": "src/main/channels/simulation/PostOneSimulationChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "left-out": "What is left out stays empty.",
+            "unknown-reference": "A reference to something that does not exist is not stored."
+          }
+        },
+        {
+          "id": "simulation:delete:one",
+          "name": "Delete a Simulation",
+          "source": "src/main/channels/simulation/DeleteOneSimulationChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "simulation:patch:one",
+          "name": "Change a Simulation",
+          "source": "src/main/channels/simulation/PatchOneSimulationChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "interaction:get:one",
+          "name": "Read an Interaction",
+          "source": "src/main/channels/interaction/GetOneInteractionChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "interaction:get:many",
+          "name": "List Interactions",
+          "source": "src/main/channels/interaction/GetManyInteractionsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "interaction:post:one",
+          "name": "Make an Interaction",
+          "source": "src/main/channels/interaction/PostOneInteractionChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "left-out": "What is left out stays empty.",
+            "unknown-reference": "A reference to something that does not exist is not stored."
+          }
+        },
+        {
+          "id": "interaction:delete:one",
+          "name": "Delete an Interaction",
+          "source": "src/main/channels/interaction/DeleteOneInteractionChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "interaction:patch:one",
+          "name": "Change an Interaction",
+          "source": "src/main/channels/interaction/PatchOneInteractionChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing changes.",
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+          }
+        },
+        {
+          "id": "exchange:get:one",
+          "name": "Read an Exchange",
+          "source": "src/main/channels/exchange/GetOneExchangeChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "exchanges:get:many",
+          "name": "List Exchanges",
+          "source": "src/main/channels/exchange/GetManyExchangesChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "exchange:post:one",
+          "name": "Make an Exchange",
+          "source": "src/main/channels/exchange/PostOneExchangeChannel.ts",
+          "cases": {
+            "normal": "It stores everything that it is given.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "left-out": "What is left out stays empty.",
+            "unknown-reference": "A reference to something that does not exist is not stored."
+          }
+        },
+        {
+          "id": "exchange:delete:one",
+          "name": "Delete an Exchange",
+          "source": "src/main/channels/exchange/DeleteOneExchangeChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "agent:get",
+          "name": "Read an agent of any kind",
+          "source": "src/main/channels/agent/GetAgentChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored about it.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other entry.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "agents:get",
+          "name": "List agents of all kinds",
+          "source": "src/main/channels/agent/GetAgentsChannel.ts",
+          "cases": {
+            "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "agent:delete",
+          "name": "Delete an agent of any kind",
+          "source": "src/main/channels/agent/DeleteAgentChannel.ts",
+          "cases": {
+            "normal": "It deletes this one and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+          }
+        },
+        {
+          "id": "interaction:start",
+          "name": "Start an Interaction",
+          "source": "src/main/channels/interaction/StartInteractionChannel.ts",
+          "cases": {
+            "normal": "It stores the time.",
+            "again": "A second request does not move the time.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers, and no Interaction changes.",
+            "unknown-id": "With the id of something that does not exist: it answers, and no Interaction changes."
+          }
+        },
+        {
+          "id": "interaction:set:current_exchange",
+          "name": "Choose where an Interaction goes on",
+          "source": "src/main/channels/interaction/SetCurrentExchangeChannel.ts",
+          "cases": {
+            "normal": "The Interaction goes on with this Exchange.",
+            "unknown-exchange": "With an Exchange that does not exist: nothing changes.",
+            "of-another-interaction": "With another Interaction's Exchange: nothing changes.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers, and no Interaction changes.",
+            "unknown-id": "With the id of something that does not exist: it answers, and no Interaction changes."
+          }
+        },
+        {
+          "id": "exchange:start",
+          "name": "Start an Exchange",
+          "source": "src/main/channels/exchange/StartExchangeChannel.ts",
+          "cases": {
+            "normal": "It stores the time.",
+            "again": "A second request does not move the time.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers, and no Exchange changes.",
+            "unknown-id": "With the id of something that does not exist: it answers, and no Exchange changes."
+          }
+        },
+        {
+          "id": "exchange:complete",
+          "name": "Complete an Exchange by hand",
+          "source": "src/main/channels/exchange/CompleteExchangeChannel.ts",
+          "cases": {
+            "normal": "It stores the time, and that the researcher did it.",
+            "again": "A second request does not move the time.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers, and no Exchange changes.",
+            "unknown-id": "With the id of something that does not exist: it answers, and no Exchange changes."
+          }
+        },
+        {
+          "id": "exchange:dismiss",
+          "name": "Leave an Exchange",
+          "source": "src/main/channels/exchange/DismissExchangeChannel.ts",
+          "cases": {
+            "normal": "The Interaction goes on with the next Exchange, and ends after the last.",
+            "again": "A second request changes nothing.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers, and no Exchange changes.",
+            "unknown-id": "With the id of something that does not exist: it answers, and no Exchange changes."
+          }
+        },
+        {
+          "id": "exchange:triggers:check",
+          "name": "Check an Exchange's Triggers",
+          "source": "src/main/channels/exchange/CheckExchangeTriggersChannel.ts",
+          "cases": {
+            "normal": "It completes the Exchange once a Trigger has fired, and only then.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers, and no Exchange changes.",
+            "unknown-id": "With the id of something that does not exist: it answers, and no Exchange changes."
+          }
+        },
+        {
+          "id": "message:post",
+          "name": "Store a message",
+          "source": "src/main/channels/message/PostMessageChannel.ts",
+          "cases": {
+            "normal": "It stores the message with its sender and the time, and changes nothing else.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-sender": "Without a sender: nothing is stored.",
+            "unknown-sender": "With a sender who does not exist: nothing is stored.",
+            "no-exchange": "Without an Exchange: nothing is stored.",
+            "unknown-exchange": "With an Exchange that does not exist: nothing is stored."
+          }
+        },
+        {
+          "id": "messages:get",
+          "name": "Read an Exchange's messages",
+          "source": "src/main/channels/message/GetMessagesChannel.ts",
+          "cases": {
+            "normal": "It answers with the messages of this Exchange, in their order.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: the list is empty; it does not hold everybody's messages.",
+            "unknown-id": "With the id of something that does not exist: the list is empty."
+          }
+        },
+        {
+          "id": "response:generate",
+          "name": "Ask for the next Question",
+          "source": "src/main/channels/response/GenerateResponseChannel.ts",
+          "cases": {
+            "normal": "It asks the model and stores the Question.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers, and no model is asked.",
+            "unknown-id": "With the id of something that does not exist: it answers, and no model is asked."
+          }
+        },
+        {
+          "id": "event:key:press:post:many",
+          "name": "Store key presses",
+          "source": "src/main/channels/event/PostManyKeyPressEventsChannel.ts",
+          "cases": {
+            "normal": "It stores the key, the time and what the time counts from.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-message": "Without a message: nothing is stored.",
+            "unknown-message": "With a message that does not exist: nothing is stored."
+          }
+        },
+        {
+          "id": "event:key:press:post:one",
+          "name": "Store one key press",
+          "source": "src/main/channels/event/PostOneKeyPressEventChannel.ts",
+          "cases": {
+            "normal": "It stores the key, the time and what the time counts from.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-message": "Without a message: nothing is stored.",
+            "unknown-message": "With a message that does not exist: nothing is stored."
+          }
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "rows": [
+        {
+          "id": "color-scheme",
+          "name": "Light and dark",
+          "source": "src/renderer/src/components/ColorSchemeToggle.tsx",
+          "cases": {
+            "normal": "The button changes between light and dark, and the app remembers it."
           }
         }
       ]

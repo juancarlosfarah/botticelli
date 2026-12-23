@@ -1,0 +1,28 @@
+{
+  "id": "empty-names",
+  "title": "Forms accept an empty name or refuse it without a word",
+  "cases": [
+    "screens/experiments-new/no-name",
+    "screens/experiments-edit/no-name",
+    "screens/simulations-new/no-name",
+    "screens/simulations-edit/no-name",
+    "screens/interaction-templates-new/no-name",
+    "screens/interaction-templates-edit/no-name",
+    "screens/exchange-templates-new/no-name",
+    "screens/exchange-templates-edit/no-name",
+    "screens/triggers-new/no-name",
+    "screens/triggers-edit/no-name",
+    "screens/artificial-assistants-new/no-name",
+    "screens/artificial-assistants-edit/no-name",
+    "screens/artificial-evaluators-new/no-name",
+    "screens/artificial-evaluators-edit/no-name",
+    "screens/artificial-participants-new/no-name",
+    "screens/artificial-participants-edit/no-name",
+    "screens/human-assistants-new/no-name",
+    "screens/human-assistants-edit/no-name",
+    "screens/human-participants-new/no-name",
+    "screens/human-participants-edit/no-name"
+  ],
+  "effect": "The forms for new things store one without a name, which nobody can tell apart from others in the lists. Most forms that change something refuse an empty name, but say so only in the log: \"Save\" seems to do nothing.",
+  "fix": "Say below the field that a name is required, in all forms."
+}

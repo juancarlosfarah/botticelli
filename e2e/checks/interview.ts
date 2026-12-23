@@ -10,14 +10,22 @@ import type {
   Sent,
 } from '../app/interview';
 import { SPEED } from '../app/keyboard';
+import { API_KEY } from '../app/screens';
 import type { ModelCall } from '../model/simulatedModel';
 import type { Protocol, ProtocolExchange } from './protocol';
+import {
+  type ExpectedRequest,
+  OPENING,
+  type Turn,
+  expectedRequest,
+} from './providers';
 import type {
   StoredExchange,
   StoredKey,
   StoredMessage,
   StoredSession,
 } from './sessions';
+import { type Fired, MET, firedWith, isJudging } from './triggers';
 
 /**
  * Compares what a persona did and what the simulated model received with what
@@ -55,10 +63,7 @@ const answerOf = (call: ModelCall): string => {
 };
 
 /** The conversation as it was before the nth message was sent. */
-const historyBefore = (
-  { exchange, sent }: HeldExchange,
-  n: number,
-): { role: 'assistant' | 'user'; content: string }[] => [
+const historyBefore = ({ exchange, sent }: HeldExchange, n: number): Turn[] => [
   ...(exchange.cue
     ? [{ role: 'assistant' as const, content: exchange.cue }]
     : []),
@@ -73,8 +78,108 @@ const historyBefore = (
 ];
 
 /**
- * Every request for a Question held exactly the configured prompt layers and
- * the messages of its own Exchange, and nothing else.
+ * The criteria in the order in which they were judged. The app does not
+ * promise any, and it changes no outcome: the first "Yes" ends the Exchange.
+ */
+function criteriaIn(
+  calls: ModelCall[],
+  { criteria }: ProtocolExchange,
+): ProtocolExchange['criteria'] {
+  const position = ({ criterion }: { criterion: string }): number => {
+    const words = JSON.stringify(criterion);
+    const index = calls.findIndex(({ body }) =>
+      JSON.stringify(body).includes(words),
+    );
+    return index < 0 ? calls.length : index;
+  };
+  return [...criteria].sort((a, b) => position(a) - position(b));
+}
+
+/**
+ * What the evaluators should be asked about a conversation, one criterion
+ * after the other: each gets its own prompt, its criterion, what the
+ * Interviewer was told, and the conversation as text.
+ */
+const judging = (
+  { exchange, interactionPrompt }: Context,
+  criteria: ProtocolExchange['criteria'],
+  conversation: Turn[],
+): ExpectedRequest[] =>
+  criteria.map(({ criterion, evaluator }) => {
+    const transcript = conversation.map(
+      ({ role, content }) =>
+        `${role === 'user' ? 'Participant' : 'Assistant'}: ${content}\n\n`,
+    );
+    return expectedRequest(
+      evaluator.model,
+      [evaluator.prompt],
+      [
+        criterion,
+        `Assistant's Description: ${exchange.interviewer.prompt}`,
+        `Instructions: ${interactionPrompt} ${exchange.prompt}`,
+        `Conversation: ${transcript.join('')}`,
+      ].map((content) => ({ role: 'user', content })),
+      API_KEY,
+    );
+  });
+
+/** What the provider should receive after the nth message of an Exchange. */
+const requestFor = (
+  context: Context,
+  held: HeldExchange,
+  n: number,
+): ExpectedRequest =>
+  expectedRequest(
+    context.exchange.interviewer.model,
+    layersOf(context).map(({ content }) => content),
+    [...historyBefore(held, n), { role: 'user', content: held.sent[n].text }],
+    API_KEY,
+  );
+
+/**
+ * All requests that the nth message should lead to. As long as the Trigger
+ * has not fired, the evaluators judge the conversation twice: before the next
+ * Question and with it. The first "Yes" ends it.
+ */
+function requestsAfter(
+  context: Context,
+  held: HeldExchange,
+  n: number,
+): ExpectedRequest[] {
+  const { exchange, sent } = held;
+  const { call, calls } = sent[n];
+  if (!call) return [];
+  const question = requestFor(context, held, n);
+  const fired = firedWith(held);
+  if (fired && (fired.n < n || (fired.n === n && fired.by === 'replies'))) {
+    return [question];
+  }
+  const turns: Turn[] = [
+    ...historyBefore(held, n),
+    { role: 'user', content: sent[n].text },
+  ];
+  const criteria = criteriaIn(calls, exchange);
+  const all = [
+    ...judging(context, criteria, turns),
+    question,
+    ...judging(context, criteria, [
+      ...turns,
+      { role: 'assistant', content: answerOf(call) },
+    ]),
+  ];
+  const met = calls.findIndex(
+    (item) => isJudging(exchange, item) && item.answer === MET,
+  );
+  if (met < 0) return all;
+  const asked = exchange.criteria.length;
+  return met < asked
+    ? [...all.slice(0, met + 1), question]
+    : all.slice(0, met + 1);
+}
+
+/**
+ * Every request held exactly the configured prompts and the messages of its
+ * own Exchange, and nothing else; and there was no other request.
  */
 export function expectPrompts(
   protocol: Protocol,
@@ -90,21 +195,20 @@ export function expectPrompts(
         interactionPrompt: interaction.prompt,
         exchange,
       };
-      for (const [index, { text, call }] of sent.entries()) {
-        if (!call) continue;
-        const { model, parameters = {} } = exchange.interviewer.model;
-        expect(call.body, `request ${index + 1} of ${exchange.name}`).toEqual({
-          model,
-          messages: [
-            ...layersOf(context).map(({ content }) => ({
-              role: 'system',
-              content,
-            })),
-            ...historyBefore(heldExchange, index),
-            { role: 'user', content: text },
-          ],
-          ...parameters,
-        });
+      for (const [index, { calls }] of sent.entries()) {
+        const about = `after message ${index + 1} of ${exchange.name}`;
+        const expected = requestsAfter(context, heldExchange, index);
+        expect(calls.length, `requests ${about}`).toBe(expected.length);
+        for (const [i, request] of expected.entries()) {
+          const { body, provider, path, headers } = request;
+          expect(calls[i].body, `request ${i + 1} ${about}`).toEqual(body);
+          expect(calls[i]).toMatchObject({
+            method: 'POST',
+            provider,
+            path,
+            headers,
+          });
+        }
       }
     }
   }
@@ -172,9 +276,9 @@ function expectExchange(
       keys: [],
     });
   }
-  const { provider, model, parameters = {} } = exchange.interviewer.model;
+  const { provider, model, baseUrl } = exchange.interviewer.model;
   let position = stored.messages.length - messages.length;
-  for (const item of sent) {
+  for (const [n, item] of sent.entries()) {
     const reply = messages.shift() as StoredMessage;
     expect(reply).toMatchObject({
       role: 'participant',
@@ -197,12 +301,15 @@ function expectExchange(
       requestedAt: '',
       respondedAt: '',
     };
+    const { parameters, opened } = requestFor(context, held, n);
     expect(generation).toEqual({
       provider,
       model,
       parameters,
+      ...(baseUrl ? { baseUrl } : {}),
       layers: layersOf(context),
       historyMessageIds: stored.messages.slice(0, position).map(({ id }) => id),
+      ...(opened ? { notes: [expect.stringContaining(OPENING)] } : {}),
     });
     expect(Date.parse(requestedAt)).toBeGreaterThanOrEqual(reply.createdAt);
     expect(Date.parse(requestedAt)).toBeLessThanOrEqual(
@@ -217,18 +324,19 @@ function expectExchange(
   expect(messages, 'messages that nobody wrote').toEqual([]);
 
   // the Trigger fired once, with the reply that it needed
+  const fired = firedWith(held) as Fired;
   expect(stored).toMatchObject({
     started: true,
     completed: true,
     dismissed: true,
-    completedBy: 'replies',
+    completedBy: fired.by,
   });
-  const deciding = sent[exchange.replies - 1];
+  const deciding = sent[fired.n];
   const startedAt = stored.startedAt as number;
   const completedAt = stored.completedAt as number;
   expect(startedAt).toBeLessThanOrEqual(sent[0].until + CLOCKS_MS);
   expect(completedAt).toBeGreaterThanOrEqual(deciding.from - CLOCKS_MS);
-  const after = sent[exchange.replies];
+  const after = sent[fired.n + 1];
   if (after) expect(completedAt).toBeLessThanOrEqual(after.from + CLOCKS_MS);
   expect(stored.dismissedAt).toBeGreaterThanOrEqual(completedAt);
 }
