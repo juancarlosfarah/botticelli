@@ -9,6 +9,10 @@ import { EntityTarget, ObjectLiteral } from 'typeorm';
 import { AppDataSource } from '../../data-source';
 import { IpcChannel } from '../../interfaces/IpcChannel';
 
+/** Why something cannot be deleted. The interface shows it, translated. */
+export const STILL_IN_USE =
+  'This cannot be deleted because it is still in use.';
+
 type DeleteOneChannelType = {
   name: string;
   entity: EntityTarget<ObjectLiteral>;
@@ -38,7 +42,14 @@ export abstract class DeleteOneChannel implements IpcChannel {
     // debugging
     log.debug(`using id:`, id);
 
-    const instance = await AppDataSource.manager.delete(this.entity, { id });
-    event.sender.send(request.responseChannel, instanceToPlain(instance));
+    try {
+      const instance = await AppDataSource.manager.delete(this.entity, { id });
+      event.sender.send(request.responseChannel, instanceToPlain(instance));
+    } catch (error) {
+      if (/FOREIGN KEY constraint failed/.test(String(error))) {
+        throw new Error(STILL_IN_USE);
+      }
+      throw error;
+    }
   }
 }
