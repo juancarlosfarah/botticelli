@@ -454,7 +454,8 @@
             "old-key": "An API key that an earlier version kept in plain text is gone from the database file and from what the interface has saved.",
             "old-interview": "An interview of an earlier version is shown and exported as it was recorded.",
             "halfway": "An interview that began before the upgrade can be finished after it.",
-            "before-accounts": "What was made before there were accounts is still listed after signing in."
+            "before-accounts": "What was made before there were accounts is still listed after signing in.",
+            "erased": "What an earlier version had deleted can no longer be read in the database file once this one has opened it."
           }
         },
         {

@@ -3,9 +3,9 @@
 import fs from 'fs';
 import path from 'path';
 
-import { App } from '../app/app';
+import { App, makeTestFolder } from '../app/app';
 import { chat, doneButton, rate, reply } from '../app/chat';
-import type { EarlierVersion, Row } from '../app/database';
+import { type EarlierVersion, type Row, writeDatabase } from '../app/database';
 import { earlier, idOf, on } from '../app/earlier';
 import { listRow, main } from '../app/pages';
 import { ask, saveKeys } from '../app/prepare';
@@ -360,6 +360,31 @@ test.describe('on a database of July 2024', () => {
     },
   );
 });
+
+test(
+  'what an earlier version had deleted is erased',
+  { annotation: covers('storage/upgrade/erased') },
+  async () => {
+    const file = path.join(makeTestFolder(), 'database.sqlite');
+    const database = await writeDatabase(file, 'june-2025');
+    await database.change(`DELETE FROM message WHERE content = 'by the reeds'`);
+    const content = fs.readFileSync(file);
+    const isReadable = (bytes: Buffer): boolean =>
+      bytes.includes('by the reeds');
+    expect(isReadable(content)).toBe(true);
+
+    const app = await App.start({ userData: { 'database.sqlite': content } });
+    try {
+      await signIn(app);
+      await app.close();
+      const after = fs.readFileSync(path.join(app.userData, 'database.sqlite'));
+      expect(isReadable(after)).toBe(false);
+      expect(after.includes('What did you see on your walk?')).toBe(true);
+    } finally {
+      await app.dispose();
+    }
+  },
+);
 
 test(
   'the app says so if it cannot open its database',

@@ -119,7 +119,7 @@ import { GetManyTriggersChannel } from './channels/trigger/GetManyTriggersChanne
 import { GetOneTriggerChannel } from './channels/trigger/GetOneTriggerChannel';
 import { PatchOneTriggerChannel } from './channels/trigger/PatchOneTriggerChannel';
 import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel';
-import { AppDataSource, closeDatabase } from './data-source';
+import { AppDataSource, closeDatabase, openDatabase } from './data-source';
 import { APP_ID } from './identity';
 import { IpcChannel } from './interfaces/IpcChannel';
 import { configureLog } from './logging';
@@ -156,7 +156,7 @@ class Main {
     // initialize the logger for any renderer process
     log.initialize({ preload: true });
 
-    AppDataSource.initialize()
+    openDatabase()
       .then(() => {
         // on Windows, the id that the installer gave the app's shortcuts, so
         // that the app's windows and notifications belong to them
