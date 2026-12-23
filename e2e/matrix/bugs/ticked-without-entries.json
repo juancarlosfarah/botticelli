@@ -1,0 +1,7 @@
+{
+  "id": "ticked-without-entries",
+  "title": "The box that selects everything is ticked when there is nothing",
+  "cases": ["screens/selection/empty"],
+  "effect": "In an empty list, the box at the top is ticked.",
+  "fix": "Tick it only if there is at least one entry."
+}

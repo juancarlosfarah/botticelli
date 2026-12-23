@@ -1,0 +1,7 @@
+{
+  "id": "reply-limit-needs-a-trigger",
+  "title": "A reply limit does nothing until a Trigger has fired",
+  "cases": ["triggers/reply-limit/alone", "triggers/reply-limit/below"],
+  "effect": "Without a Trigger, or with one that needs more replies than the limit allows, the participant can go on as if there were no limit.",
+  "fix": "Complete the Exchange with the last reply that the limit allows."
+}

@@ -49,6 +49,8 @@ export type ModelCall = {
   method: string;
   /** The path at the provider, without the host. */
   path: string;
+  /** The model asked for, or an empty text for the list of models. */
+  model: string;
   headers: IncomingMessage['headers'];
   /** The parsed JSON body, or null for requests without one. */
   body: Record<string, unknown> | null;
@@ -233,17 +235,24 @@ export class SimulatedModel {
     const url = new URL(request.url ?? '/', this.url);
     const [, first] = url.pathname.split('/');
     const hosted = HOSTS[first];
+    const provider = hosted ?? 'openai-compatible';
+    const path =
+      (hosted ? url.pathname.slice(first.length + 1) : url.pathname) +
+      url.search;
+    const body = await readBody(request);
     const incoming = {
-      provider: hosted ?? 'openai-compatible',
+      provider,
       method: request.method ?? '',
-      path:
-        (hosted ? url.pathname.slice(first.length + 1) : url.pathname) +
-        url.search,
+      path,
+      // Google names the model in the path, the others in the body
+      model:
+        provider === 'google'
+          ? decodeURIComponent(/models\/([^:]+):/.exec(path)?.[1] ?? '')
+          : String(body?.model ?? ''),
       headers: request.headers,
-      body: await readBody(request),
+      body,
       receivedAt: Date.now(),
     };
-    const { provider, body } = incoming;
 
     if (incoming.method === 'GET') {
       const answer = this.queue.shift() ?? '';
@@ -267,12 +276,7 @@ export class SimulatedModel {
     if (typeof answer === 'object' && 'delayMs' in answer && answer.delayMs) {
       await new Promise((resolve) => setTimeout(resolve, answer.delayMs));
     }
-    // Google names the model in the path, the others in the body
-    const requested =
-      provider === 'google'
-        ? decodeURIComponent(/models\/([^:]+):/.exec(incoming.path)?.[1] ?? '')
-        : String(body?.model);
-    return send(response, 200, reply(provider, requested, answer));
+    return send(response, 200, reply(provider, incoming.model, answer));
   }
 
   private fail(

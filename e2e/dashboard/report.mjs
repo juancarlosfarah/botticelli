@@ -16,6 +16,16 @@ const e2e = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const data = (...names) => readJson(path.join(e2e, ...names));
+/** The known bugs, each from a file of its own. */
+const knownBugs = () => {
+  const folder = path.join(e2e, 'matrix', 'bugs');
+  // Git keeps no empty folder
+  const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+  return names
+    .filter((name) => name.endsWith('.json'))
+    .sort()
+    .map((name) => data('matrix', 'bugs', name));
+};
 
 /** Every file with this name in the results, with the folder that holds it. */
 const findAll = (results, name) =>
@@ -218,7 +228,7 @@ export function report(results) {
   const partial =
     !tests.length || !units.length || parts.some((part) => part.partial);
 
-  const bugs = data('matrix', 'bugs.json');
+  const bugs = knownBugs();
   const matrix = matrixResults(
     data('matrix', 'matrix.json'),
     tests,

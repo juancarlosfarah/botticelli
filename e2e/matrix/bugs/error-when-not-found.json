@@ -1,0 +1,13 @@
+{
+  "id": "error-when-not-found",
+  "title": "The interface stumbles over an empty reply",
+  "cases": [
+    "screens/experiments-page/not-found",
+    "screens/simulations-page/not-found",
+    "screens/interaction-templates-page/not-found",
+    "screens/exchange-templates-page/not-found",
+    "screens/interactions-page/not-found"
+  ],
+  "effect": "When something that does not exist is asked for, the interface tries to store the empty reply and throws an error (\"Cannot read properties of null\"). The person sees nothing of it, but the error stops whatever would follow.",
+  "fix": "Store a reply only if there is one."
+}

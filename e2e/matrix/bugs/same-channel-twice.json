@@ -1,0 +1,13 @@
+{
+  "id": "same-channel-twice",
+  "title": "Making and changing an Exchange template use the same channel",
+  "cases": [
+    "screens/exchange-templates-new/normal",
+    "channels/exchange:template:patch:one/no-id",
+    "channels/exchange:template:patch:one/normal",
+    "channels/exchange:template:post:one/no-email",
+    "channels/exchange:template:post:one/wrong-email"
+  ],
+  "effect": "Both requests have the name `exchange:template:post:one`, so both handlers run for each of them. For a new Exchange template, the handler for changes fails with an error; for a change, the handler for new ones answers \"Missing email\". Whichever reply comes first is the one that the interface believes.",
+  "fix": "Give the request for changes its own name, `exchange:template:patch:one`."
+}

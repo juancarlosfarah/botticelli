@@ -1,0 +1,7 @@
+{
+  "id": "cue-counts-as-a-reply",
+  "title": "Without an Interviewer, the cue counts as a reply",
+  "cases": ["triggers/replies/cue"],
+  "effect": "The cue of an Exchange without an Interviewer has no sender, and the app takes it for a reply of the participant. The Trigger then fires one reply too early: a rating Exchange that should take two ratings takes one.",
+  "fix": "Count only messages that the participant sent."
+}

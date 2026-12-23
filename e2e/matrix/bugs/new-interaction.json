@@ -1,0 +1,10 @@
+{
+  "id": "new-interaction",
+  "title": "The form for a new Interaction takes Exchanges away from interviews",
+  "cases": [
+    "screens/interactions-new/normal",
+    "screens/interactions-new/taken"
+  ],
+  "effect": "The form offers the Exchanges of the participants. Choosing one moves it, with its conversation, out of the participant's interview. The instructions that are filled in are not stored.",
+  "fix": "Remove the form: Interactions are made from their templates, when a participant joins an Experiment."
+}

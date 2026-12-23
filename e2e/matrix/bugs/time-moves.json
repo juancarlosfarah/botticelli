@@ -1,0 +1,11 @@
+{
+  "id": "time-moves",
+  "title": "A second request moves the time at which something began or ended",
+  "cases": [
+    "channels/interaction:start/again",
+    "channels/exchange:start/again",
+    "channels/exchange:dismiss/again"
+  ],
+  "effect": "If the interface asks twice, for example after a double click, the start or the end is stored as later than it was.",
+  "fix": "Keep the time that is there."
+}

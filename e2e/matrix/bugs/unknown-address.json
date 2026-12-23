@@ -1,0 +1,7 @@
+{
+  "id": "unknown-address",
+  "title": "An address that does not exist shows an error for developers",
+  "cases": ["screens/unknown-address/normal"],
+  "effect": "The app shows \"Unexpected Application Error! 404 Not Found\", without the sidebar or another way back.",
+  "fix": "Show a page that says so, with a link to the home page."
+}

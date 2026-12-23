@@ -8,7 +8,7 @@ import path from 'path';
  * app's code is used, so that a mistake there cannot hide here.
  */
 type File = {
-  experiment: { name: string; prompt: string; interactions: string[] };
+  experiment: { name: string; prompt?: string; interactions: string[] };
   interviewers: Agent[];
   evaluators: Agent[];
   criteria: { key: string; criterion: string; evaluator: string }[];
@@ -16,7 +16,7 @@ type File = {
     ProtocolExchange,
     'interviewer' | 'replies' | 'seconds' | 'criteria'
   > & {
-    interviewer: string;
+    interviewer: string | null;
     triggers: { replies?: number; seconds?: number; criteria?: string[] };
   })[];
   interactions: (Omit<ProtocolInteraction, 'exchanges'> & {
@@ -68,6 +68,14 @@ export type Protocol = {
   interactions: ProtocolInteraction[];
 };
 
+/** Stands in for the Interviewer of an Exchange that has none. */
+const NOBODY: Agent = {
+  key: '',
+  name: '',
+  prompt: '',
+  model: { provider: '', model: '' },
+};
+
 const find = <T extends { key: string }>(items: T[], key: string): T => {
   const item = items.find((candidate) => candidate.key === key);
   if (!item) throw new Error(`the experiment file has no "${key}"`);
@@ -78,11 +86,13 @@ export function readProtocol(file: string): Protocol {
   const content = JSON.parse(fs.readFileSync(file, 'utf8')) as File;
   return {
     name: content.experiment.name,
-    prompt: content.experiment.prompt,
+    // every prompt is optional in a file
+    prompt: content.experiment.prompt ?? '',
     interactions: content.experiment.interactions.map((interactionKey) => {
       const interaction = find(content.interactions, interactionKey);
       return {
         ...interaction,
+        prompt: interaction.prompt ?? '',
         exchanges: interaction.exchanges.map((exchangeKey) => {
           const { triggers, interviewer, ...exchange } = find(
             content.exchanges,
@@ -90,7 +100,13 @@ export function readProtocol(file: string): Protocol {
           );
           return {
             ...exchange,
-            interviewer: find(content.interviewers, interviewer),
+            cue: exchange.cue ?? '',
+            prompt: exchange.prompt ?? '',
+            messageOnComplete: exchange.messageOnComplete ?? '',
+            inputType: exchange.inputType ?? 'text',
+            interviewer: interviewer
+              ? find(content.interviewers, interviewer)
+              : NOBODY,
             // a rating completes its Exchange, whatever the file says
             replies:
               triggers.replies ?? (exchange.inputType === 'scale' ? 1 : 0),
