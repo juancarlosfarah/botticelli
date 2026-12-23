@@ -45,8 +45,9 @@ export type ExchangeLike = {
 const senderType = (sender: SenderLike): string | undefined =>
   sender && typeof sender === 'object' ? sender.type : undefined;
 
+/** Only the cue of an Exchange without an Interviewer has no sender. */
 export const isFromAssistant = (message: MessageLike): boolean =>
-  isAssistant(senderType(message.sender) ?? '');
+  !message.sender || isAssistant(senderType(message.sender) ?? '');
 
 /**
  * The five QuIET prompt layers for a call made in the given Exchange:
