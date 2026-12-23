@@ -233,13 +233,11 @@ test(
   { annotation: covers('interview/text/links-inside') },
   async ({ app }) => {
     await enter(app, await prepare(app, oneInteraction({ replies: 5 })));
-    await expectCase('interview/text/links-inside', async () => {
-      const addresses = ['#lake', 'lake.html', 'javascript:window.ran=1'];
-      for (const [n, address] of addresses.entries()) {
-        await follow(app, address);
-        expect(await chat(app), address).toHaveLength(3 + 2 * n);
-      }
-    });
+    const addresses = ['#lake', 'lake.html', 'javascript:window.ran=1'];
+    for (const [n, address] of addresses.entries()) {
+      await follow(app, address);
+      expect(await chat(app), address).toHaveLength(3 + 2 * n);
+    }
     expect(await app.page.evaluate(() => 'ran' in window)).toBe(false);
     expect(app.noted().opened).toEqual([]);
   },
