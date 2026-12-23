@@ -48,6 +48,9 @@ Planned as 1.0.0, the first public release.
   takes the new name, which on Linux is a new folder: `~/.config/Botticelli`.
   On macOS, enter API keys again: the keychain item that holds their password
   is now "Botticelli Safe Storage".
+- Botticelli runs on Electron 45, from 25, which has had no fixes since
+  December 2023. It now needs macOS 13 (Ventura) or later; Windows 10 and 11
+  and 64-bit Linux are as before.
 
 ### Fixed
 
@@ -99,8 +102,12 @@ Planned as 1.0.0, the first public release.
 - The window stays on the app's page and opens no other window: https links
   open in the browser, and other links are refused. Only the microphone is
   granted, and only to the app's page (#59).
-- electron-builder 24.13.3: the Windows installer made by 24.6.3 could run a
+- electron-builder 26.18.1, from 24.6.3, whose Windows installer could run a
   program placed next to it (GHSA-r4pf-3v7r-hh55) (#59).
+- The installed app can't be run as plain Node.js: its Electron fuses turn
+  off `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` and `--inspect`, through which
+  another program could use the app's access to the microphone and its
+  keychain item.
 
 ## Before 1.0.0
 
