@@ -8,6 +8,7 @@ import {
   doneButton,
   enter,
   messageBox,
+  rate,
   reply,
   storedExchanges,
   storedInteractions,
@@ -138,39 +139,48 @@ test.describe('with interviews in two Experiments', () => {
 });
 
 test(
-  'a reply that cannot be stored is not lost',
-  { annotation: covers('storage/failures/reply', 'privacy/log/failures') },
+  'a reply or a rating that cannot be stored is not lost',
+  {
+    annotation: covers(
+      'storage/failures/reply',
+      'storage/failures/rating',
+      'privacy/log/failures',
+    ),
+  },
   async ({ app }) => {
+    const { page } = app;
     const prepared = await prepare(
       app,
-      oneInteraction({ cue: 'What did you see?', replies: 2 }),
+      oneInteraction(
+        { cue: 'What did you see?', replies: 1 },
+        { cue: 'How much?', inputType: 'scale' },
+      ),
     );
     await enter(app, prepared);
     // what SQLite says when the disk is full
-    await app.database.change(
-      `CREATE TRIGGER full BEFORE INSERT ON message
-        BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
-    );
-    await messageBox(app).fill('a heron');
-    await app.page.keyboard.press('Enter');
-    await expect.poll(() => app.log).toContain('database or disk is full');
-    expect(app.log).not.toContain('a heron');
-    await app.settle();
-    await knownBug('reply-not-stored', () =>
-      expect(messageBox(app)).toHaveValue('a heron', { timeout: 1_000 }),
-    );
-    await knownBug('reply-not-stored', () =>
-      expect(app.page.getByRole('alert')).toBeVisible({ timeout: 1_000 }),
-    );
-    // the model must not be asked about a reply that is not there
-    await knownBug('reply-not-stored', () =>
-      expect(app.model.calls).toEqual([]),
-    );
+    const fill = (): Promise<unknown> =>
+      app.database.change(
+        `CREATE TRIGGER full BEFORE INSERT ON message
+          BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
+      );
+    const makeRoom = (): Promise<unknown> =>
+      app.database.change('DROP TRIGGER full');
+    const alert = page.getByText('Your message could not be saved.');
 
-    // once there is room again, the interview goes on
-    await app.database.change('DROP TRIGGER full');
-    await messageBox(app).fill('a heron');
-    await app.page.keyboard.press('Enter');
+    await fill();
+    await messageBox(app).pressSequentially('a heron');
+    await page.keyboard.press('Enter');
+    await expect(alert).toBeVisible();
+    await expect(messageBox(app)).toHaveValue('a heron');
+    expect(app.log).toContain('database or disk is full');
+    expect(app.log).not.toContain('a heron');
+    // the model is not asked about a reply that is not there
+    expect(app.model.calls).toEqual([]);
+
+    // once there is room again, the interview goes on, and every key is there
+    await makeRoom();
+    await page.keyboard.press('Enter');
+    await expect(alert).toBeHidden();
     await expect
       .poll(async () => (await storedExchanges(app))[0].messages)
       .toMatchObject([
@@ -178,6 +188,25 @@ test(
         { content: 'a heron' },
         { role: 'interviewer' },
       ]);
+    await expect
+      .poll(() => app.database.all('SELECT key FROM event ORDER BY timestamp'))
+      .toEqual([...'a heron', 'Enter', 'Enter'].map((key) => ({ key })));
+
+    // the same with a rating
+    await doneButton(app).click();
+    await expect(page.getByText('How much?')).toBeVisible();
+    await fill();
+    await rate(app, 5);
+    await expect(alert).toBeVisible();
+    await expect(page.getByRole('radio', { name: '5' })).toBeChecked();
+    await makeRoom();
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect
+      .poll(async () => (await storedExchanges(app))[1])
+      .toMatchObject({
+        completed: true,
+        messages: [{ content: 'How much?' }, { content: '5' }],
+      });
   },
 );
 

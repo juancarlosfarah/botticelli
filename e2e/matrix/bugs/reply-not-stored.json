@@ -1,7 +1,0 @@
-{
-  "id": "reply-not-stored",
-  "title": "A reply that cannot be stored vanishes",
-  "cases": ["storage/failures/reply"],
-  "effect": "If the app cannot store a reply, for example because the disk is full, the text disappears from the screen, and an empty message of the Interviewer takes its place. The participant is not told. The model is asked all the same, without the reply.",
-  "fix": "Keep the text in the message box, say that it could not be saved, and do not ask the model."
-}

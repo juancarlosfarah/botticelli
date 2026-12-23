@@ -12,6 +12,7 @@ import Box from '@mui/joy/Box';
 import Button from '@mui/joy/Button';
 import Sheet from '@mui/joy/Sheet';
 import Stack from '@mui/joy/Stack';
+import Typography from '@mui/joy/Typography';
 
 import { msUntilTimeTrigger } from '@shared/quiet/triggers';
 
@@ -29,7 +30,12 @@ import {
 import MessageLoader from '../layout/MessageLoader';
 import ChatBubble from './ChatBubble';
 import MessageInput from './MessageInput';
-import { fetchMessages, saveNewMessage, selectMessages } from './MessagesSlice';
+import {
+  fetchMessages,
+  generateResponse,
+  saveNewMessage,
+  selectMessages,
+} from './MessagesSlice';
 
 type MessagesPaneProps = {
   exchangeId: string;
@@ -57,6 +63,7 @@ export default function MessagesPane({
 }: MessagesPaneProps): React.ReactElement {
   // status is an array where each entry marks a "loading" process
   const status = useSelector((state: RootState) => state.messages.status);
+  const lastProblem = useSelector((state: RootState) => state.messages.problem);
 
   const [textAreaValue, setTextAreaValue] = React.useState('');
 
@@ -134,6 +141,13 @@ export default function MessagesPane({
 
   const handleDismiss = (): void => {
     dispatch(dismissExchange(exchangeId));
+  };
+
+  const problem =
+    !readOnly && lastProblem?.exchangeId === exchangeId ? lastProblem : null;
+
+  const handleTryAgain = (): void => {
+    dispatch(generateResponse({ exchangeId, interactionId }));
   };
 
   return (
@@ -226,6 +240,29 @@ export default function MessagesPane({
                   <MessageLoader />
                 </Stack>
               </Box>
+            )}
+            {problem?.kind === 'not-saved' && (
+              <Alert variant="soft" color="danger">
+                {t('Your message could not be saved. Send it again.')}
+              </Alert>
+            )}
+            {problem?.kind === 'no-answer' && (
+              <Alert
+                variant="soft"
+                color="danger"
+                endDecorator={
+                  <Button size="sm" color="danger" onClick={handleTryAgain}>
+                    {t('Try again')}
+                  </Button>
+                }
+              >
+                <div>
+                  {t(
+                    'Your message was saved, but there was no answer. Try again, or ask the person running the study for help.',
+                  )}
+                  <Typography level="body-xs">{problem.detail}</Typography>
+                </div>
+              </Alert>
             )}
             {showParticipantInstructionsOnComplete && (
               <Alert
