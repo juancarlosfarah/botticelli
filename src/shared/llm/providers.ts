@@ -83,6 +83,29 @@ const finite = (value: unknown): number | undefined => {
     : undefined;
 };
 
+/** Which values each parameter can have, and what to say about others. */
+const PARAMETERS: {
+  name: keyof ModelParameters;
+  accepts: (value: number) => boolean;
+  problem: string;
+}[] = [
+  {
+    name: 'temperature',
+    accepts: (value) => value >= 0 && value <= 2,
+    problem: 'Temperature must be a number from 0 to 2.',
+  },
+  {
+    name: 'topP',
+    accepts: (value) => value >= 0 && value <= 1,
+    problem: 'Top P must be a number from 0 to 1.',
+  },
+  {
+    name: 'maxTokens',
+    accepts: (value) => Number.isInteger(value) && value >= 1,
+    problem: 'Max tokens must be a whole number, at least 1.',
+  },
+];
+
 /** Keeps only valid parameters (temperature 0–2, top-p 0–1, max tokens ≥ 1). */
 export function sanitizeParameters(raw: unknown): ModelParameters {
   if (!raw || typeof raw !== 'object') {
@@ -90,23 +113,27 @@ export function sanitizeParameters(raw: unknown): ModelParameters {
   }
   const input = raw as Record<string, unknown>;
   const parameters: ModelParameters = {};
-  const temperature = finite(input.temperature);
-  if (temperature !== undefined && temperature >= 0 && temperature <= 2) {
-    parameters.temperature = temperature;
-  }
-  const topP = finite(input.topP);
-  if (topP !== undefined && topP >= 0 && topP <= 1) {
-    parameters.topP = topP;
-  }
-  const maxTokens = finite(input.maxTokens);
-  if (
-    maxTokens !== undefined &&
-    Number.isInteger(maxTokens) &&
-    maxTokens >= 1
-  ) {
-    parameters.maxTokens = maxTokens;
+  for (const { name, accepts } of PARAMETERS) {
+    const value = finite(input[name]);
+    if (value !== undefined && accepts(value)) {
+      parameters[name] = value;
+    }
   }
   return parameters;
+}
+
+/**
+ * Refuses parameters that `sanitizeParameters` would drop, so that nobody
+ * believes that they apply. Throws with a message for the user.
+ */
+export function checkParameters(raw: unknown): void {
+  const input = (raw ?? {}) as Record<string, unknown>;
+  const valid = sanitizeParameters(raw);
+  for (const { name, problem } of PARAMETERS) {
+    if ((input[name] ?? '') !== '' && valid[name] === undefined) {
+      throw new Error(problem);
+    }
+  }
 }
 
 /**
