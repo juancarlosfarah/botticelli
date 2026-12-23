@@ -69,7 +69,7 @@ export class Interaction {
   order: number = 0;
 
   @Column({ type: 'uuid', default: null })
-  currentExchange: string;
+  currentExchange: string | null;
 
   @ManyToOne(() => InteractionTemplate)
   template: Relation<InteractionTemplate>;

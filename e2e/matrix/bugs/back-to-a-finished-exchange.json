@@ -1,7 +1,0 @@
-{
-  "id": "back-to-a-finished-exchange",
-  "title": "After an Exchange that was left out, the interview is stuck",
-  "cases": ["screens/experiments-page/current-exchange"],
-  "effect": "If the researcher takes a participant back to an earlier Exchange, the interview afterwards goes to the one that follows it in the plan, even if that one is over.",
-  "fix": "Go to the next Exchange that is not over."
-}
