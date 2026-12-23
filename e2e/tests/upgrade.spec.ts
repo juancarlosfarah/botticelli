@@ -205,12 +205,6 @@ const conversations = ({ interactions }: StoredSession): string[][][] =>
     messages.map(({ role, content }) => [role, content]),
   );
 
-/** The times as they are in a file for now. */
-const inWholeMilliseconds = (sessions: StoredSession[]): StoredSession[] =>
-  JSON.parse(JSON.stringify(sessions), (key, value) =>
-    key === 'timestamp' ? Math.trunc(value) : value,
-  );
-
 test.describe('on a database of July 2024', () => {
   test.use(on('july-2024'));
 
@@ -242,10 +236,7 @@ test.describe('on a database of July 2024', () => {
         const exported = sessionsInFile(file).sort((a, b) =>
           a.participant.localeCompare(b.participant),
         );
-        expect(exported).toEqual(inWholeMilliseconds(sessions));
-        await knownBug('export-key-times', () =>
-          expect(exported).toEqual(sessions),
-        );
+        expect(exported).toEqual(sessions);
       });
 
       await test.step('on the screen', async () => {
