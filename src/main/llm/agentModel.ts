@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   ModelParameters,
+  checkParameters,
   isProviderKind,
   resolveModelSettings,
 } from '../../shared/llm/providers';
@@ -32,6 +33,7 @@ export function modelColumnsFrom(params: {
       `Unknown language model provider: ${String(params.provider)}`,
     );
   }
+  checkParameters(params.parameters);
   const settings = resolveModelSettings(params);
   return {
     provider: settings.provider,

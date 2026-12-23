@@ -5,7 +5,11 @@ import { Setting } from '@main/entity/Setting';
 import { PATCH_ONE_SETTING_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { PatchOneSettingParams } from '@shared/interfaces/Setting';
-import { ModelSettings, resolveModelSettings } from '@shared/llm/providers';
+import {
+  ModelSettings,
+  checkParameters,
+  resolveModelSettings,
+} from '@shared/llm/providers';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
@@ -47,6 +51,7 @@ export class PatchOneSettingChannel extends PatchOneChannel {
 
     let model: ModelSettings | null | undefined;
     try {
+      checkParameters(defaultModel?.parameters);
       model =
         defaultModel === undefined || defaultModel === null
           ? defaultModel

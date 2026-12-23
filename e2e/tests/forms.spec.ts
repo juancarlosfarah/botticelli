@@ -308,6 +308,7 @@ for (const kindId of ['artificial-assistants', 'artificial-evaluators']) {
         ['Temperature', '2.1'],
         ['Temperature', '-0.1'],
         ['Top P', '1.01'],
+        ['Top P', '-0.1'],
         ['Max tokens', '0'],
         ['Max tokens', '1.5'],
       ]) {
@@ -316,12 +317,9 @@ for (const kindId of ['artificial-assistants', 'artificial-evaluators']) {
         await field(app, 'Name').fill(`${label} of ${value}`);
         await field(app, label).fill(value);
         await save(app);
-        await knownBug('dropped-parameters', () =>
-          expect(alert).toContainText(label, { timeout: 1_000 }),
-        );
-        await knownBug('dropped-parameters', async () =>
-          expect(await stored()).toEqual(before),
-        );
+        await expect(alert).toContainText(label);
+        await expect(field(app, label)).toHaveValue(value);
+        expect(await stored()).toEqual(before);
       }
 
       // an empty model is the one that the empty field suggests
