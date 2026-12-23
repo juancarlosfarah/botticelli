@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import ReactMarkdown from 'react-markdown';
 
 import InsertDriveFileRoundedIcon from '@mui/icons-material/InsertDriveFileRounded';
 import Avatar from '@mui/joy/Avatar';
@@ -13,6 +12,7 @@ import Typography from '@mui/joy/Typography';
 
 import { MessageProps } from '../../types';
 import { getFormattedTime } from '../../utils/datetime';
+import Markdown from '../common/Markdown';
 
 type ChatBubbleProps = MessageProps & {
   variant: 'sent' | 'received';
@@ -101,7 +101,7 @@ export default function ChatBubble({
                   <audio key={i} controls src={URL.createObjectURL(blob)} />
                 ))
               ) : (
-                <ReactMarkdown>{content}</ReactMarkdown>
+                <Markdown>{content}</Markdown>
               )}
             </Typography>
           </Sheet>
