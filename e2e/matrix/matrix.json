@@ -1552,7 +1552,8 @@
             "no-email": "Without an e-mail address: nothing is stored.",
             "wrong-email": "With something that is no e-mail address: nothing is stored.",
             "left-out": "What is left out stays empty.",
-            "unknown-reference": "A reference to something that does not exist is not stored."
+            "unknown-reference": "A reference to something that does not exist is not stored.",
+            "all-or-nothing": "If a part of it cannot be stored, none of it is: it does not exist without its Exchanges."
           }
         },
         {
@@ -1608,7 +1609,8 @@
             "no-email": "Without an e-mail address: nothing is stored.",
             "wrong-email": "With something that is no e-mail address: nothing is stored.",
             "left-out": "What is left out stays empty.",
-            "unknown-reference": "A reference to something that does not exist is not stored."
+            "unknown-reference": "A reference to something that does not exist is not stored.",
+            "all-or-nothing": "If a part of it cannot be stored, none of it is: it does not exist without the interviews of its participants."
           }
         },
         {
@@ -1664,7 +1666,8 @@
             "no-email": "Without an e-mail address: nothing is stored.",
             "wrong-email": "With something that is no e-mail address: nothing is stored.",
             "left-out": "What is left out stays empty.",
-            "unknown-reference": "A reference to something that does not exist is not stored."
+            "unknown-reference": "A reference to something that does not exist is not stored.",
+            "all-or-nothing": "If a part of it cannot be stored, none of it is: it does not exist without its Interactions."
           }
         },
         {

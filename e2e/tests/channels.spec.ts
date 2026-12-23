@@ -54,6 +54,8 @@ type Kind = {
   values?: (app: App) => Promise<Values>;
   /** Where the entries are kept that it refers to, by the name in `values`. */
   links?: Record<string, string>;
+  /** The table that is written last when one is made of several parts. */
+  last?: string;
 };
 
 const model = {
@@ -148,6 +150,7 @@ const TEMPLATES: Kind[] = [
         FROM interaction_template_exchange_template
         WHERE interactionTemplateId = ?`,
     },
+    last: 'interaction_template_exchange_template',
   },
   {
     channel: 'experiment',
@@ -173,6 +176,7 @@ const TEMPLATES: Kind[] = [
       participants: `SELECT agentId AS id
         FROM experiment_participants_agent WHERE experimentId = ?`,
     },
+    last: 'experiment_interaction_template',
   },
   {
     channel: 'simulation',
@@ -191,6 +195,7 @@ const TEMPLATES: Kind[] = [
       participants: `SELECT agentId AS id
         FROM simulation_participants_agent WHERE simulationId = ?`,
     },
+    last: 'simulation_interaction_template',
   },
 ];
 
@@ -350,6 +355,22 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
           'left-out': refersTo(null),
           'unknown-reference': refersTo(NOTHING),
         }),
+    ...(kind.last
+      ? {
+          async 'all-or-nothing'(app: App): Promise<void> {
+            const values = { ...ownValues, ...(await kind.values?.(app)) };
+            await app.database.change(
+              `CREATE TRIGGER full BEFORE INSERT ON ${kind.last}
+                BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
+            );
+            try {
+              await refuses(post, { email: RESEARCHER, ...values })(app);
+            } finally {
+              await app.database.change('DROP TRIGGER full');
+            }
+          },
+        }
+      : {}),
   });
 
   testIfAny(`${kind.channel}:delete:one`, deletesOne(kind));
