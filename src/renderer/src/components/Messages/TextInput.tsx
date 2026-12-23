@@ -75,7 +75,15 @@ export default function TextInput({
             type: 'user',
           },
         }),
-      );
+      )
+        .unwrap()
+        .catch(() => {
+          // not stored: put it back, before what has been typed since
+          setTextAreaValue((since) =>
+            since ? `${textAreaValue}\n${since}` : textAreaValue,
+          );
+          setKeypressData((since) => [...keyPressEvents, ...since]);
+        });
       setTextAreaValue('');
 
       // focus on the text area

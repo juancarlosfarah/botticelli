@@ -393,6 +393,7 @@
             "malformed": "An answer that is not JSON, such as a proxy's page, is an error, not a Question.",
             "key-not-shown": "If the provider repeats the key in its message, the app does not show or log it.",
             "shown": "The participant sees that something has gone wrong.",
+            "try-again": "The participant can ask for the answer once more.",
             "goes-on": "The participant can write another reply, which is answered and counts.",
             "last-reply": "If the reply that completes the Exchange gets no answer, the participant can go on to the next one."
           }
@@ -462,6 +463,7 @@
           "cases": {
             "open": "If the database cannot be opened, the app says so and ends.",
             "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost.",
+            "rating": "The same goes for a rating.",
             "slow-disk": "What is on the screen has been stored by then, however slow the disk is: a crash takes nothing away that somebody has seen.",
             "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them."
           }
