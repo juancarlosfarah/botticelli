@@ -18,6 +18,7 @@ import _ from 'lodash';
 
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import RowMenu from '../common/RowMenu';
+import SelectAll from '../common/SelectAll';
 import {
   deleteInteractionTemplate,
   selectInteractionTemplates,
@@ -64,27 +65,10 @@ export default function InteractionTemplateTable(): ReactElement {
               <th
                 style={{ width: 48, textAlign: 'center', padding: '12px 6px' }}
               >
-                <Checkbox
-                  size="sm"
-                  indeterminate={
-                    selected.length > 0 &&
-                    selected.length !== interactionTemplates.length
-                  }
-                  checked={selected.length === interactionTemplates.length}
-                  onChange={(event) => {
-                    setSelected(
-                      event.target.checked
-                        ? interactionTemplates.map((row) => row.id)
-                        : [],
-                    );
-                  }}
-                  color={
-                    selected.length > 0 ||
-                    selected.length === interactionTemplates.length
-                      ? 'primary'
-                      : undefined
-                  }
-                  sx={{ verticalAlign: 'text-bottom' }}
+                <SelectAll
+                  entries={interactionTemplates}
+                  selected={selected}
+                  onSelect={setSelected}
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>{t('Name')}</th>

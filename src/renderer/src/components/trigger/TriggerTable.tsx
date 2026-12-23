@@ -18,6 +18,7 @@ import _ from 'lodash';
 
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import RowMenu from '../common/RowMenu';
+import SelectAll from '../common/SelectAll';
 import { deleteTrigger, selectTriggers } from './TriggersSlice';
 
 export default function TriggerTable(): ReactElement {
@@ -61,23 +62,10 @@ export default function TriggerTable(): ReactElement {
               <th
                 style={{ width: 48, textAlign: 'center', padding: '12px 6px' }}
               >
-                <Checkbox
-                  size="sm"
-                  indeterminate={
-                    selected.length > 0 && selected.length !== triggers.length
-                  }
-                  checked={selected.length === triggers.length}
-                  onChange={(event) => {
-                    setSelected(
-                      event.target.checked ? triggers.map((row) => row.id) : [],
-                    );
-                  }}
-                  color={
-                    selected.length > 0 || selected.length === triggers.length
-                      ? 'primary'
-                      : undefined
-                  }
-                  sx={{ verticalAlign: 'text-bottom' }}
+                <SelectAll
+                  entries={triggers}
+                  selected={selected}
+                  onSelect={setSelected}
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>{t('Name')}</th>

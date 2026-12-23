@@ -18,6 +18,7 @@ import _ from 'lodash';
 
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import RowMenu from '../common/RowMenu';
+import SelectAll from '../common/SelectAll';
 import {
   deleteOneExchangeTemplate,
   selectAllExchangeTemplates,
@@ -74,27 +75,10 @@ export default function ExchangeTemplateTable(): ReactElement {
               <th
                 style={{ width: 48, textAlign: 'center', padding: '12px 6px' }}
               >
-                <Checkbox
-                  size="sm"
-                  indeterminate={
-                    selected.length > 0 &&
-                    selected.length !== exchangeTemplates.length
-                  }
-                  checked={selected.length === exchangeTemplates.length}
-                  onChange={(event): void => {
-                    setSelected(
-                      event.target.checked
-                        ? exchangeTemplates.map((row) => row.id)
-                        : [],
-                    );
-                  }}
-                  color={
-                    selected.length > 0 ||
-                    selected.length === exchangeTemplates.length
-                      ? 'primary'
-                      : undefined
-                  }
-                  sx={{ verticalAlign: 'text-bottom' }}
+                <SelectAll
+                  entries={exchangeTemplates}
+                  selected={selected}
+                  onSelect={setSelected}
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>

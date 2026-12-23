@@ -18,6 +18,7 @@ import _ from 'lodash';
 
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import RowMenu from '../common/RowMenu';
+import SelectAll from '../common/SelectAll';
 import { deleteExperiment, selectExperiments } from './ExperimentsSlice';
 
 export default function ExperimentTable(): ReactElement {
@@ -61,27 +62,10 @@ export default function ExperimentTable(): ReactElement {
               <th
                 style={{ width: 48, textAlign: 'center', padding: '12px 6px' }}
               >
-                <Checkbox
-                  size="sm"
-                  indeterminate={
-                    selected.length > 0 &&
-                    selected.length !== experiments.length
-                  }
-                  checked={selected.length === experiments.length}
-                  onChange={(event) => {
-                    setSelected(
-                      event.target.checked
-                        ? experiments.map((row) => row.id)
-                        : [],
-                    );
-                  }}
-                  color={
-                    selected.length > 0 ||
-                    selected.length === experiments.length
-                      ? 'primary'
-                      : undefined
-                  }
-                  sx={{ verticalAlign: 'text-bottom' }}
+                <SelectAll
+                  entries={experiments}
+                  selected={selected}
+                  onSelect={setSelected}
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>{t('Name')}</th>

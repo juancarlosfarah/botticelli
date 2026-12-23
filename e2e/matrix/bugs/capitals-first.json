@@ -1,7 +1,0 @@
-{
-  "id": "capitals-first",
-  "title": "Capital letters come first in the list of Exchange templates",
-  "cases": ["screens/exchange-templates/sorting"],
-  "effect": "The list has \"Banana\" and \"Cherry\" before \"apple\".",
-  "fix": "Compare the names as people do, without regard to capital letters."
-}

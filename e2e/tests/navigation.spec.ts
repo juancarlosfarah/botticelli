@@ -276,9 +276,7 @@ test(
     for (const { path, link } of KINDS) {
       await goTo(app, path);
       await expect(main(app).getByRole('link', { name: link })).toBeVisible();
-      await knownBug('ticked-without-entries', () =>
-        expect(boxes.first()).not.toBeChecked({ timeout: 500 }),
-      );
+      await expect(boxes.first()).not.toBeChecked();
     }
     for (const name of ['Banana', 'apple', 'Cherry']) {
       await make.exchangeTemplate(app, name);
@@ -287,13 +285,8 @@ test(
     await goTo(app, '/exchanges/templates');
     const names = (): Promise<string[]> =>
       main(app).locator('tbody > tr > td:nth-child(2)').allInnerTexts();
-    await knownBug('capitals-first', () =>
-      expect
-        .poll(names, { timeout: 2_000 })
-        .toEqual(['apple', 'Banana', 'Cherry']),
-    );
-    const up = await names();
-    expect([...up].sort()).toEqual(['Banana', 'Cherry', 'apple']);
+    const up = ['apple', 'Banana', 'Cherry'];
+    await expect.poll(names).toEqual(up);
     await main(app).locator('thead').getByText('Name').click();
     await expect.poll(names).toEqual([...up].reverse());
     await main(app).locator('thead').getByText('Name').click();
