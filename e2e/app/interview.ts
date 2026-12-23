@@ -5,18 +5,21 @@ import { expect } from '@playwright/test';
 import type { ProtocolExchange, ProtocolInteraction } from '../checks/protocol';
 import { firedWith, isJudging } from '../checks/triggers';
 import type { ModelCall } from '../model/simulatedModel';
-import { type Persona, randomFor } from '../personas/personas';
+import { type Action, type Persona, randomFor } from '../personas/personas';
 import type { Random } from '../personas/random';
 import { type KeyPress, typed } from '../personas/typing';
 import type { App } from './app';
+import { chat, doneButton } from './chat';
 import {
   type ReceivedKey,
+  compose,
+  paste,
   pause,
   play,
   recordKeys,
   takeKeys,
 } from './keyboard';
-import { interactionLink } from './screens';
+import { goTo, interactionLink, signIn } from './screens';
 
 /** A participant of the Experiment, as the researcher created them. */
 export type Participant = {
@@ -39,6 +42,8 @@ export type Sent = {
   call: ModelCall | null;
   /** All requests it led to, in order: the evaluators' as well. */
   calls: ModelCall[];
+  /** Which message of the Exchange it is, and which one the Question is. */
+  order: { reply: number; question?: number };
 };
 
 /** What happened in one Exchange, in order. */
@@ -48,6 +53,27 @@ export type HeldInteraction = {
   exchanges: HeldExchange[];
 };
 
+/** Where a persona is in its interview. */
+type Place = HeldExchange & {
+  participant: Participant;
+  interaction: ProtocolInteraction;
+  /** Its replies in the Exchanges before this one. */
+  replies: number;
+};
+
+/** The replies and Questions of an Exchange after its cue, in their order. */
+export const messagesOf = ({
+  sent,
+}: Pick<HeldExchange, 'sent'>): { item: Sent; n: number; isReply: boolean }[] =>
+  sent
+    .flatMap((item, n) => [
+      { item, n, isReply: true, position: item.order.reply },
+      ...(item.order.question === undefined
+        ? []
+        : [{ item, n, isReply: false, position: item.order.question }]),
+    ])
+    .sort((a, b) => a.position - b.position);
+
 const plain = (markdown: string): string =>
   // enough of Markdown to find a cue's text on the screen
   markdown.replace(/[*_]+/g, '').replace(/\s+/g, ' ').trim();
@@ -56,55 +82,157 @@ const plain = (markdown: string): string =>
 const shownText = async ({ page }: App): Promise<string> =>
   (await page.locator('body').innerText()).replace(/\s+/g, ' ');
 
-/** Writes and sends one reply, and waits for the Interviewer's Question. */
-export async function replyTo(
+/** Goes away from the interview and comes back to it. */
+async function leave(
   app: App,
-  exchange: ProtocolExchange,
-  persona: Persona,
-  random: Random,
-): Promise<Sent> {
-  const { page, model } = app;
-  const before = model.chats.length;
+  how: Extract<Action, { do: 'leave' }>['how'],
+  { participant, interaction }: Place,
+): Promise<void> {
+  const before = await chat(app);
+  const [, experiment] = /experiments\/([^/]+)/.exec(app.page.url()) ?? [];
+  if (how === 'reload') {
+    await app.page.reload();
+  } else {
+    if (how === 'back') {
+      await app.page.getByRole('link', { name: 'Back' }).click();
+    } else {
+      await (how === 'quit' ? app.close() : app.kill());
+      await app.open();
+      await signIn(app);
+      await goTo(app, `/experiments/${experiment}`);
+    }
+    await (
+      await interactionLink(app, participant.name, interaction.name, 'Resume')
+    ).click();
+  }
+  await expect.poll(() => chat(app)).toEqual(before);
+  if (how !== 'back') await recordKeys(app.page);
+}
+
+/** What was written and sent, before anybody has answered it. */
+type Written = Omit<Sent, 'call' | 'calls' | 'order'>;
+
+/** Does what the persona does for its next reply. */
+async function write(
+  app: App,
+  actions: readonly Action[],
+  place: Place,
+): Promise<Written> {
   const from = Date.now();
   const planned: KeyPress[] = [];
-  for (const action of persona.reply(random)) {
-    if (action.do === 'type') {
-      await play(page, action.keys);
-      planned.push(...action.keys);
-    } else if (action.with === 'Enter') {
-      const enter = { key: 'Enter', wait: 0.2 };
-      await play(page, [enter]);
-      planned.push(enter);
-    } else {
-      await page.getByRole('button', { name: 'Send' }).click();
+  let text = '';
+  for (const action of actions) {
+    const { page } = app;
+    switch (action.do) {
+      case 'leave':
+        await leave(app, action.how, place);
+        break;
+      case 'type':
+        await play(page, action.keys);
+        planned.push(...action.keys);
+        text = typed(action.keys, text);
+        break;
+      case 'paste':
+        planned.push(...(await paste(page, action.text, action.by)));
+        text += action.text;
+        break;
+      case 'compose':
+        await compose(page, action.steps, action.text);
+        text += action.text;
+        break;
+      default:
+        if (action.with === 'Enter') {
+          const enter = { key: 'Enter', wait: 0.2 };
+          await play(page, [enter]);
+          planned.push(enter);
+        } else {
+          await page.getByRole('button', { name: 'Send' }).click();
+        }
     }
   }
   const until = Date.now();
+  return { text, planned, keys: await takeKeys(app.page), from, until };
+}
+
+/** The request for the next Question, after this many requests in all. */
+async function questionAfter(
+  { model }: App,
+  exchange: ProtocolExchange,
+  before: number,
+): Promise<ModelCall> {
   const question = (): ModelCall | undefined =>
     model.chats.slice(before).find((call) => !isJudging(exchange, call));
   await expect.poll(question).toBeTruthy();
-  const call = question() as ModelCall;
-  // it appears once the evaluators have judged the conversation with it
-  await expect(page.getByText(String(call.answer))).toBeVisible();
+  return question() as ModelCall;
+}
+
+/** Writes and sends one reply, and waits for the Interviewer's Question. */
+async function replyOnce(
+  app: App,
+  persona: Persona,
+  random: Random,
+  place: Place,
+): Promise<Sent> {
+  const { model } = app;
+  const { exchange, sent } = place;
+  const before = model.chats.length;
+  const nth = place.replies + sent.length;
+  const written = await write(app, persona.reply(random, nth), place);
+  const call = await questionAfter(app, exchange, before);
+  // it appears once the evaluators have judged the conversation with it; the
+  // page is another one if the persona has left the app in between
+  await expect(app.page.getByText(String(call.answer))).toBeVisible();
+  const first = messagesOf(place).length;
   return {
-    text: typed(planned),
-    planned,
-    keys: await takeKeys(page),
-    from,
-    until,
+    ...written,
     call,
     calls: model.chats.slice(before),
+    order: { reply: first, question: first + 1 },
   };
+}
+
+/** Sends two replies, and only then gets the answers to both. */
+async function replyTwice(
+  app: App,
+  persona: Persona,
+  random: Random,
+  place: Place,
+): Promise<Sent[]> {
+  const { page, model } = app;
+  const { exchange, sent } = place;
+  const first = messagesOf(place).length;
+  const both: Sent[] = [];
+  model.hold();
+  for (const n of [0, 1]) {
+    const before = model.chats.length;
+    const nth = place.replies + sent.length + n;
+    const written = await write(app, persona.reply(random, nth), place);
+    const call = await questionAfter(app, exchange, before);
+    both.push({
+      ...written,
+      call,
+      calls: [call],
+      order: { reply: first + n, question: first + 2 + n },
+    });
+  }
+  for (const { call } of both) {
+    model.release();
+    await expect(page.getByText(String(call?.answer))).toBeVisible();
+  }
+  model.releaseAll();
+  return both;
 }
 
 /** Gives a rating. It is stored, but the Interviewer does not answer it. */
 async function rate(
   { page }: App,
-  { rating, wait }: ReturnType<Persona['rate']>,
+  { rating, wait, instead }: ReturnType<Persona['rate']>,
 ): Promise<Sent> {
   const from = Date.now();
   await pause(wait);
-  await page.getByRole('radio', { name: String(rating) }).click();
+  for (const choice of instead ? [instead, rating] : [rating]) {
+    await page.getByRole('radio', { name: String(choice) }).click();
+  }
   await page.getByRole('button', { name: 'Submit' }).click();
   return {
     text: String(rating),
@@ -114,37 +242,40 @@ async function rate(
     until: Date.now(),
     call: null,
     calls: [],
+    order: { reply: 0 },
   };
 }
 
 async function holdExchange(
   app: App,
   persona: Persona,
-  exchange: ProtocolExchange,
+  place: Place,
   extraReplies: number,
   random: Random,
 ): Promise<HeldExchange> {
-  const { page } = app;
+  const { exchange, sent } = place;
   await expect.poll(() => shownText(app)).toContain(plain(exchange.cue));
-  const done = page.getByRole('alert').getByRole('button', { name: 'Done' });
-  const sent: Sent[] = [];
 
   if (exchange.inputType === 'scale') {
     sent.push(await rate(app, persona.rate(random)));
   } else {
     while (!firedWith({ exchange, sent })) {
       // the Trigger must not have fired before the reply that it needs
-      await expect(done).toBeHidden();
-      sent.push(await replyTo(app, exchange, persona, random));
+      await expect(doneButton(app)).toBeHidden();
+      sent.push(
+        ...(persona.sendsTwice
+          ? await replyTwice(app, persona, random, place)
+          : [await replyOnce(app, persona, random, place)]),
+      );
     }
     for (let n = 0; n < extraReplies; n += 1) {
-      await expect(done).toBeVisible();
-      sent.push(await replyTo(app, exchange, persona, random));
+      await expect(doneButton(app)).toBeVisible();
+      sent.push(await replyOnce(app, persona, random, place));
     }
   }
-  await expect(done).toBeVisible();
+  await expect(doneButton(app)).toBeVisible();
   expect(await shownText(app)).toContain(plain(exchange.messageOnComplete));
-  await done.click();
+  await doneButton(app).click();
   return { exchange, sent };
 }
 
@@ -161,7 +292,7 @@ export async function holdInteraction(
   interaction: ProtocolInteraction,
   extraReplies = 0,
 ): Promise<HeldInteraction> {
-  const { page, model } = app;
+  const { model } = app;
   const callsBefore = model.chats.length;
   const random = randomFor(persona, interaction.key);
   const start = await interactionLink(
@@ -174,25 +305,26 @@ export async function holdInteraction(
   await expect
     .poll(() => shownText(app))
     .toContain(plain(interaction.participantInstructions));
-  await recordKeys(page);
-  await page.getByRole('button', { name: 'Start' }).click();
+  await recordKeys(app.page);
+  await app.page.getByRole('button', { name: 'Start' }).click();
 
   const exchanges: HeldExchange[] = [];
+  let replies = 0;
   for (const [index, exchange] of interaction.exchanges.entries()) {
-    exchanges.push(
-      await holdExchange(
-        app,
-        persona,
-        exchange,
-        Number(index < extraReplies),
-        random,
-      ),
+    const held = await holdExchange(
+      app,
+      persona,
+      { participant, interaction, exchange, sent: [], replies },
+      Number(index < extraReplies),
+      random,
     );
+    replies += held.sent.length;
+    exchanges.push(held);
   }
   await expect
     .poll(() => shownText(app))
     .toContain(plain(interaction.participantInstructionsOnComplete));
-  await page.getByRole('link', { name: 'Back' }).click();
+  await app.page.getByRole('link', { name: 'Back' }).click();
   // every request belongs to a reply; a rating leads to none
   const calls = exchanges.flatMap(({ sent }) =>
     sent.flatMap((item) => item.calls),

@@ -185,6 +185,10 @@ export class SimulatedModel {
   models = ['simulated-large', 'simulated-small'];
   /** Answers for the next requests, before falling back on `answer`. */
   private readonly queue: Answer[] = [];
+  /** The same for the requests to one model. */
+  private readonly queues = new Map<string, Answer[]>();
+  /** Requests that wait for `release`, or null if none has to wait. */
+  private waiting: (() => void)[] | null = null;
   private readonly server = createServer((request, response) => {
     this.handle(request, response).catch((error) => {
       response.writeHead(500).end(String(error));
@@ -217,6 +221,27 @@ export class SimulatedModel {
   /** Sets the answers to the next requests, one each. */
   next(...answers: Answer[]): void {
     this.queue.push(...answers);
+  }
+
+  /** The same for the next requests to the model of this name. */
+  nextFor(model: string, ...answers: Answer[]): void {
+    this.queues.set(model, [...(this.queues.get(model) ?? []), ...answers]);
+  }
+
+  /** Lets every answer wait from now on, until `release` or `releaseAll`. */
+  hold(): void {
+    this.waiting = [];
+  }
+
+  /** Gives the answer that has waited the longest. */
+  release(): void {
+    this.waiting?.shift()?.();
+  }
+
+  /** Gives all answers, and lets no other wait. */
+  releaseAll(): void {
+    this.waiting?.forEach((go) => go());
+    this.waiting = null;
   }
 
   /** The answer when none is set with `next`; replace it to script a model. */
@@ -264,8 +289,12 @@ export class SimulatedModel {
     }
 
     const answer =
-      this.queue.shift() ?? this.answer(incoming, this.chats.length + 1);
+      this.queues.get(incoming.model)?.shift() ??
+      this.queue.shift() ??
+      this.answer(incoming, this.chats.length + 1);
     this.calls.push({ ...incoming, answer });
+    const { waiting } = this;
+    if (waiting) await new Promise<void>((go) => waiting.push(go));
     if (
       isHttpError(answer) ||
       (isFault(answer) &&

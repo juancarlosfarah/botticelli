@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { App } from '../app/app';
 import {
   type HeldInteraction,
   type Participant,
   holdInteraction,
 } from '../app/interview';
+import { prepare } from '../app/prepare';
 import {
   API_KEY,
   addParticipants,
@@ -20,17 +22,16 @@ import {
   expectPrompts,
   expectSession,
 } from '../checks/interview';
-import { CASE_STUDY, readProtocol } from '../checks/protocol';
+import { CASE_STUDY, type Protocol, readProtocol } from '../checks/protocol';
 import {
   type StoredKey,
   type StoredSession,
   sessionsInDatabase,
   sessionsInFile,
 } from '../checks/sessions';
+import { shortInterview } from '../experiments/plan';
 import { covers, interview, knownBug } from '../matrix/matrix';
-import { STUDY_PERSONAS } from '../personas/personas';
-
-const protocol = readProtocol(CASE_STUDY);
+import { EDGE_PERSONAS, STUDY_PERSONAS } from '../personas/personas';
 
 /** What every complete interview shows, whoever takes part in it. */
 const CHECKED = covers(
@@ -83,6 +84,41 @@ const inWholeMilliseconds = (held: HeldInteraction[]): HeldInteraction[] =>
     })),
   }));
 
+/** Compares what a persona did with everything that is left of it. */
+async function expectRecorded(
+  app: App,
+  protocol: Protocol,
+  participant: Participant,
+  held: HeldInteraction[],
+): Promise<void> {
+  await test.step('compare what the model received', () =>
+    expectPrompts(protocol, participant, held));
+
+  const [stored, ...others] = await sessionsInDatabase(app.database);
+  await test.step('compare what the app stored', () => {
+    expect(others).toEqual([]);
+    expectSession(protocol, participant, held, stored);
+  });
+
+  await test.step('compare what the app exported', async () => {
+    const file = app.file('export.json');
+    await exportExperiment(app, file);
+    const sessions = sessionsInFile(file);
+    expect(sessions).toHaveLength(1);
+    await knownBug('export-key-times', () =>
+      expect(keysIn(sessions[0])).toEqual(keysIn(stored)),
+    );
+    expectSession(
+      protocol,
+      participant,
+      inWholeMilliseconds(held),
+      sessions[0],
+    );
+  });
+
+  expectPrivateLog(app, [participant], held, API_KEY);
+}
+
 for (const persona of STUDY_PERSONAS) {
   const annotation = [
     ...interview('case-study', persona),
@@ -103,6 +139,7 @@ for (const persona of STUDY_PERSONAS) {
         await addParticipants(app, [participant.name]);
       });
 
+      const protocol = readProtocol(CASE_STUDY);
       const held: HeldInteraction[] = [];
       for (const [index, interaction] of protocol.interactions.entries()) {
         await test.step(interaction.name, async () => {
@@ -117,33 +154,62 @@ for (const persona of STUDY_PERSONAS) {
           );
         });
       }
+      await expectRecorded(app, protocol, participant, held);
+    },
+  );
+}
 
-      await test.step('compare what the model received', () =>
-        expectPrompts(protocol, participant, held));
+/** What each of the others brings to a complete interview. */
+const EDGES: Record<string, ReturnType<typeof covers>> = {
+  silent: covers('interview/text/blank'),
+  endless: covers('interview/text/long', 'storage/key-presses/many'),
+  pasting: covers(
+    'interview/text/line-breaks',
+    'interview/text/pasted',
+    'storage/key-presses/pasted',
+  ),
+  multilingual: covers(
+    'interview/text/scripts',
+    'storage/key-presses/other-keyboards',
+    'storage/key-presses/input-method',
+  ),
+  hasty: covers('interview/text/twice', 'interview/rating/changed'),
+  contrary: covers('interview/text/instructions'),
+  restless: covers(
+    'interview/leaving/back',
+    'interview/leaving/reload',
+    'interview/leaving/quit',
+    'interview/leaving/crash',
+  ),
+};
 
-      const [stored, ...others] = await sessionsInDatabase(app.database);
-      await test.step('compare what the app stored', () => {
-        expect(others).toEqual([]);
-        expectSession(protocol, participant, held, stored);
-      });
-
-      await test.step('compare what the app exported', async () => {
-        const file = app.file('export.json');
-        await exportExperiment(app, file);
-        const sessions = sessionsInFile(file);
-        expect(sessions).toHaveLength(1);
-        await knownBug('export-key-times', () =>
-          expect(keysIn(sessions[0])).toEqual(keysIn(stored)),
-        );
-        expectSession(
-          protocol,
-          participant,
-          inWholeMilliseconds(held),
-          sessions[0],
-        );
-      });
-
-      expectPrivateLog(app, [participant], held, API_KEY);
+for (const persona of EDGE_PERSONAS) {
+  const annotation = [
+    ...interview('short', persona),
+    ...covers(
+      `personas/edge/${persona.id}`,
+      'files/export/conversations',
+      'files/export/key-times',
+    ),
+    ...EDGES[persona.id],
+  ];
+  test(
+    `${persona.name} completes a short interview`,
+    { annotation },
+    async ({ app }) => {
+      test.setTimeout(5 * 60_000);
+      const { protocol, participants } = await prepare(app, shortInterview(), [
+        { name: persona.name, prompt: 'They were alone.' },
+      ]);
+      const [participant] = participants;
+      const [interaction] = protocol.interactions;
+      const held = await holdInteraction(
+        app,
+        persona,
+        participant,
+        interaction,
+      );
+      await expectRecorded(app, protocol, participant, [held]);
     },
   );
 }

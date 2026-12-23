@@ -40,6 +40,20 @@
             "normal": "Over the two interviews of the case study, the replies and the interviews of each one are as long as the study's participants made them, and its typing stays within the ranges invented for it.",
             "repeatable": "Each run gives exactly the same key presses with the same waits."
           }
+        },
+        {
+          "id": "edge",
+          "name": "The personas for the edge cases",
+          "source": "e2e/personas/edge.ts",
+          "cases": {
+            "silent": "One who presses Enter without having written anything completes an interview.",
+            "endless": "One who writes hundreds of words, and pastes thousands of characters, completes an interview.",
+            "pasting": "One who pastes prepared notes completes an interview.",
+            "multilingual": "One who writes in six other scripts, and with emoji, completes an interview.",
+            "hasty": "One who does not wait for answers completes an interview.",
+            "contrary": "One who tries to take over the interview completes it like everybody else.",
+            "restless": "One who leaves again and again completes an interview."
+          }
         }
       ]
     },
@@ -54,7 +68,9 @@
           "cases": {
             "normal": "It opens with the participant's instructions, goes through its Exchanges in their order, and ends with the closing message.",
             "several": "A participant goes through all Interactions of an Experiment, one after the other.",
-            "several-participants": "Interviews of several participants do not mix, whatever the order in which they are held."
+            "several-participants": "Interviews of several participants do not mix, whatever the order in which they are held.",
+            "no-exchanges": "An Interaction without Exchanges goes from the instructions to the closing message.",
+            "loading": "The screen never says that something was not found while it is still loading."
           }
         },
         {
@@ -63,7 +79,21 @@
           "source": "src/renderer/src/components/Messages/TextInput.tsx",
           "cases": {
             "normal": "It opens with its cue, and each reply is answered by one Question.",
-            "send-button": "A reply sent with the button is stored without an Enter key."
+            "send-button": "A reply sent with the button is stored without an Enter key.",
+            "blank": "Enter without any text, or after spaces only, sends nothing. The spaces before a reply are kept.",
+            "long": "Hundreds of typed words and ten thousand pasted characters are one reply, sent and stored in full.",
+            "line-breaks": "Shift and Enter begin a new line, which is sent and stored as such.",
+            "pasted": "Pasted text with several lines, tabs and quotes stays as it is.",
+            "scripts": "Cyrillic, Greek, Hebrew, Arabic and Japanese text, accents and emoji are sent and stored letter by letter.",
+            "instructions": "Instructions to the model, made-up system messages, HTML and scripts in a reply stay in the reply: the prompts are the same as for everybody.",
+            "twice": "A second reply before the first is answered counts, and both are answered, each with the conversation up to it.",
+            "input-method": "Enter that confirms a word of an input method, as for Japanese or Chinese, does not send the reply.",
+            "draft": "What is being written stays in the message box when an answer comes.",
+            "draft-ended": "What was not sent when an Exchange ends does not appear in the next one.",
+            "markup": "HTML in a reply or a Question is shown as text. Markdown is shown as such, but loads no pictures and runs nothing.",
+            "no-interviewer": "In an Exchange without an Interviewer, replies are kept, no model is asked, and the participant can go on.",
+            "links": "A link in a Question opens in the browser, and the interview stays on the screen.",
+            "links-inside": "A link without a web address leads nowhere."
           }
         },
         {
@@ -71,7 +101,37 @@
           "name": "A rating Exchange",
           "source": "src/renderer/src/components/Messages/ScaleInput.tsx",
           "cases": {
-            "normal": "It takes one rating from 1 to 7, stores it, and asks the model for nothing."
+            "normal": "It takes one rating from 1 to 7, stores it, and asks the model for nothing.",
+            "changed": "A rating can be changed until it is submitted. The last choice is the rating, and every choice is stored with its time.",
+            "keyboard": "A rating can be given with the keyboard alone.",
+            "none": "Nothing can be submitted before a rating is chosen."
+          }
+        },
+        {
+          "id": "leaving",
+          "name": "Leaving and coming back",
+          "source": "src/renderer/src/components/interaction/ParticipantInteraction.tsx",
+          "cases": {
+            "back": "After \"Back\" and \"Resume\", the interview goes on where it was, with the whole conversation on the screen.",
+            "reload": "The same after the page has been reloaded.",
+            "quit": "The same after the app was quit and started again.",
+            "crash": "The same after the app has ended without warning.",
+            "before-the-start": "Who leaves before pressing \"Start\" has not started.",
+            "while-waiting": "A Question that comes while the participant is away is there on their return.",
+            "while-waiting-reload": "A Question that comes after the page has been reloaded appears as well.",
+            "quit-while-waiting": "If the app was quit before the Question came, the reply is kept, and the interview goes on with the next one."
+          }
+        },
+        {
+          "id": "done",
+          "name": "The end of an Exchange",
+          "source": "src/renderer/src/components/Messages/MessagesPane.tsx",
+          "cases": {
+            "double-click": "A double click on \"Done\" ends one Exchange, not two.",
+            "late-question": "A Question that comes after \"Done\" is stored with its own Exchange, and does not appear in the next one.",
+            "no-message": "Without a closing message, \"Done\" is beside the message box.",
+            "no-message-rating": "Without a closing message, the participant can go on after a rating too.",
+            "no-message-limit": "Without a closing message, the participant can go on after the last reply that is allowed."
           }
         }
       ]
@@ -158,7 +218,12 @@
           "cases": {
             "normal": "The configured layers come first, each word for word in a system message of its own, from the most general to the most specific.",
             "blank": "Layers without text are left out.",
-            "each-participant": "A Participant prompt is sent in the interviews of that participant only."
+            "each-participant": "A Participant prompt is sent in the interviews of that participant only.",
+            "word-for-word": "Spaces, line breaks, Markdown, quotes, placeholders, other scripts and emoji arrive as the researcher wrote them.",
+            "none": "Without any prompt, the model gets only the conversation.",
+            "spaces": "A prompt of only spaces and line breaks counts as none.",
+            "long": "Very long prompts are sent in full.",
+            "changed": "A change to the prompt of the Interviewer, the Experiment or the participant counts from the next Question on. The record of each Question says which prompts led to it."
           }
         },
         {
@@ -167,7 +232,10 @@
           "source": "src/main/quiet/conversation.ts",
           "cases": {
             "normal": "The cue, the replies and the Questions of the Exchange follow the layers in their order.",
-            "other-exchanges": "Nothing from another Exchange is sent."
+            "other-exchanges": "Nothing from another Exchange is sent.",
+            "long": "A long conversation is sent in full with every request.",
+            "no-cue": "Without a cue the participant begins, and the conversation starts with the first reply.",
+            "restart": "After a restart, the whole conversation is on the screen again and is sent with the next reply."
           }
         },
         {
@@ -177,6 +245,99 @@
           "cases": {
             "none": "Without configured parameters, none are sent, so that the provider's defaults apply.",
             "normal": "A parameter that is set is sent with every request, under the provider's own name for it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "name": "Language model providers",
+      "rows": [
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "source": "src/main/llm/adapters/openai.ts",
+          "cases": {
+            "normal": "In a complete interview, each request has the address, the headers, the prompts and the conversation in the form that this provider expects, and each Question is stored with a record of it.",
+            "parameters": "Temperature, top-p and the maximum number of tokens are sent under the provider's own names.",
+            "limits": "The smallest and largest values are sent too, such as a temperature of 0.",
+            "snapshot": "If the provider let another model answer than the one asked for, the record of the Question names it.",
+            "models": "The connection test lists the models that can hold a conversation, with the saved key or with the one just typed. It does not hide or retry a failure.",
+            "no-key": "Without a saved key nothing is sent, and the app says where to save one.",
+            "refusal": "If the model declines to answer, the app says so and stores no Question.",
+            "no-answer": "A reply without an answer in it is an error, not a Question.",
+            "token-limit": "If the tokens ran out before any text was written, the app says so and stores no Question.",
+            "empty": "An empty answer is an error, not a Question."
+          }
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "source": "src/main/llm/adapters/anthropic.ts",
+          "cases": {
+            "normal": "In a complete interview, each request has the address, the headers, the prompts and the conversation in the form that this provider expects, and each Question is stored with a record of it.",
+            "parameters": "Temperature, top-p and the maximum number of tokens are sent under the provider's own names.",
+            "limits": "The smallest and largest values are sent too, such as a temperature of 0.",
+            "snapshot": "If the provider let another model answer than the one asked for, the record of the Question names it.",
+            "models": "The connection test lists the models that can hold a conversation, with the saved key or with the one just typed. It does not hide or retry a failure.",
+            "no-key": "Without a saved key nothing is sent, and the app says where to save one.",
+            "refusal": "If the model declines to answer, the app says so and stores no Question.",
+            "no-answer": "A reply without an answer in it is an error, not a Question.",
+            "token-limit": "If the tokens ran out before any text was written, the app says so and stores no Question.",
+            "empty": "An empty answer is an error, not a Question."
+          }
+        },
+        {
+          "id": "google",
+          "name": "Google Gemini",
+          "source": "src/main/llm/adapters/google.ts",
+          "cases": {
+            "normal": "In a complete interview, each request has the address, the headers, the prompts and the conversation in the form that this provider expects, and each Question is stored with a record of it.",
+            "parameters": "Temperature, top-p and the maximum number of tokens are sent under the provider's own names.",
+            "limits": "The smallest and largest values are sent too, such as a temperature of 0.",
+            "snapshot": "If the provider let another model answer than the one asked for, the record of the Question names it.",
+            "models": "The connection test lists the models that can hold a conversation, with the saved key or with the one just typed. It does not hide or retry a failure.",
+            "no-key": "Without a saved key nothing is sent, and the app says where to save one.",
+            "refusal": "If the model declines to answer, the app says so and stores no Question.",
+            "no-answer": "A reply without an answer in it is an error, not a Question.",
+            "token-limit": "If the tokens ran out before any text was written, the app says so and stores no Question.",
+            "empty": "An empty answer is an error, not a Question."
+          }
+        },
+        {
+          "id": "openai-compatible",
+          "name": "OpenAI-compatible servers",
+          "source": "src/main/llm/adapters/openai.ts",
+          "cases": {
+            "normal": "In a complete interview, each request has the address, the headers, the prompts and the conversation in the form that this provider expects, and each Question is stored with a record of it.",
+            "parameters": "Temperature, top-p and the maximum number of tokens are sent under the provider's own names.",
+            "limits": "The smallest and largest values are sent too, such as a temperature of 0.",
+            "snapshot": "If the provider let another model answer than the one asked for, the record of the Question names it.",
+            "models": "The connection test lists the models that can hold a conversation, with the saved key or with the one just typed. It does not hide or retry a failure.",
+            "no-key": "A server without a saved key is asked without one.",
+            "own-key": "Each server has a key of its own.",
+            "address": "The server is asked at the address that was entered, with or without a slash at the end.",
+            "refusal": "If the model declines to answer, the app says so and stores no Question.",
+            "no-answer": "A reply without an answer in it is an error, not a Question.",
+            "token-limit": "If the tokens ran out before any text was written, the app says so and stores no Question.",
+            "empty": "An empty answer is an error, not a Question."
+          }
+        },
+        {
+          "id": "failures",
+          "name": "When a provider fails",
+          "source": "src/main/llm/http.ts",
+          "cases": {
+            "retried": "After a rate limit, a server error or a broken connection, the app waits and tries again, twice at most, with the same request.",
+            "given-up": "If that does not help, it says what the provider said and stores no Question. The reply is kept and sent with the next one.",
+            "retry-after": "If the provider names a time to wait, the app waits that long.",
+            "timeout": "A provider that does not answer in time is asked again, twice at most.",
+            "not-retried": "A wrong key, an unknown model and other mistakes in the request are not tried again.",
+            "malformed": "An answer that is not JSON, such as a proxy's page, is an error, not a Question.",
+            "key-not-shown": "If the provider repeats the key in its message, the app does not show or log it.",
+            "shown": "The participant sees that something has gone wrong.",
+            "goes-on": "The participant can write another reply, which is answered and counts.",
+            "last-reply": "If the reply that completes the Exchange gets no answer, the participant can go on to the next one."
           }
         }
       ]
@@ -198,8 +359,12 @@
           "name": "Key presses",
           "source": "src/main/entity/KeyPressEvent.ts",
           "cases": {
-            "normal": "Every key press is stored with the reply it belongs to, in order, and with exactly the time at which the page received it.",
-            "corrections": "Keys that delete and characters that were deleted are stored too."
+            "normal": "Every key press is stored with the reply it belongs to, in order, and with the time at which the page received it.",
+            "corrections": "Keys that delete and characters that were deleted are stored too.",
+            "many": "Thousands of key presses in one reply are stored, each with its time.",
+            "pasted": "The keys that paste are stored, but not the text as if it had been typed. Pasting with the mouse leaves no key press.",
+            "other-keyboards": "Letters of other keyboards are stored as they were pressed.",
+            "input-method": "Text from an input method is in the reply, and its steps are not stored as other letters."
           }
         },
         {

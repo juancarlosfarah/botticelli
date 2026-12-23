@@ -1,0 +1,7 @@
+{
+  "id": "nobody-answers",
+  "title": "Without an Interviewer, the model that is the default answers",
+  "cases": ["interview/text/no-interviewer"],
+  "effect": "The replies of an Exchange without an Interviewer are sent to OpenAI's default model, which the researcher has not chosen. Without a key for OpenAI, each reply leads to an error.",
+  "fix": "Do not ask a model if the Exchange has no Interviewer."
+}
