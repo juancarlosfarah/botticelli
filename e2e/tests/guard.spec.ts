@@ -22,13 +22,14 @@ test.beforeEach(() => {
 /**
  * Names, sizes and times of the files in a folder. Folders do not count:
  * Electron makes an empty one before any code runs, named after the tests'
- * own shell and not after the app.
+ * own shell and not after the app. A link counts itself: Chromium makes some
+ * that lead nowhere.
  */
 const files = (folder: string): string[] =>
   fs
     .readdirSync(folder, { recursive: true })
-    .map((name) => ({ name, stat: fs.statSync(path.join(folder, `${name}`)) }))
-    .filter(({ stat }) => stat.isFile())
+    .map((name) => ({ name, stat: fs.lstatSync(path.join(folder, `${name}`)) }))
+    .filter(({ stat }) => !stat.isDirectory())
     .map(({ name, stat }) => `${name} ${stat.size} ${stat.mtimeMs}`)
     .sort();
 
