@@ -4,23 +4,34 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
-import { EntityTarget, ObjectLiteral } from 'typeorm';
+import { EntityTarget, FindOptionsRelations, ObjectLiteral } from 'typeorm';
 
-import { AppDataSource } from '../../data-source';
 import { IpcChannel } from '../../interfaces/IpcChannel';
+import { findOne } from '../../utils/findOne';
 
-type GetOneChannelType = {
+type GetOneChannelType<Entity extends ObjectLiteral> = {
   name: string;
-  entity: EntityTarget<ObjectLiteral>;
+  entity: EntityTarget<Entity>;
+  /** What the answer holds besides the entry itself. */
+  relations?: FindOptionsRelations<Entity>;
 };
 
-export abstract class GetOneChannel implements IpcChannel {
+export abstract class GetOneChannel<
+  Entity extends ObjectLiteral = ObjectLiteral,
+> implements IpcChannel
+{
   name: string;
-  entity: EntityTarget<ObjectLiteral>;
+  entity: EntityTarget<Entity>;
+  relations?: FindOptionsRelations<Entity>;
 
-  protected constructor({ name, entity }: GetOneChannelType) {
+  protected constructor({
+    name,
+    entity,
+    relations,
+  }: GetOneChannelType<Entity>) {
     this.name = name;
     this.entity = entity;
+    this.relations = relations;
   }
 
   getName(): string {
@@ -34,17 +45,16 @@ export abstract class GetOneChannel implements IpcChannel {
       request.responseChannel = `${this.name}:response`;
     }
 
-    // todo: error handling
-    const query = request?.params?.query;
+    // some requests are the query themselves
+    const query = request.params?.query ?? request.params;
 
     // debugging
     log.debug(`using query:`, query);
 
-    const repository = AppDataSource.getRepository(this.entity);
-    const instance = await repository.findOneBy(query);
+    const instance = await findOne(this.entity, query, this.relations);
 
     // debugging
-    log.debug(`got ${repository.metadata.name} ${instance?.id}`);
+    log.debug(`${this.name} got ${instance?.id}`);
 
     event.sender.send(request.responseChannel, instanceToPlain(instance));
   }

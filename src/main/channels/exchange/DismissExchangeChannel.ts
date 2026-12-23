@@ -10,6 +10,7 @@ import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
 import { Interaction } from '../../entity/Interaction';
 import { goOn } from '../../quiet/progress';
+import { findOne } from '../../utils/findOne';
 import { DismissChannel } from '../common/DismissChannel';
 
 export class DismissExchangeChannel extends DismissChannel<Exchange> {
@@ -30,25 +31,19 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
       request.responseChannel = `${this.getName()}:response`;
     }
 
-    // todo: error handling
-    if (!request.params) {
-      return;
-    }
-
-    const { id } = request.params;
-
-    const repository = AppDataSource.getRepository(Exchange);
+    const id = request.params?.id;
     // the page can ask twice, even at once: the first time counts
     if (id) {
-      await repository.update(
+      await AppDataSource.getRepository(Exchange).update(
         { id, dismissed: false },
         { dismissed: true, dismissedAt: new Date() },
       );
     }
-    const exchange = await repository.findOne({
-      where: { id },
-      relations: { triggers: true, interaction: true },
-    });
+    const exchange = await findOne(
+      Exchange,
+      { id },
+      { triggers: true, interaction: true },
+    );
 
     if (exchange) {
       const interactionRepository = AppDataSource.getRepository(Interaction);
@@ -61,8 +56,6 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
         await goOn(interaction, exchange);
       }
     }
-
-    // todo: error handling
 
     event.sender.send(request.responseChannel, instanceToPlain(exchange));
   }
