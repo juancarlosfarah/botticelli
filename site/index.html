@@ -305,27 +305,25 @@ yarn dev</code></pre></div>
     <section class="section" id="cite">
       <div class="wrap">
         <h2>How to cite</h2>
-        <p>Cite the software through Zenodo. Each GitHub release is archived there with its own version DOI, and the concept DOI always resolves to the latest version. Cite the version you used, so that others can find the exact code.</p>
-        <!-- TODO(JCF): replace the 10.5281/zenodo.TBD placeholders with the Zenodo DOIs once the first release is archived -->
+        <p>Botticelli has no release yet. Until it has, cite the repository and the commit you used, so that others can find the exact code. In the references below, replace <code>&lt;commit&gt;</code> with the commit's hash, which <code>git rev-parse HEAD</code> prints in a clone, and <code>&lt;year&gt;</code> with the year of that commit.</p>
+        <!-- TODO(JCF): once the first release is archived on Zenodo, cite its version and DOI here (docs/releasing.md) -->
         <h3 id="cite-apa">APA</h3>
-        <div class="code-block"><p class="reference" data-copy="APA reference">Farah, J. C., &amp; contributors. (2026). <i>Botticelli</i> (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.TBD</p></div>
+        <div class="code-block"><p class="reference" data-copy="APA reference">Farah, J. C., &amp; contributors. (&lt;year&gt;). <i>Botticelli</i> (Commit &lt;commit&gt;) [Computer software]. GitHub. https://github.com/juancarlosfarah/botticelli</p></div>
         <h3 id="cite-bibtex">BibTeX</h3>
         <div class="code-block"><pre data-copy="BibTeX entry"><code>@software{botticelli,
-  author    = {Farah, Juan Carlos and contributors},
-  title     = {Botticelli},
-  version   = {1.0.0},
-  year      = {2026},
-  publisher = {Zenodo},
-  doi       = {10.5281/zenodo.TBD},
-  url       = {https://github.com/juancarlosfarah/botticelli}
+  author  = {Farah, Juan Carlos and contributors},
+  title   = {Botticelli},
+  version = {&lt;commit&gt;},
+  year    = {&lt;year&gt;},
+  url     = {https://github.com/juancarlosfarah/botticelli}
 }</code></pre></div>
         <dl class="facts">
-          <dt>Concept DOI</dt>
-          <dd><code>10.5281/zenodo.TBD</code>, which always resolves to the latest version.</dd>
+          <dt>Releases</dt>
+          <dd>Each release will be archived on Zenodo with its own DOI, and a concept DOI will always resolve to the latest version. This section will then cite them.</dd>
           <dt>Case-study version</dt>
           <dd>The version used in the case study is to be archived as <code>farah2026capturing</code>.</dd>
         </dl>
-        <p>The repository's <a href="https://github.com/juancarlosfarah/botticelli/blob/main/CITATION.cff"><code>CITATION.cff</code></a> holds the same metadata, so GitHub's <strong>Cite this repository</strong> button offers APA and BibTeX too.</p>
+        <p>The repository's <a href="https://github.com/juancarlosfarah/botticelli/blob/main/CITATION.cff"><code>CITATION.cff</code></a> holds the same metadata, so GitHub's <strong>Cite this repository</strong> button offers APA and BibTeX too: add the commit you used.</p>
 
         <h3 id="cite-quiet">The QuIET model</h3>
         <!-- TODO(JCF): add the paper citation once anonymity no longer applies -->
