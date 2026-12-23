@@ -212,13 +212,27 @@ if (process.platform === 'darwin') {
 // Keys are encrypted by the system, with Chromium's mock keychain on macOS.
 // Test computers with Linux have no keyring, and the app rightly refuses to
 // save keys there: except in the test of that refusal, say that there is one,
-// and let Electron encrypt with a password that is built into it.
+// and let Electron encrypt with a password that is built into it. Electron
+// has two sets of functions for this, and the later versions of the app use
+// the asynchronous ones.
 app.commandLine.appendSwitch('use-mock-keychain');
 if (settings.secureStorage === false) {
   safeStorage.isEncryptionAvailable = () => false;
+  safeStorage.isAsyncEncryptionAvailable = async () => false;
 } else if (process.platform === 'linux') {
   safeStorage.setUsePlainTextEncryption(true);
   safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
+  const { encryptStringAsync, decryptStringAsync } = safeStorage;
+  if (encryptStringAsync) {
+    // the first letters say which key it was: v10 the built-in one, v11 that
+    // of a keyring
+    const marked = (encrypted, mark) =>
+      Buffer.concat([Buffer.from(mark), encrypted.subarray(3)]);
+    safeStorage.encryptStringAsync = async (text) =>
+      marked(await encryptStringAsync.call(safeStorage, text), 'v11');
+    safeStorage.decryptStringAsync = (encrypted) =>
+      decryptStringAsync.call(safeStorage, marked(encrypted, 'v10'));
+  }
 }
 
 // Windows stay out of the way of whoever uses the computer. The page is
