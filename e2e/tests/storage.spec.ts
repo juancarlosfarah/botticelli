@@ -303,9 +303,7 @@ test(
         'SELECT * FROM event',
       )
     ).map(({ timeOrigin, timestamp }) => timeOrigin + timestamp);
-    await knownBug('key-times-after-sleep', () => {
-      expect(Math.min(...times)).toBeGreaterThan(from - CLOCKS_MS);
-      expect(Math.max(...times)).toBeLessThan(until + CLOCKS_MS);
-    });
+    expect(Math.min(...times)).toBeGreaterThan(from - CLOCKS_MS);
+    expect(Math.max(...times)).toBeLessThan(until + CLOCKS_MS);
   },
 );

@@ -230,14 +230,22 @@ export const CLOCKS_MS = 50;
  * numbers with less precise arithmetic on some systems (Windows for one), so
  * the last digit of that noise can change.
  */
-const withoutNoise = ({ timestamp, ...press }: StoredKey): StoredKey => ({
-  ...press,
+const withoutNoise = ({
+  key,
+  timestamp,
+}: StoredKey): Omit<StoredKey, 'timeOrigin'> => ({
+  key,
   timestamp: Number(timestamp.toFixed(6)),
 });
 
 /** The app stored the key presses that the page received, with their times. */
 function expectKeys(sent: Sent, stored: StoredMessage): void {
   expect(stored.keys.map(withoutNoise)).toEqual(sent.keys.map(withoutNoise));
+  // the app reads the clock a moment after the tests do
+  const apart = stored.keys.map(({ timeOrigin }, index) =>
+    Math.abs((timeOrigin as number) - sent.keys[index].timeOrigin),
+  );
+  expect(Math.max(0, ...apart)).toBeLessThan(CLOCKS_MS);
 
   // the page received the keys that the persona pressed, …
   const planned = sent.planned.filter(({ hold }) => hold !== 'up');

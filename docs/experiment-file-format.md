@@ -123,9 +123,10 @@ was created, when there are any.
   response;
 - `keystrokes`, if exported: one entry per key press while the message was typed, with `key` (the
   `KeyboardEvent.key` value, e.g. `a`, `Backspace`, `Enter`), `timestamp` (the event's
-  `timeStamp`: milliseconds since the page that recorded it was loaded), `timeOrigin` (that page's
-  `performance.timeOrigin`, in milliseconds since 1970; `timeOrigin + timestamp` is the absolute time
-  of the key press) and `createdAt` (when it was saved, after the message was sent).
+  `timeStamp`: milliseconds since the page that recorded it was loaded, without the time that the
+  computer slept), `timeOrigin` (when that clock stood at zero, in milliseconds since 1970;
+  `timeOrigin + timestamp` is the absolute time of the key press) and `createdAt` (when it was saved,
+  after the message was sent).
 
 Times are ISO 8601, in UTC. Things to know when analysing them:
 

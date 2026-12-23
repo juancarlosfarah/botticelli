@@ -6,7 +6,7 @@ export type KeyPressData = {
   /** DOM `event.timeStamp`: milliseconds since `timeOrigin`. */
   timestamp: number;
   key: string;
-  /** `performance.timeOrigin` (epoch milliseconds) of the recording page. */
+  /** When the recording page's clock stood at zero, in epoch milliseconds. */
   timeOrigin?: number;
 };
 

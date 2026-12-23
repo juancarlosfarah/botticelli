@@ -291,7 +291,7 @@
         },
         "timeOrigin": {
           "type": ["number", "null"],
-          "description": "performance.timeOrigin of that page, in milliseconds since 1970 (null when not recorded)."
+          "description": "When that page's clock stood at zero, in milliseconds since 1970 (null when not recorded). Added to timestamp, it gives the absolute time of the key press."
         },
         "createdAt": {
           "$ref": "#/definitions/timestamp",
