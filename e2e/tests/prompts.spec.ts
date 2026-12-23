@@ -76,7 +76,14 @@ const PLAIN: Prompts = {
 
 test(
   'each prompt reaches the model word for word',
-  { annotation: covers('prompts/layers/word-for-word') },
+  {
+    annotation: covers(
+      'paper/m6/normal',
+      'paper/m9/normal',
+      'paper/m10/normal',
+      'prompts/layers/word-for-word',
+    ),
+  },
   async ({ app }) => {
     const prompts: Prompts = {
       interviewer:
@@ -113,7 +120,7 @@ for (const [kind, prompt] of [
     `the model gets only the conversation if ${
       kind === 'none' ? 'there are no prompts' : 'the prompts hold only spaces'
     }`,
-    { annotation: covers(`prompts/layers/${kind}`) },
+    { annotation: covers('paper/m6/normal', `prompts/layers/${kind}`) },
     async ({ app }) => {
       const prompts = Object.fromEntries(
         Object.keys(PLAIN).map((layer) => [layer, prompt]),
