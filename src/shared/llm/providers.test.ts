@@ -6,6 +6,7 @@ import {
   DEFAULT_MODELS,
   LEGACY_MODEL_SETTINGS,
   ProviderKind,
+  checkParameters,
   credentialIdFor,
   describeModelSettings,
   isProviderKind,
@@ -71,6 +72,34 @@ describe('sanitizeParameters', () => {
       sanitizeParameters({ temperature: -1, topP: 1.5, maxTokens: 0 }),
     ).toEqual({});
     expect(sanitizeParameters('nonsense')).toEqual({});
+  });
+});
+
+describe('checkParameters', () => {
+  it('accepts what applies, and nothing at all', () => {
+    for (const parameters of [
+      undefined,
+      null,
+      {},
+      { temperature: '', topP: null, maxTokens: undefined },
+      { temperature: 0, topP: 0, maxTokens: 1 },
+      { temperature: 2, topP: 1, maxTokens: 100_000 },
+      { temperature: '1.2', topP: '0.9', maxTokens: '512' },
+    ]) {
+      expect(() => checkParameters(parameters)).not.toThrow();
+    }
+  });
+
+  it('refuses a value outside of its range, and says which', () => {
+    for (const temperature of [-0.1, 2.1, 'warm', NaN]) {
+      expect(() => checkParameters({ temperature })).toThrow(/temperature/i);
+    }
+    for (const topP of [-0.1, 1.01]) {
+      expect(() => checkParameters({ topP })).toThrow(/top p/i);
+    }
+    for (const maxTokens of [0, -1, 1.5]) {
+      expect(() => checkParameters({ maxTokens })).toThrow(/max tokens/i);
+    }
   });
 });
 
