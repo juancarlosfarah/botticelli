@@ -6,6 +6,8 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 
+import { makeTestFolder } from '../app/app';
+
 /**
  * The dashboard is made from the results of a run that never took place, with
  * one test of each outcome. It needs no app.
@@ -47,7 +49,9 @@ const made = (
 const base64 = (text: string): string => Buffer.from(text).toString('base64');
 
 test('the dashboard shows every kind of result', () => {
-  const results = test.info().outputPath('results');
+  // not among the results of this run, whose report would count them as well
+  const folder = makeTestFolder();
+  const results = path.join(folder, 'results');
   fs.mkdirSync(path.join(results, 'coverage'), { recursive: true });
   const write = (name: string, content: unknown): void =>
     fs.writeFileSync(path.join(results, name), JSON.stringify(content));
@@ -59,8 +63,9 @@ test('the dashboard shows every kind of result', () => {
     arch: 'x64',
     // keeps it out of the list of earlier runs
     partial: true,
+    asleep: 132,
   });
-  const screenshot = test.info().outputPath('screenshot.png');
+  const screenshot = path.join(folder, 'screenshot.png');
   fs.writeFileSync(screenshot, 'a picture');
   write('tests.json', {
     errors: [{ message: 'broken.spec.ts has a typing error' }],
@@ -144,6 +149,7 @@ test('the dashboard shows every kind of result', () => {
   const page = fs.readFileSync(path.join(results, 'dashboard.html'), 'utf8');
   for (const shown of [
     '4 problems',
+    'The computer slept for 2 min 12 s during this run.',
     'expected &#60;b&#62;this&#60;/b&#62;',
     'the log of the first try',
     `data:image/png;base64,${base64('a picture')}`,

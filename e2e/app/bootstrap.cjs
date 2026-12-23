@@ -98,18 +98,21 @@ sqlite3.Database = new Proxy(sqlite3.Database, {
 
 // ------------------------------------------------------------- what happened
 
+/**
+ * Keeps in a file what `App.noted()` returns: addresses that the app tried to
+ * reach, links it opened, file dialogs it showed, and errors that nothing
+ * caught. So all of it is still known when the app has ended.
+ */
+const note = (kind, what) =>
+  fs.appendFileSync(
+    path.join(root, 'noted.jsonl'),
+    `${JSON.stringify({ kind, what })}\n`,
+  );
+
 /** What the tests read and set, through `app.evaluate`. */
 const state = {
-  /** Addresses that the app tried to reach, and that were refused. */
-  refused: [],
-  /** Links that the app opened in the browser. */
-  opened: [],
-  /** File dialogs that the app showed, with their options. */
-  dialogs: [],
   /** The answers to the next file dialogs. Without one, they are canceled. */
   dialogAnswers: [],
-  /** Errors that nothing in the main process caught. */
-  uncaught: [],
   electron,
   appRequire,
 };
@@ -149,7 +152,7 @@ net.Socket.prototype.connect = function connect(...args) {
   if (options.path || isLocal(host)) {
     return realConnect.apply(this, args);
   }
-  state.refused.push(host);
+  note('refused', host);
   return this.destroy(new Error(`E2E GUARD: no network in tests (${host})`));
 };
 
@@ -164,7 +167,7 @@ app.on('session-created', (created) => {
     ({ url }, callback) => {
       const { hostname } = new URL(url);
       if (!isLocal(hostname)) {
-        state.refused.push(hostname);
+        note('refused', hostname);
       }
       callback({ cancel: !isLocal(hostname) });
     },
@@ -190,7 +193,7 @@ if (settings.providerTimeoutMs) {
 
 const answerDialog = (kind, canceled) => {
   return async (...args) => {
-    state.dialogs.push({ kind, options: args[args.length - 1] });
+    note('dialogs', { kind, options: args[args.length - 1] });
     return state.dialogAnswers.shift() ?? canceled;
   };
 };
@@ -198,7 +201,7 @@ dialog.showSaveDialog = answerDialog('save', { canceled: true });
 dialog.showOpenDialog = answerDialog('open', { canceled: true, filePaths: [] });
 
 shell.openExternal = async (url) => {
-  state.opened.push(url);
+  note('opened', url);
 };
 
 if (process.platform === 'darwin') {
@@ -224,6 +227,9 @@ if (!settings.show) {
   app.dock?.hide();
   app.on('browser-window-created', (_event, window) => {
     window.setOpacity(0);
+    // clicks go to what is under the window, not to what nobody sees; those
+    // of the tests reach the page by another way
+    window.setIgnoreMouseEvents(true);
     window.show = () => window.showInactive();
     window.focus = () => {};
     window.setAlwaysOnTop = () => {};
@@ -254,7 +260,7 @@ process.on('exit', () => state.saveCoverage());
 
 // Electron would show an error dialog and wait for a click
 process.on('uncaughtException', (error) => {
-  state.uncaught.push(String(error.stack ?? error));
+  note('uncaught', String(error.stack ?? error));
   fs.writeSync(2, `E2E uncaught error: ${error.stack ?? error}\n`);
 });
 

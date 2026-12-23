@@ -328,17 +328,19 @@ select {
   margin-bottom: 16px;
   table-layout: fixed;
 }
-.cases th:nth-child(1) {
-  width: 24%;
+.cases thead th:nth-child(1) {
+  width: 55%;
 }
-.cases th:nth-child(2) {
-  width: 38%;
-}
-.cases th:nth-child(3) {
+.cases thead th:nth-child(2) {
   width: 13%;
 }
-.cases .detail {
+.cases .part th {
+  padding-top: 16px;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+.cases .part .where {
+  font-weight: 400;
 }
 
 .files details[open] > summary {

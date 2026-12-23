@@ -28,23 +28,31 @@ const SENTENCES = [
 
 const countWords = (text: string): number => text.split(/\s+/).length;
 
-/** A reply with as many words as asked, made of whole sentences if possible. */
-export function lakeReply(words: number, random: Random): string {
-  const sentences: string[] = [];
-  let left = words;
-  while (left > 0) {
-    const fitting = SENTENCES.filter((sentence) => {
-      const length = countWords(sentence);
-      return (
-        !sentences.includes(sentence) &&
-        // leave nothing, or enough for another sentence
-        (length === left || length <= left - 2)
-      );
-    });
-    if (!fitting.length) break;
+/** Different sentences, with as many words as asked in all. */
+function pickSentences(
+  words: number,
+  from: string[],
+  random: Random,
+): string[] | null {
+  if (!words) return [];
+  let fitting = from.filter((sentence) => countWords(sentence) <= words);
+  while (fitting.length) {
     const sentence = random.pick(fitting);
-    sentences.push(sentence);
-    left -= countWords(sentence);
+    fitting = fitting.filter((other) => other !== sentence);
+    const others = pickSentences(
+      words - countWords(sentence),
+      from.filter((other) => other !== sentence),
+      random,
+    );
+    // otherwise what is left cannot be filled, and another one has to do
+    if (others) return [sentence, ...others];
   }
+  return null;
+}
+
+/** A reply with as many words as asked, made of whole sentences. */
+export function lakeReply(words: number, random: Random): string {
+  const sentences = pickSentences(words, SENTENCES, random);
+  if (!sentences) throw new Error(`no reply here has ${words} words`);
   return sentences.join(' ');
 }

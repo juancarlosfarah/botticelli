@@ -117,6 +117,11 @@ function header({ run, problems, entry, tests, bugs: known }) {
         Only some of the tests ran, so the measures below say nothing about the
         whole suite.
       </p>`}
+      ${run.asleep > 0 &&
+      html`<p class="note">
+        The computer slept for ${duration(run.asleep)} during this run. Tests
+        that it interrupted may have failed only because of that.
+      </p>`}
       ${!good &&
       html`<ul class="problems">
         ${problems.map((problem) => html`<li>${problem.split('\n')[0]}</li>`)}
@@ -387,34 +392,35 @@ const matrixTable = ({ matrix }) => html`
         <table class="cases">
           <thead>
             <tr>
-              <th scope="col">What</th>
               <th scope="col">Case</th>
               <th scope="col">Outcome</th>
               <th scope="col">Checked by</th>
             </tr>
           </thead>
-          <tbody>
-            ${area.rows.flatMap((row) =>
-              row.cases.map(
-                (item, index) =>
-                  html`<tr
-                    data-state="${item.state === 'passed' ? 'passed' : 'open'}"
-                  >
-                    <th scope="row">
-                      ${index === 0 &&
-                      html`${row.name}<span class="detail"
-                          >${row.source}</span
-                        >`}
-                    </th>
-                    <td>${item.expected}</td>
-                    <td>${badge(item.state)}</td>
-                    <td class="where">
-                      ${item.tests.map((name) => html`<div>${name}</div>`)}
-                    </td>
-                  </tr>`,
-              ),
-            )}
-          </tbody>
+          ${area.rows.map(
+            (row) =>
+              html`<tbody>
+                <tr class="part">
+                  <th scope="rowgroup" colspan="3">
+                    ${row.name} <span class="where">${row.source}</span>
+                  </th>
+                </tr>
+                ${row.cases.map(
+                  (item) =>
+                    html`<tr
+                      data-state="${item.state === 'passed'
+                        ? 'passed'
+                        : 'open'}"
+                    >
+                      <td>${item.expected}</td>
+                      <td>${badge(item.state)}</td>
+                      <td class="where">
+                        ${item.tests.map((name) => html`<div>${name}</div>`)}
+                      </td>
+                    </tr>`,
+                )}
+              </tbody>`,
+          )}
         </table>
       </div>
     </details>`;

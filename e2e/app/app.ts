@@ -12,6 +12,7 @@ import os from 'os';
 import path from 'path';
 
 import { SimulatedModel } from '../model/simulatedModel';
+import { deleteFolder } from './cleanUp';
 import { Database } from './database';
 
 const REPOSITORY = path.resolve(__dirname, '..', '..');
@@ -58,15 +59,15 @@ type PreloadApi = {
   };
 };
 
-type E2EState = {
+type E2EState = { dialogAnswers: unknown[]; saveCoverage(): void };
+type WithState = { __botticelliE2E: E2EState };
+
+type Noted = {
   refused: string[];
   opened: string[];
   dialogs: { kind: 'save' | 'open'; options: Record<string, unknown> }[];
-  dialogAnswers: unknown[];
   uncaught: string[];
-  saveCoverage(): void;
 };
-type WithState = { __botticelliE2E: E2EState };
 
 /** Environment variables that the app under test may see. */
 function environment(
@@ -129,6 +130,8 @@ export class App {
   page!: Page;
   /** The process that was started, still known after it has ended. */
   process!: ChildProcess;
+  /** The number of the app's own process, to end it. */
+  private pid!: number;
 
   private constructor(
     readonly root: string,
@@ -176,6 +179,9 @@ export class App {
       }),
     });
     this.process = this.electron.process();
+    this.pid = this.process.pid as number;
+    // on Windows, that is a shell which has started the app
+    this.pid = await this.electron.evaluate(() => process.pid);
     this.page = await this.electron.firstWindow();
     await this.page.waitForFunction(
       () => document.getElementById('root')?.childElementCount,
@@ -193,22 +199,26 @@ export class App {
    * also how each test ends: quitting takes a busy computer much longer.
    */
   async kill(): Promise<void> {
-    await this.savePageCoverage();
     const ended = this.electron.waitForEvent('close');
-    const pid = await this.electron.evaluate(() => {
-      (globalThis as unknown as WithState).__botticelliE2E.saveCoverage();
-      return process.pid;
-    });
-    // not Playwright's own handle, which on Windows is that of a shell
-    process.kill(pid, 'SIGKILL');
-    await ended;
+    try {
+      await this.savePageCoverage();
+      await this.electron.evaluate(() =>
+        (globalThis as unknown as WithState).__botticelliE2E.saveCoverage(),
+      );
+    } finally {
+      process.kill(this.pid, 'SIGKILL');
+      await ended;
+    }
   }
 
-  /** Stops everything and deletes the test's folder. */
+  /** Stops everything and deletes the test's folder, whatever went wrong. */
   async dispose(): Promise<void> {
-    if (this.isRunning) await this.kill();
-    await this.model.stop();
-    fs.rmSync(this.root, { recursive: true, force: true, maxRetries: 5 });
+    try {
+      if (this.isRunning) await this.kill();
+    } finally {
+      await this.model.stop();
+      deleteFolder(this.root);
+    }
   }
 
   get isRunning(): boolean {
@@ -281,16 +291,18 @@ export class App {
   }
 
   /**
-   * What the bootstrap noted: refused addresses, opened links, dialogs and
-   * errors that nothing caught.
+   * What the bootstrap has noted since the app was first started: refused
+   * addresses, opened links, dialogs and errors that nothing caught.
    */
-  noted(): Promise<Omit<E2EState, 'dialogAnswers' | 'saveCoverage'>> {
-    return this.electron.evaluate(() => {
-      const { refused, opened, dialogs, uncaught } = (
-        globalThis as unknown as WithState
-      ).__botticelliE2E;
-      return { refused, opened, dialogs, uncaught };
-    });
+  noted(): Noted {
+    const noted: Noted = { refused: [], opened: [], dialogs: [], uncaught: [] };
+    const file = path.join(this.root, 'noted.jsonl');
+    const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    for (const line of lines.split('\n').filter(Boolean)) {
+      const { kind, what } = JSON.parse(line);
+      noted[kind as keyof Noted].push(what);
+    }
+    return noted;
   }
 
   /** Chooses the file of the next save or open dialog. */
@@ -306,7 +318,8 @@ export class App {
 
   /** Saves what ran in the interface; the main process saves its own. */
   private async savePageCoverage(): Promise<void> {
-    if (this.page.isClosed()) return;
+    // there is no page if the app has failed to start
+    if (this.page?.isClosed() ?? true) return;
     const session = await this.page.context().newCDPSession(this.page);
     const contexts: number[] = [];
     session.on('Runtime.executionContextCreated', ({ context }) =>

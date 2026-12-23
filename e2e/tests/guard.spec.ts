@@ -128,33 +128,36 @@ test(
   },
   async () => {
     const app = await App.start();
-    const fromMain = await app.electron.evaluate(async () =>
-      Promise.all(
-        ['https://main.example.org/', 'http://main.example.com/'].map((url) =>
-          fetch(url).then(
-            () => 'answered',
-            () => 'refused',
+    try {
+      const fromMain = await app.electron.evaluate(async () =>
+        Promise.all(
+          ['https://main.example.org/', 'http://main.example.com/'].map((url) =>
+            fetch(url).then(
+              () => 'answered',
+              () => 'refused',
+            ),
           ),
         ),
-      ),
-    );
-    expect(fromMain).toEqual(['refused', 'refused']);
+      );
+      expect(fromMain).toEqual(['refused', 'refused']);
 
-    const fromPage = await app.page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          const image = new Image();
-          image.onload = (): void => resolve('answered');
-          image.onerror = (): void => resolve('refused');
-          image.src = 'https://page.example.org/image.png';
-        }),
-    );
-    expect(fromPage).toBe('refused');
+      const fromPage = await app.page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const image = new Image();
+            image.onload = (): void => resolve('answered');
+            image.onerror = (): void => resolve('refused');
+            image.src = 'https://page.example.org/image.png';
+          }),
+      );
+      expect(fromPage).toBe('refused');
 
-    const { refused } = await app.noted();
-    expect(refused).toEqual(
-      expect.arrayContaining(['main.example.org', 'main.example.com']),
-    );
-    await app.dispose();
+      const { refused } = app.noted();
+      expect(refused).toEqual(
+        expect.arrayContaining(['main.example.org', 'main.example.com']),
+      );
+    } finally {
+      await app.dispose();
+    }
   },
 );

@@ -124,8 +124,9 @@ async function holdExchange(
     sent.push(await rate(app, persona.rate(random)));
   } else {
     for (let n = 1; n <= exchange.replies + extraReplies; n += 1) {
-      // the Trigger must not have fired before the last reply that it needs
-      expect(await done.isVisible()).toBe(n > exchange.replies);
+      // the Trigger must not fire before the last reply that it needs
+      if (n > exchange.replies) await expect(done).toBeVisible();
+      else await expect(done).toBeHidden();
       sent.push(await replyTo(app, persona, random));
     }
   }
@@ -148,7 +149,8 @@ export async function holdInteraction(
   interaction: ProtocolInteraction,
   extraReplies = 0,
 ): Promise<HeldInteraction> {
-  const { page } = app;
+  const { page, model } = app;
+  const callsBefore = model.chats.length;
   const random = randomFor(persona, interaction.key);
   const start = await interactionLink(
     app,
@@ -179,5 +181,10 @@ export async function holdInteraction(
     .poll(() => shownText(app))
     .toContain(plain(interaction.participantInstructionsOnComplete));
   await page.getByRole('link', { name: 'Back' }).click();
+  // the model is asked once for each reply that is no rating, and no more
+  const answered = exchanges.flatMap(({ sent }) =>
+    sent.filter(({ call }) => call),
+  );
+  expect(model.chats).toHaveLength(callsBefore + answered.length);
   return { interaction, exchanges };
 }
