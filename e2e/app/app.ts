@@ -5,8 +5,10 @@ import {
   type Page,
   _electron,
 } from '@playwright/test';
-import type { ChildProcess } from 'child_process';
+import { type ChildProcess, spawn } from 'child_process';
 import { randomInt, randomUUID } from 'crypto';
+import electronPath from 'electron';
+import { once } from 'events';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -143,7 +145,8 @@ export class App {
     private readonly options: AppOptions,
   ) {}
 
-  static async start(options: AppOptions = {}): Promise<App> {
+  /** The app with its folder and its model, not running yet. */
+  private static async prepare(options: AppOptions): Promise<App> {
     const root = makeTestFolder();
     for (const [name, content] of Object.entries({
       // no test waits for the check for updates
@@ -152,7 +155,11 @@ export class App {
     })) {
       fs.writeFileSync(path.join(root, 'user-data', name), content);
     }
-    const app = new App(root, await SimulatedModel.start(), options);
+    return new App(root, await SimulatedModel.start(), options);
+  }
+
+  static async start(options: AppOptions = {}): Promise<App> {
+    const app = await App.prepare(options);
     try {
       await app.open();
     } catch (error) {
@@ -162,11 +169,40 @@ export class App {
     return app;
   }
 
-  /** Starts the app on the test's folder. */
-  async open(): Promise<void> {
+  /**
+   * Starts an app that should stop by itself at once, and returns how it did.
+   * Playwright is not needed for that, and sometimes loses track of an app
+   * that ends while it starts.
+   */
+  static async refused(
+    options: AppOptions = {},
+  ): Promise<{ exitCode: number | null; said: string }> {
+    const app = await App.prepare(options);
+    try {
+      const { args, cwd, env } = app.command();
+      const child = spawn(
+        electronPath as unknown as string,
+        // as Playwright does
+        process.platform === 'linux' ? ['--no-sandbox', ...args] : args,
+        { cwd, env, signal: AbortSignal.timeout(30_000) },
+      );
+      let said = '';
+      child.stderr.on('data', (data) => (said += data));
+      const [exitCode] = await once(child, 'close');
+      return { exitCode, said };
+    } finally {
+      await app.dispose();
+    }
+  }
+
+  /** How the app is started on the test's folder. */
+  private command(): {
+    args: string[];
+    cwd: string;
+    env: Record<string, string>;
+  } {
     const { installed = true, args = [], env = {}, settings } = this.options;
-    fs.mkdirSync(COVERAGE, { recursive: true });
-    this.electron = await _electron.launch({
+    return {
       args: [path.join(this.root, 'shell'), ...args],
       cwd: path.join(this.root, 'work'),
       env: environment(this.root, {
@@ -181,7 +217,13 @@ export class App {
           ...settings,
         }),
       }),
-    });
+    };
+  }
+
+  /** Starts the app on the test's folder. */
+  async open(): Promise<void> {
+    fs.mkdirSync(COVERAGE, { recursive: true });
+    this.electron = await _electron.launch(this.command());
     this.process = this.electron.process();
     this.pid = this.process.pid as number;
     // on Windows, that is a shell which has started the app

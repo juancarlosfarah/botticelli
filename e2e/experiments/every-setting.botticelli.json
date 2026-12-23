@@ -1,0 +1,113 @@
+{
+  "format": "botticelli-experiment",
+  "schemaVersion": 1,
+  "experiment": {
+    "name": "Every setting – l'été à Genève 🦆",
+    "description": "Uses everything that an experiment file can say.\n\nWith \"quotes\", <b>HTML</b> and\ttabs.",
+    "prompt": "  The study is about walks.\n- One\n- Two  ",
+    "interactions": ["evening", "morning"]
+  },
+  "interviewers": [
+    {
+      "key": "all",
+      "name": "Interviewer",
+      "prompt": "You ask people about their walks.",
+      "model": {
+        "provider": "openai-compatible",
+        "model": "simulated-small",
+        "parameters": { "temperature": 0, "topP": 0.25, "maxTokens": 1 },
+        "baseUrl": "http://127.0.0.1:9/v1"
+      }
+    },
+    {
+      "key": "same-name",
+      "name": "Interviewer",
+      "prompt": "Another one of the same name.",
+      "model": { "provider": "google", "model": "simulated-google" }
+    },
+    { "key": "no-model", "name": "", "prompt": "" }
+  ],
+  "evaluators": [
+    {
+      "key": "judge",
+      "name": "Richterin",
+      "prompt": "You read conversations carefully.",
+      "model": {
+        "provider": "anthropic",
+        "model": "simulated-anthropic",
+        "parameters": { "temperature": 2 }
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "key": "bird",
+      "name": "Bird",
+      "description": "Any kind counts.",
+      "criterion": "The participant has named a bird.",
+      "evaluator": "judge"
+    },
+    {
+      "key": "weather",
+      "name": "Weather",
+      "criterion": "The participant has described the weather.",
+      "evaluator": "judge"
+    }
+  ],
+  "exchanges": [
+    {
+      "key": "shared",
+      "name": "In both Interactions",
+      "description": "The same Exchange.",
+      "cue": "What did you **see**?",
+      "prompt": "Ask about what they saw.",
+      "inputType": "text",
+      "interviewer": "all",
+      "triggers": {
+        "replies": 3,
+        "seconds": 600,
+        "criteria": ["weather", "bird"]
+      },
+      "replyLimit": 9,
+      "messageOnComplete": "Press **Done**.",
+      "messageOnReplyLimit": "No more, please."
+    },
+    {
+      "key": "rating",
+      "name": "Rating",
+      "cue": "I liked it.",
+      "inputType": "scale",
+      "interviewer": null,
+      "messageOnComplete": "Thank you."
+    },
+    {
+      "key": "spoken",
+      "name": "Spoken",
+      "inputType": "voice",
+      "interviewer": "same-name",
+      "triggers": { "criteria": ["bird"] }
+    },
+    {
+      "key": "open",
+      "name": "Without an end",
+      "interviewer": "no-model",
+      "triggers": {}
+    }
+  ],
+  "interactions": [
+    {
+      "key": "morning",
+      "name": "Morning",
+      "description": "The first one in the file, but the second one held.",
+      "prompt": "Keep to the morning.",
+      "participantInstructions": "# Good morning",
+      "participantInstructionsOnComplete": "See you in the *evening*.",
+      "exchanges": ["shared", "rating"]
+    },
+    {
+      "key": "evening",
+      "name": "Evening",
+      "exchanges": ["open", "spoken", "shared"]
+    }
+  ]
+}
