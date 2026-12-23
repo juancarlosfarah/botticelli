@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import { is } from '@electron-toolkit/utils';
 import { Menu } from 'electron';
 import type { i18n } from 'i18next';
 
 import whitelist from '../shared/locales/whitelist';
+import { HOME_PAGE } from './identity';
 
 const isMac = process.platform === 'darwin';
 
@@ -64,10 +66,11 @@ const MenuBuilder = function (
       {
         label: i18nextMainBackend.t('File'),
         submenu: [
+          // on a Mac, the app quits from its own menu
           isMac
             ? {
                 role: 'close',
-                label: i18nextMainBackend.t('Quit'),
+                label: i18nextMainBackend.t('Close'),
               }
             : {
                 role: 'quit',
@@ -160,10 +163,15 @@ const MenuBuilder = function (
             role: 'forcereload',
             label: i18nextMainBackend.t('Force Reload'),
           },
-          {
-            role: 'toggledevtools',
-            label: i18nextMainBackend.t('Toggle Developer Tools'),
-          },
+          // turned off in installed copies (createWindow in index.ts)
+          ...(is.dev
+            ? [
+                {
+                  role: 'toggledevtools',
+                  label: i18nextMainBackend.t('Toggle Developer Tools'),
+                },
+              ]
+            : []),
           {
             type: 'separator',
           },
@@ -239,7 +247,7 @@ const MenuBuilder = function (
             label: i18nextMainBackend.t('Learn More'),
             click: async (): Promise<void> => {
               const { shell } = require('electron');
-              await shell.openExternal('https://electronjs.org');
+              await shell.openExternal(HOME_PAGE);
             },
           },
         ],

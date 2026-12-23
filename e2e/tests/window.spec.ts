@@ -109,19 +109,21 @@ test(
       if (found.length) expect(found, label).toEqual([{ label, role }]);
     }
 
-    const quitting = flat.filter(({ label }) => /^(Quit|Exit)$/.test(label));
-    const rightly = (): void =>
-      expect(new Set(quitting.map(({ role }) => role))).toEqual(
-        new Set(['quit']),
-      );
-    if (ON_MAC) await knownBug('menu-says-something-else', rightly);
-    else rightly();
+    expect(flat.filter(({ label }) => /^(Quit|Exit)$/.test(label))).toEqual([
+      { label: ON_MAC ? 'Quit' : 'Exit', role: 'quit' },
+    ]);
+    // closing and quitting are not the same on a Mac
+    const [{ entries: file }] = menu.filter(({ label }) => label === 'File');
+    expect(file).toEqual([
+      ON_MAC
+        ? { label: 'Close', role: 'close' }
+        : { label: 'Exit', role: 'quit' },
+    ]);
 
     await choose(app, 'Help', 'Learn More');
-    await expect.poll(() => app.noted().opened).toHaveLength(1);
-    await knownBug('menu-says-something-else', () =>
-      expect(app.noted().opened[0]).toMatch(/botticelli/i),
-    );
+    await expect
+      .poll(() => app.noted().opened)
+      .toEqual([expect.stringMatching(/botticelli/i)]);
 
     const inPage = <T>(
       what: (contents: Electron.WebContents) => T,
@@ -140,20 +142,33 @@ test(
     await expect.poll(() => inPage((page) => page.zoomLevel)).toBe(-0.5);
     await choose(app, 'View', 'Reset Zoom');
 
-    // the developer tools are for those who develop the app: an entry that
-    // does nothing should not be there
-    await knownBug('menu-says-something-else', async () => {
-      const label = 'Toggle Developer Tools';
-      if (!flat.some((entry) => entry.label === label)) return;
-      await choose(app, 'View', label);
-      await expect
-        .poll(() => inPage((page) => page.isDevToolsOpened()), {
-          timeout: 1_000,
-        })
-        .toBe(true);
-    });
+    // the developer tools are for those who develop the app
+    expect(namesIn(menu)).not.toContain('Toggle Developer Tools');
   },
 );
+
+test.describe('a copy that runs from the source code', () => {
+  test.use({
+    appOptions: {
+      installed: false,
+      // where Electron's tools for developers come from
+      settings: { expectedHosts: ['clients2.google.com'] },
+    },
+  });
+  test(
+    'has the entry for the developer tools',
+    { annotation: covers('window/menu/developer-tools') },
+    async ({ app }) => {
+      const [{ entries }] = (await menuOf(app)).filter(
+        ({ label }) => label === 'View',
+      );
+      expect(entries).toContainEqual({
+        label: 'Toggle Developer Tools',
+        role: 'toggledevtools',
+      });
+    },
+  );
+});
 
 test(
   'a language chosen in the menu',
