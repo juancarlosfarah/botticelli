@@ -461,7 +461,9 @@
           "source": "src/main/data-source.ts",
           "cases": {
             "open": "If the database cannot be opened, the app says so and ends.",
-            "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost."
+            "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost.",
+            "slow-disk": "What is on the screen has been stored by then, however slow the disk is: a crash takes nothing away that somebody has seen.",
+            "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them."
           }
         },
         {
