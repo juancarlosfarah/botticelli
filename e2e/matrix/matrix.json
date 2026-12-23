@@ -1855,6 +1855,295 @@
             "no-message": "Without a message: nothing is stored.",
             "unknown-message": "With a message that does not exist: nothing is stored."
           }
+        },
+        {
+          "id": "experiment:export",
+          "name": "Export an Experiment",
+          "source": "src/main/channels/experiment/ExperimentFileChannels.ts",
+          "cases": {
+            "normal": "It writes the file that was chosen, and changes nothing in the app.",
+            "canceled": "If no file is chosen, it writes nothing and says so.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "no-id": "Without an id: it says that there is nothing to export.",
+            "unknown-id": "With the id of something that does not exist: it says that there is no such Experiment."
+          }
+        },
+        {
+          "id": "experiment:import",
+          "name": "Import an Experiment",
+          "source": "src/main/channels/experiment/ExperimentFileChannels.ts",
+          "cases": {
+            "normal": "It makes the Experiment of the file that was chosen, for this researcher.",
+            "canceled": "If no file is chosen, it changes nothing and says so.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "no-email": "Without an e-mail address: it asks to sign in first.",
+            "wrong-email": "With something that is no e-mail address: it asks to sign in first."
+          }
+        },
+        {
+          "id": "experiment:example:load",
+          "name": "Load the example",
+          "source": "src/main/channels/experiment/ExperimentFileChannels.ts",
+          "cases": {
+            "normal": "It makes the Experiment of the example, for this researcher.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "no-email": "Without an e-mail address: it asks to sign in first.",
+            "no-example": "Without the name of an example: it says that it does not know it.",
+            "unknown-example": "With a name that no example has: it says that it does not know it."
+          }
+        },
+        {
+          "id": "experiment:participants:add",
+          "name": "Add participants to an Experiment",
+          "source": "src/main/channels/experiment/ExperimentFileChannels.ts",
+          "cases": {
+            "normal": "Each participant gets Interactions of their own.",
+            "again": "Whoever takes part already is not added again.",
+            "twice": "Somebody who is named twice is added once.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "no-email": "Without an e-mail address: it asks to sign in first.",
+            "no-id": "Without an Experiment: it says why not, and changes nothing.",
+            "no-participants": "Without participants: it says why not, and changes nothing.",
+            "unknown-id": "With an Experiment that does not exist: it says so, and changes nothing.",
+            "unknown-participant": "If one of the participants does not exist, it says so, and adds nobody."
+          }
+        },
+        {
+          "id": "llm:providers:status",
+          "name": "See which keys are saved",
+          "source": "src/main/channels/llm/LlmChannels.ts",
+          "cases": {
+            "normal": "It says for each provider whether a key is saved, and for each server of one's own that has one. It never hands out a key."
+          }
+        },
+        {
+          "id": "llm:credential:save",
+          "name": "Save a key",
+          "source": "src/main/channels/llm/LlmChannels.ts",
+          "cases": {
+            "normal": "The key is saved, encrypted, and used from now on.",
+            "again": "A new key replaces the one from before.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "unknown-provider": "With a provider that the app does not know: it says so, and saves nothing.",
+            "no-key": "Without a key: it asks for one.",
+            "blank-key": "With a key of nothing but spaces: it asks for one.",
+            "wrong-address": "With an address that is no web address: it says so, and saves nothing."
+          }
+        },
+        {
+          "id": "llm:credential:delete",
+          "name": "Remove a key",
+          "source": "src/main/channels/llm/LlmChannels.ts",
+          "cases": {
+            "normal": "The key is gone from the disk. The others stay.",
+            "no-key": "If there is none, nothing happens.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "unknown-provider": "With a provider that the app does not know: it says so, and removes nothing."
+          }
+        },
+        {
+          "id": "llm:connection:test",
+          "name": "Test a connection",
+          "source": "src/main/channels/llm/LlmChannels.ts",
+          "cases": {
+            "normal": "It asks the provider for its models with the key that was typed, and saves nothing.",
+            "refused": "If the provider refuses, it says what the provider said, without the key.",
+            "no-key": "Without a key, typed or saved: it asks for one, and does not ask the provider.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "unknown-provider": "With a provider that the app does not know: it says so."
+          }
+        },
+        {
+          "id": "setting:get:one",
+          "name": "Read one researcher's settings",
+          "source": "src/main/channels/settings/GetOneSettingChannel.ts",
+          "cases": {
+            "normal": "It answers with what is stored.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: it answers that there is nothing, not with some other researcher's settings.",
+            "unknown-id": "With the id of something that does not exist: it answers that there is nothing."
+          }
+        },
+        {
+          "id": "setting:get:many",
+          "name": "Read the settings of who is signed in",
+          "source": "src/main/channels/settings/GetManySettingsChannel.ts",
+          "cases": {
+            "normal": "It answers with this researcher's settings, and nobody else's.",
+            "nothing": "If there are none yet, the list is empty.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: the list is empty."
+          }
+        },
+        {
+          "id": "setting:patch:one",
+          "name": "Change settings",
+          "source": "src/main/channels/settings/PatchOneSettingChannel.ts",
+          "cases": {
+            "normal": "It changes what it is told to change, and nothing else. The first change makes the settings.",
+            "reset": "The model for new agents can be taken back.",
+            "wrong-address": "With a model whose address is no web address: it says so, and changes nothing.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-email": "Without an e-mail address: nothing is stored.",
+            "wrong-email": "With something that is no e-mail address: nothing is stored."
+          }
+        },
+        {
+          "id": "preferences:set",
+          "name": "Change a preference of the app",
+          "source": "src/main/channels/setup/SetupChannels.ts",
+          "cases": {
+            "normal": "It is stored for whoever uses the app on this computer.",
+            "no-parameters": "Without any parameters: it says why it cannot do it, and changes nothing.",
+            "unknown-preference": "With a preference that the app does not know: it says so, and stores nothing.",
+            "wrong-value": "With a value that makes no sense: it says so, and stores nothing."
+          }
+        },
+        {
+          "id": "audio:post:one",
+          "name": "Store a recording",
+          "source": "src/main/channels/audio/PostOneAudioChannel.ts",
+          "cases": {
+            "normal": "The recording is stored in a file as it came, and listed with its Exchange.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-recording": "Without a recording: nothing is stored.",
+            "unknown-exchange": "With an Exchange that does not exist: nothing is stored."
+          }
+        },
+        {
+          "id": "audio:delete:one",
+          "name": "Delete a recording",
+          "source": "src/main/channels/audio/DeleteOneAudioChannel.ts",
+          "cases": {
+            "normal": "The file of this recording is deleted, and no other.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without an id: nothing is deleted.",
+            "unknown-id": "With the id of something that does not exist: nothing is deleted.",
+            "outside": "Files outside the folder for recordings cannot be deleted this way."
+          }
+        },
+        {
+          "id": "audios:post:many",
+          "name": "Keep recordings with their reply",
+          "source": "src/main/channels/audio/PostAudiosMessageChannel.ts",
+          "cases": {
+            "normal": "The recordings go into a folder of the reply.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "unknown-recording": "With a recording that does not exist: nothing changes.",
+            "unknown-message": "With a reply that does not exist: nothing changes."
+          }
+        },
+        {
+          "id": "audios:get:many",
+          "name": "Read the recordings of a reply",
+          "source": "src/main/channels/audio/GetManyAudiosChannel.ts",
+          "cases": {
+            "normal": "It answers with the recordings.",
+            "nothing": "For a reply without recordings, the list is empty.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without a reply: the list is empty.",
+            "outside": "Files outside the folder for recordings cannot be read this way."
+          }
+        },
+        {
+          "id": "audio:transcription:generate",
+          "name": "Turn a recording into text",
+          "source": "src/main/channels/audio/GenerateAudiosTranscriptionChannel.ts",
+          "cases": {
+            "normal": "It answers with what was said.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "no-id": "Without a recording: it answers, and does nothing.",
+            "outside": "Files outside the folder for recordings are not read.",
+            "missing": "With a recording that does not exist: it says so."
+          }
+        },
+        {
+          "id": "voice:status",
+          "name": "See whether voice input is ready",
+          "source": "src/main/channels/setup/SetupChannels.ts",
+          "cases": {
+            "normal": "It says which of the two programs and the model are there."
+          }
+        },
+        {
+          "id": "voice:model:download",
+          "name": "Download the model for voice input",
+          "source": "src/main/channels/setup/SetupChannels.ts",
+          "unitTests": {
+            "normal": [
+              "src/main/voice/model.test.ts › downloadVerified saves a file that matches its size and checksum"
+            ]
+          },
+          "cases": {
+            "normal": "The file is there once its size and its checksum have been checked. A unit test does this with a small file: the real one has 148 MB.",
+            "not-found": "If the file is not there: it says so, and leaves nothing behind.",
+            "stops-early": "If the download stops early: it says so, and leaves nothing behind.",
+            "too-large": "If the file is larger than expected: it says so, and leaves nothing behind.",
+            "wrong-file": "If it is another file of the same size: it says so, and leaves nothing behind.",
+            "twice": "Asked twice at once, it downloads once."
+          }
+        },
+        {
+          "id": "voice:model:download:progress",
+          "name": "News: the progress of that download",
+          "source": "src/main/channels/setup/SetupChannels.ts",
+          "cases": {
+            "normal": "It says how much has arrived, and how much there is."
+          }
+        },
+        {
+          "id": "updates:status",
+          "name": "See what is known about updates",
+          "source": "src/main/updates/index.ts",
+          "cases": {
+            "normal": "It says which version this is, and what this copy can do with a new one."
+          }
+        },
+        {
+          "id": "updates:check",
+          "name": "Check for updates",
+          "source": "src/main/updates/index.ts",
+          "cases": {
+            "normal": "It finds a newer version, and downloads nothing.",
+            "nothing": "If there is none, it says so.",
+            "failed": "If the check fails, it says why."
+          }
+        },
+        {
+          "id": "updates:get",
+          "name": "Get an update",
+          "source": "src/main/updates/index.ts",
+          "cases": {
+            "normal": "A copy that can install updates downloads it, and says how far it is.",
+            "nothing": "If no newer version is known, nothing happens."
+          }
+        },
+        {
+          "id": "updates:install",
+          "name": "Install an update",
+          "source": "src/main/updates/index.ts",
+          "cases": {
+            "normal": "A downloaded update is installed.",
+            "nothing": "If none has been downloaded, nothing happens."
+          }
+        },
+        {
+          "id": "updates:changed",
+          "name": "News: the state of updates",
+          "source": "src/main/updates/index.ts",
+          "cases": {
+            "normal": "The interface hears about each step."
+          }
+        },
+        {
+          "id": "all",
+          "name": "All channels",
+          "source": "src/shared/ipc.ts",
+          "cases": {
+            "answered": "Every channel that the interface may use has somebody who answers.",
+            "others": "The interface can neither send nor listen on any other channel.",
+            "other-pages": "Only the page of the app is answered, whatever else is ever shown in a window."
+          }
         }
       ]
     },

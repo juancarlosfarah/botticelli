@@ -1,0 +1,7 @@
+{
+  "id": "channels-without-an-answer",
+  "title": "Six channels that nobody answers",
+  "cases": ["channels/all/answered"],
+  "effect": "The interface may send requests on `message:get`, `messages:delete`, `setting:post`, `agent:post`, `audio:transcribe:one` and `audios:send`, but nothing answers there: such a request waits forever. The interface sends none today.",
+  "fix": "Remove the six names and the code that uses them."
+}
