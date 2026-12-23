@@ -12,14 +12,16 @@
  *    is inside the test's own temporary folder, and it is stopped as soon as
  *    it opens a database anywhere else.
  * 2. No network. Requests to a provider go to the simulated model server on
- *    this computer. Every other address is refused and noted.
- * 3. Answers to what would wait for a person: file dialogs, the microphone
- *    permission, links that open in the browser.
+ *    this computer, and downloads to a server for files. Every other address
+ *    is refused and noted.
+ * 3. Answers to what would wait for a person: file dialogs, messages, the
+ *    microphone permission, links that open in the browser.
  */
 
 // Playwright finds Electron's module with this function, new in Node.js 22
 process.getBuiltinModule ??= (id) => require(id);
 
+const childProcess = require('child_process');
 const electron = require('electron');
 const fs = require('fs');
 const { createRequire } = require('module');
@@ -27,7 +29,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 
-const { app, dialog, safeStorage, shell, systemPreferences } = electron;
+const { app, dialog, net: web, safeStorage, shell } = electron;
 
 /** The exit code that means "stopped by the guard". */
 const GUARD_EXIT_CODE = 97;
@@ -100,8 +102,8 @@ sqlite3.Database = new Proxy(sqlite3.Database, {
 
 /**
  * Keeps in a file what `App.noted()` returns: addresses that the app tried to
- * reach, links it opened, file dialogs it showed, and errors that nothing
- * caught. So all of it is still known when the app has ended.
+ * reach, links it opened, dialogs it showed, and errors that nothing caught.
+ * So all of it is still known when the app has ended.
  */
 const note = (kind, what) =>
   fs.appendFileSync(
@@ -111,7 +113,7 @@ const note = (kind, what) =>
 
 /** What the tests read and set, through `app.evaluate`. */
 const state = {
-  /** The answers to the next file dialogs. Without one, they are canceled. */
+  /** The answers to the next dialogs. Without one, they are canceled. */
   dialogAnswers: [],
   electron,
   appRequire,
@@ -141,6 +143,17 @@ globalThis.fetch = (input, init) => {
     init,
   );
 };
+
+// the model for voice input
+const DOWNLOADS = 'https://huggingface.co/';
+const realWebFetch = web.fetch;
+web.fetch = (input, init) =>
+  realWebFetch(
+    settings.files
+      ? String(input).replace(DOWNLOADS, `${settings.files}/`)
+      : input,
+    init,
+  );
 
 // every connection of Node.js, whichever package opens it
 const realConnect = net.Socket.prototype.connect;
@@ -199,15 +212,42 @@ const answerDialog = (kind, canceled) => {
 };
 dialog.showSaveDialog = answerDialog('save', { canceled: true });
 dialog.showOpenDialog = answerDialog('open', { canceled: true, filePaths: [] });
+dialog.showMessageBox = answerDialog('message', { response: 0 });
+dialog.showErrorBox = (title, content) =>
+  note('dialogs', { kind: 'error', options: { title, content } });
 
 shell.openExternal = async (url) => {
   note('opened', url);
 };
 
 if (process.platform === 'darwin') {
-  systemPreferences.askForMediaAccess = async () =>
+  electron.systemPreferences.askForMediaAccess = async () =>
     settings.microphone !== false;
 }
+
+// ----------------------------------------------- what comes with an installer
+
+// the test's own folder instead of Electron's: it says where updates are, and
+// may hold the programs for voice input
+Object.defineProperty(process, 'resourcesPath', {
+  value: path.join(root, 'resources'),
+});
+
+const realExecFile = childProcess.execFile;
+childProcess.execFile = (file, args, options, callback) => {
+  const program = path.basename(String(file)).replace(/\.exe$/, '');
+  return ['ffmpeg', 'whisper-cli'].includes(program)
+    ? realExecFile(
+        process.execPath,
+        [path.join(__dirname, 'voiceTools.cjs'), program, ...args],
+        {
+          ...options,
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+        },
+        callback,
+      )
+    : realExecFile(file, args, options, callback);
+};
 
 // Keys are encrypted by the system, with Chromium's mock keychain on macOS.
 // Test computers with Linux have no keyring, and the app rightly refuses to

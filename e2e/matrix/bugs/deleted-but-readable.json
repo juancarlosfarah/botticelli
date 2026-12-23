@@ -1,0 +1,7 @@
+{
+  "id": "deleted-but-readable",
+  "title": "Deleted interviews can still be read in the database file",
+  "cases": ["storage/deleting/erased"],
+  "effect": "When an Experiment, an interview or a participant is deleted, its rows are gone from the app, but SQLite leaves their text in the file until something else needs the space. Whoever has the file can still find what participants wrote, although it was deleted.",
+  "fix": "Tell SQLite to overwrite what it deletes: `PRAGMA secure_delete = ON` when the database is opened."
+}
