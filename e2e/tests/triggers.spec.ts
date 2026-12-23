@@ -327,14 +327,14 @@ for (const [when, verdicts] of [
       await expect
         .poll(async () => (await storedExchanges(app))[0].messages.length)
         .toBeGreaterThan(1);
-      await expect.poll(async () => (await chat(app)).length).toBe(3);
-      await knownBug('evaluator-failure', async () =>
-        expect(await chat(app)).toEqual([
+      await expect
+        .poll(() => chat(app))
+        .toEqual([
           { from: 'bot', text: 'What did you see on part 1 of the way?' },
           { from: 'You', text: 'It was quiet.' },
           { from: 'bot', text: expect.stringContaining('(question') },
-        ]),
-      );
+        ]);
+      expect(app.log).toMatch(/trigger \S+: the evaluator failed: .*HTTP 400/);
     },
   );
 }
