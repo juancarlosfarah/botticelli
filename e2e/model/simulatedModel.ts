@@ -185,6 +185,8 @@ export class SimulatedModel {
   models = ['simulated-large', 'simulated-small'];
   /** Answers for the next requests, before falling back on `answer`. */
   private readonly queue: Answer[] = [];
+  /** The same for the requests to one model. */
+  private readonly queues = new Map<string, Answer[]>();
   private readonly server = createServer((request, response) => {
     this.handle(request, response).catch((error) => {
       response.writeHead(500).end(String(error));
@@ -217,6 +219,11 @@ export class SimulatedModel {
   /** Sets the answers to the next requests, one each. */
   next(...answers: Answer[]): void {
     this.queue.push(...answers);
+  }
+
+  /** The same for the next requests to the model of this name. */
+  nextFor(model: string, ...answers: Answer[]): void {
+    this.queues.set(model, [...(this.queues.get(model) ?? []), ...answers]);
   }
 
   /** The answer when none is set with `next`; replace it to script a model. */
@@ -264,7 +271,9 @@ export class SimulatedModel {
     }
 
     const answer =
-      this.queue.shift() ?? this.answer(incoming, this.chats.length + 1);
+      this.queues.get(incoming.model)?.shift() ??
+      this.queue.shift() ??
+      this.answer(incoming, this.chats.length + 1);
     this.calls.push({ ...incoming, answer });
     if (
       isHttpError(answer) ||

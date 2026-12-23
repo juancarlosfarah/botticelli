@@ -65,6 +65,26 @@ export const oneInteraction = (
   ...exchanges: ExchangePlan[]
 ): ExperimentPlan => ({ interactions: [{ exchanges }] });
 
+/** A complete interview that takes a persona a few seconds. */
+export const shortInterview = (model = SIMULATED): ExperimentPlan => ({
+  prompt: 'They have walked around a lake.',
+  interviewer: { model },
+  interactions: [
+    {
+      prompt: 'Keep to the walk.',
+      exchanges: [
+        { replies: 2 },
+        { replies: 2, cue: 'And how was the way back?' },
+        {
+          inputType: 'scale',
+          replies: 1,
+          cue: 'I would like to walk there again.',
+        },
+      ],
+    },
+  ],
+});
+
 /** The plan as the content of an experiment file. */
 export function experimentFile({
   interactions,
