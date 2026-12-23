@@ -4,6 +4,7 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
+import { IsNull } from 'typeorm';
 
 import { START_INTERACTION_CHANNEL } from '../../../shared/channels';
 import { AppDataSource } from '../../data-source';
@@ -35,19 +36,21 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
 
     const { id } = request.params;
 
-    const interactionRepository = AppDataSource.getRepository(Interaction);
-    const interaction = await interactionRepository.findOneBy({ id });
-
-    if (interaction) {
-      interaction.started = true;
-      interaction.startedAt = new Date();
+    const repository = AppDataSource.getRepository(Interaction);
+    if (id) {
+      const now = new Date();
+      // the page can ask twice, even at once: the first time counts
+      await repository.update(
+        { id, started: false },
+        { started: true, startedAt: now },
+      );
       // without Exchanges there is nothing to go through
-      if (!interaction.currentExchange) {
-        interaction.completed = true;
-        interaction.completedAt = interaction.startedAt;
-      }
-      await interactionRepository.save(interaction);
+      await repository.update(
+        { id, currentExchange: IsNull(), completed: false },
+        { completed: true, completedAt: now },
+      );
     }
+    const interaction = await repository.findOneBy({ id });
 
     // todo: error handling
 
