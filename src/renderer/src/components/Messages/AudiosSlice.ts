@@ -1,7 +1,5 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useSelector } from 'react-redux';
-
 import {
   createAsyncThunk,
   createEntityAdapter,
@@ -14,7 +12,6 @@ import {
   POST_ONE_AUDIO_CHANNEL,
 } from '@shared/channels';
 import { GET_MANY_AUDIOS_CHANNEL } from '@shared/channels';
-import InputType from '@shared/enums/InputType';
 import {
   AddAudiosParams,
   Audio,
@@ -99,48 +96,6 @@ export const transcribeAudio = createAsyncThunk<
     }
     // the transcript is the participant's words: not logged
     return response;
-  },
-);
-
-export const transcribeAndSendAudio = createAsyncThunk<
-  void,
-  {
-    exchangeId: string;
-    interactionId: string;
-    blobPath: string;
-    participantId: string;
-    audioId: string;
-  }
->(
-  'audios/transcribeAndSendAudio',
-  async (
-    { exchangeId, interactionId, blobPath, participantId, audioId },
-    { dispatch },
-  ) => {
-    const transcription = await dispatch(
-      transcribeAudio({ blobPath, exchangeId, participantId, audioId }),
-    ).unwrap();
-
-    if (transcription?.trim()) {
-      try {
-        await dispatch(
-          saveNewMessage({
-            interactionId,
-            exchangeId,
-            content: transcription || '',
-            evaluate: true,
-            sender: {
-              id: participantId,
-              type: 'user',
-            },
-            keyPressEvents: [],
-            inputType: InputType.Voice,
-          }),
-        ).unwrap();
-      } catch (error) {
-        log.error('Failed to save transcribed message:', error);
-      }
-    }
   },
 );
 
@@ -327,5 +282,6 @@ export default audiosSlice.reducer;
 export const { deleteAudio, removeAudios, resetAudioStatus } =
   audiosSlice.actions;
 
-export const { selectAll: selectAudios, selectById: selectAudioById } =
-  audiosAdapter.getSelectors((state: RootState) => state.audios);
+export const { selectAll: selectAudios } = audiosAdapter.getSelectors(
+  (state: RootState) => state.audios,
+);

@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-export const POST_ONE_EXCHANGE_CHANNEL = 'exchange:post:one';
-
 export const GET_ONE_EXCHANGE_CHANNEL = 'exchange:get:one';
 export const GET_MANY_EXCHANGES_CHANNEL = 'exchanges:get:many';
 export const DELETE_ONE_EXCHANGE_CHANNEL = 'exchange:delete:one';
@@ -12,9 +10,7 @@ export const COMPLETE_EXCHANGE_CHANNEL = 'exchange:complete';
 export const CHECK_EXCHANGE_TRIGGERS_CHANNEL = 'exchange:triggers:check';
 
 export const POST_MESSAGE_CHANNEL = 'message:post';
-export const GET_MESSAGE_CHANNEL = 'message:get';
 export const GET_MESSAGES_CHANNEL = 'messages:get';
-export const DELETE_MESSAGE_CHANNEL = 'messages:delete';
 
 export const GENERATE_RESPONSE_CHANNEL = 'response:generate';
 
@@ -22,9 +18,6 @@ export const GET_ONE_SETTING_CHANNEL = 'setting:get:one';
 export const GET_MANY_SETTINGS_CHANNEL = 'setting:get:many';
 
 export const PATCH_ONE_SETTING_CHANNEL = 'setting:patch:one';
-export const POST_SETTING_CHANNEL = 'setting:post';
-
-export const POST_AGENT_CHANNEL = 'agent:post';
 export const GET_AGENT_CHANNEL = 'agent:get';
 export const GET_AGENTS_CHANNEL = 'agents:get';
 export const DELETE_AGENT_CHANNEL = 'agent:delete';
@@ -139,18 +132,13 @@ export const GET_ONE_SIMULATION_CHANNEL = 'simulation:get:one';
 export const GET_MANY_SIMULATIONS_CHANNEL = 'simulation:get:many';
 export const DELETE_ONE_SIMULATION_CHANNEL = 'simulation:delete:one';
 export const PATCH_ONE_SIMULATION_CHANNEL = 'simulation:patch:one';
-
-// events
-export const POST_ONE_KEY_PRESS_EVENT_CHANNEL = 'event:key:press:post:one';
 export const POST_MANY_KEY_PRESS_EVENTS_CHANNEL = 'event:key:press:post:many';
 
 // audios
 export const GENERATE_AUDIO_TRANSCRIPTION_CHANNEL =
   'audio:transcription:generate';
 export const POST_ONE_AUDIO_CHANNEL = 'audio:post:one';
-export const TRANSCRIBE_ONE_AUDIO_CHANNEL = 'audio:transcribe:one';
 export const POST_AUDIOS_CHANNEL = 'audios:post:many';
-export const SEND_AUDIOS_CHANNEL = 'audios:send';
 export const GET_MANY_AUDIOS_CHANNEL = 'audios:get:many';
 export const DELETE_ONE_AUDIO_CHANNEL = 'audio:delete:one';
 

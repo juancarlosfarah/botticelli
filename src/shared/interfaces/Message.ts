@@ -53,14 +53,6 @@ export type GetManyMessagesParams = {
   exchangeId: string;
 };
 
-export type DeleteOneMessageParams = {
-  id: string;
-};
-
-export type DeleteOneMessageHandlerParams = string;
-
-export type DeleteOneMessageResponse = string;
-
 export type GetManyMessagesResponse = Message[];
 
 // there is no Question in an Exchange without an Interviewer
@@ -71,5 +63,3 @@ export type MessagesChanged = {
   exchangeId: string;
   messageId: string;
 };
-
-export type MessageType = Message;

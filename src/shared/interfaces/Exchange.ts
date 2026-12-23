@@ -46,6 +46,4 @@ export type ExchangeQuery = {
 
 export type ExchangeResponse = Exchange;
 
-export type ExchangesResponse = Exchange[];
-
 export default Exchange;

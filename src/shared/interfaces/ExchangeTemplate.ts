@@ -23,10 +23,6 @@ type ExchangeTemplate = {
 
 export type PostOneExchangeTemplateResponse = ExchangeTemplate;
 
-export type GetOneExchangeTemplateResponse = ExchangeTemplate;
-
-export type GetManyExchangeTemplateResponse = ExchangeTemplate[];
-
 export type PostOneExchangeTemplateParams = {
   name: string;
   description: string;

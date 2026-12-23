@@ -15,7 +15,6 @@ import {
   PATCH_ONE_ARTIFICIAL_PARTICIPANT_CHANNEL,
   PATCH_ONE_HUMAN_ASSISTANT_CHANNEL,
   PATCH_ONE_HUMAN_PARTICIPANT_CHANNEL,
-  POST_AGENT_CHANNEL,
   POST_ONE_ARTIFICIAL_ASSISTANT_CHANNEL,
   POST_ONE_ARTIFICIAL_EVALUATOR_CHANNEL,
   POST_ONE_ARTIFICIAL_PARTICIPANT_CHANNEL,
@@ -79,20 +78,6 @@ export const fetchAgents = createAsyncThunk(
     return response;
   },
 );
-
-export const saveNewAgent = createAsyncThunk<
-  Agent,
-  { description: string; instructions: string; name: string; email: string }
->('agents/saveNewAgent', async ({ description, name, email }) => {
-  const response = await IpcService.send<Agent>(POST_AGENT_CHANNEL, {
-    params: {
-      description,
-      name,
-      email,
-    },
-  });
-  return response;
-});
 
 export const saveNewArtificialAssistant = createAsyncThunk<
   Agent,
@@ -270,7 +255,6 @@ const agentsSlice = createSlice({
   name: 'agents',
   initialState,
   reducers: {
-    agentDeleted: agentsAdapter.removeOne,
     agentsCleared: agentsAdapter.removeAll,
   },
   extraReducers: (builder) => {
@@ -307,10 +291,6 @@ const agentsSlice = createSlice({
         const agent = action.payload;
         agentsAdapter.setOne(state, agent);
       })
-      .addCase(saveNewAgent.fulfilled, (state, action) => {
-        const agent = action.payload;
-        agentsAdapter.addOne(state, agent);
-      })
       .addCase(saveNewArtificialAssistant.fulfilled, (state, action) => {
         const agent = action.payload;
         agentsAdapter.addOne(state, agent);
@@ -335,20 +315,12 @@ const agentsSlice = createSlice({
   },
 });
 
-export const { agentDeleted, agentsCleared } = agentsSlice.actions;
+export const { agentsCleared } = agentsSlice.actions;
 
 export default agentsSlice.reducer;
 
 export const { selectAll: selectAgents, selectById: selectAgentById } =
   agentsAdapter.getSelectors((state) => state.agents);
-
-export const selectAgentIds = createSelector(
-  // First, pass one or more "input selector" functions:
-  selectAgents,
-  // Then, an "output selector" that receives all the input results as arguments
-  // and returns a final result value
-  (agents) => agents.map((agent) => agent.id),
-);
 
 export const selectAssistants = createSelector(selectAgents, (agents) =>
   agents.filter((agent) => {

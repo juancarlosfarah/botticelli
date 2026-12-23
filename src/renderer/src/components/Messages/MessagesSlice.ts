@@ -3,15 +3,9 @@
 import {
   createAsyncThunk,
   createEntityAdapter,
-  createSelector,
   createSlice,
 } from '@reduxjs/toolkit';
-import {
-  DELETE_MESSAGE_CHANNEL,
-  GET_MESSAGES_CHANNEL,
-  GET_MESSAGE_CHANNEL,
-  POST_MESSAGE_CHANNEL,
-} from '@shared/channels';
+import { GET_MESSAGES_CHANNEL, POST_MESSAGE_CHANNEL } from '@shared/channels';
 import {
   GENERATE_RESPONSE_CHANNEL,
   POST_MANY_KEY_PRESS_EVENTS_CHANNEL,
@@ -22,9 +16,6 @@ import {
   PostManyKeyPressEventsResponse,
 } from '@shared/interfaces/Event';
 import {
-  DeleteOneMessageHandlerParams,
-  DeleteOneMessageParams,
-  DeleteOneMessageResponse,
   GenerateResponseHandlerParams,
   GenerateResponseParams,
   GenerateResponseResponse,
@@ -108,24 +99,6 @@ const checked = <T extends object | null>(
   }
   return response;
 };
-
-// thunk functions
-export const fetchMessage = createAsyncThunk(
-  'messages/fetchMessage',
-  async (query) => {
-    const response = await IpcService.send<{ message: any }>(
-      GET_MESSAGE_CHANNEL,
-      {
-        params: { query },
-      },
-    );
-
-    // debugging
-    log.debug(`fetchMessage response`);
-
-    return response;
-  },
-);
 
 export const fetchMessages = createAsyncThunk<
   GetManyMessagesResponse,
@@ -228,20 +201,6 @@ export const messagesChanged =
     }
   };
 
-export const deleteMessage = createAsyncThunk<
-  DeleteOneMessageResponse,
-  DeleteOneMessageHandlerParams
->('messages/deleteMessage', async (id) => {
-  await IpcService.send<DeleteOneMessageResponse, DeleteOneMessageParams>(
-    DELETE_MESSAGE_CHANNEL,
-    {
-      params: { id },
-    },
-  );
-  log.debug(`deleteMessage response`);
-  return id;
-});
-
 export const postManyKeyPressEvents = createAsyncThunk<
   PostManyKeyPressEventsResponse,
   PostManyKeyPressEventsParams
@@ -263,7 +222,6 @@ const messagesSlice = createSlice({
   name: 'messages',
   initialState,
   reducers: {
-    messageDeleted: messagesAdapter.removeOne,
     updateMessage: (state, action) => {
       messagesAdapter.updateOne(state, action.payload);
     },
@@ -327,22 +285,14 @@ const messagesSlice = createSlice({
           detail: action.error.message,
         };
         scrollToBottom();
-      })
-      .addCase(deleteMessage.fulfilled, messagesAdapter.removeOne);
+      });
   },
 });
 
-export const { messageDeleted, updateMessage } = messagesSlice.actions;
+export const { updateMessage } = messagesSlice.actions;
 
 export default messagesSlice.reducer;
 
-export const { selectAll: selectMessages, selectById: selectMessageById } =
-  messagesAdapter.getSelectors((state: RootState) => state.messages);
-
-export const selectMessageIds = createSelector(
-  // First, pass one or more "input selector" functions:
-  selectMessages,
-  // Then, an "output selector" that receives all the input results as arguments
-  // and returns a final result value
-  (messages) => messages.map((message) => message.id),
+export const { selectAll: selectMessages } = messagesAdapter.getSelectors(
+  (state: RootState) => state.messages,
 );

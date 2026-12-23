@@ -35,7 +35,7 @@ const existing = new Set<string>(Object.values(channels));
 
 /** A test for a channel, if there is one: not everything can be changed. */
 function testIfAny(name: string, checks: Record<string, Check>): void {
-  if (existing.has(name) || name === 'exchange:template:patch:one') {
+  if (existing.has(name)) {
     test(...channel(name, checks));
   }
 }
@@ -50,8 +50,8 @@ type Kind = {
   /** How a request says which entry it is about. */
   about: (id?: string) => Values;
   make: (app: App, name: string, values?: Values) => Promise<string>;
-  /** Everything that one can be made of. */
-  values: (app: App) => Promise<Values>;
+  /** Everything that one can be made of, if there is a request for that. */
+  values?: (app: App) => Promise<Values>;
   /** Where the entries are kept that it refers to, by the name in `values`. */
   links?: Record<string, string>;
 };
@@ -214,16 +214,6 @@ const INSTANCES: Kind[] = [
     about: byQuery,
     make: async (app, _name, { email } = {}) =>
       (await running(app, email as string)).exchanges[0],
-    values: async (app) => ({
-      instructions: 'Ask about the garden.',
-      cue: 'How is your garden?',
-      assistant: await make.assistant(app, 'Interviewer'),
-      triggers: await make.trigger(app, 'Goodbye'),
-    }),
-    links: {
-      triggers: `SELECT triggerId AS id FROM exchange_triggers_trigger
-        WHERE exchangeId = ?`,
-    },
   },
 ];
 
@@ -311,7 +301,7 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
   const refersTo =
     (nothing: string | null): Check =>
     async (app) => {
-      const values = { ...ownValues, ...(await kind.values(app)) } as Values;
+      const values = { ...ownValues, ...(await kind.values?.(app)) } as Values;
       const references = Object.keys(values).filter((key) =>
         [values[key]].flat().every(isId),
       );
@@ -340,7 +330,7 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
   const post = `${kind.channel}:post:one`;
   testIfAny(post, {
     async normal(app) {
-      const values = { ...ownValues, ...(await kind.values(app)) };
+      const values = { ...ownValues, ...(await kind.values?.(app)) };
       const { reply } = await app.send(post, { email: RESEARCHER, ...values });
       const id = idOf(reply);
       const row = await rowOf(app, table, id);
@@ -661,36 +651,34 @@ test(
   }),
 );
 
-for (const [name, wrap] of [
-  [
-    'event:key:press:post:many',
-    (one: Values): Values => ({ keyPressEvents: [one] }),
-  ],
-  [
-    'event:key:press:post:one',
-    (one: Values): Values => ({ keyPressEvent: one }),
-  ],
-] as const) {
-  const press = { key: 'T', timestamp: 1234, timeOrigin: 1798000000000.5 };
-  test(
-    ...channel(name, {
-      async normal(app) {
-        const { id } = await ask<{ id: string }>(
-          app,
-          'message:post',
-          await reply(app),
-        );
-        await ask(app, name, { messageId: id, ...wrap(press) });
-        const rows = await app.database.all(
-          'SELECT * FROM event WHERE messageId = ?',
-          id,
-        );
-        expect(rows).toHaveLength(1);
-        expect(rows[0]).toMatchObject(press);
-      },
-      'no-parameters': refuses(name),
-      'no-message': refuses(name, wrap(press)),
-      'unknown-message': refuses(name, { messageId: NOTHING, ...wrap(press) }),
+const PRESS = { key: 'T', timestamp: 1234, timeOrigin: 1798000000000.5 };
+
+test(
+  ...channel('event:key:press:post:many', {
+    async normal(app) {
+      const { id } = await ask<{ id: string }>(
+        app,
+        'message:post',
+        await reply(app),
+      );
+      await ask(app, 'event:key:press:post:many', {
+        messageId: id,
+        keyPressEvents: [PRESS],
+      });
+      const rows = await app.database.all(
+        'SELECT * FROM event WHERE messageId = ?',
+        id,
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject(PRESS);
+    },
+    'no-parameters': refuses('event:key:press:post:many'),
+    'no-message': refuses('event:key:press:post:many', {
+      keyPressEvents: [PRESS],
     }),
-  );
-}
+    'unknown-message': refuses('event:key:press:post:many', {
+      messageId: NOTHING,
+      keyPressEvents: [PRESS],
+    }),
+  }),
+);

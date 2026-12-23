@@ -1,7 +1,0 @@
-{
-  "id": "one-key-press",
-  "title": "A single key press is stored without what its time counts from",
-  "cases": ["channels/event:key:press:post:one/normal"],
-  "effect": "Nothing in the interface uses this request: chats store their key presses together, which works.",
-  "fix": "Remove the request, or store the value."
-}
