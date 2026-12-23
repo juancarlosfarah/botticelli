@@ -31,6 +31,11 @@ export default defineConfig({
   retries: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },
+  // CI runs them on different computers, as only the second needs a packed app
+  projects: [
+    { name: 'app', testIgnore: '**/packed.spec.ts' },
+    { name: 'packed', testMatch: '**/packed.spec.ts' },
+  ],
   reporter: [
     ['list'],
     ['json', { outputFile: path.join(RESULTS, 'tests.json') }],
