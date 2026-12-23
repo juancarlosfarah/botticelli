@@ -1,0 +1,7 @@
+{
+  "id": "input-method-enter",
+  "title": "Enter in an input method sends the unfinished reply",
+  "cases": ["interview/text/input-method"],
+  "effect": "Who writes Japanese, Chinese or Korean confirms words with the Enter key. The app takes that for the end of the reply and sends it.",
+  "fix": "Do not send on Enter while a word is being composed (`event.nativeEvent.isComposing`)."
+}
