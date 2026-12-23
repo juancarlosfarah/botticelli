@@ -14,6 +14,7 @@ import {
   goTo,
   interactionLink,
   signIn,
+  signOut,
 } from '../app/screens';
 import { expect, test } from '../app/test';
 import {
@@ -94,11 +95,11 @@ test(
     }
 
     // another researcher has settings of their own
-    await app.page.locator('.Sidebar').getByRole('button').last().click();
+    await signOut(app);
     await signIn(app, 'colleague@example.org');
     await goTo(app, '/settings');
     await expect(main(app)).toContainText(NOT_SET);
-    await app.page.locator('.Sidebar').getByRole('button').last().click();
+    await signOut(app);
     await signIn(app);
 
     await goTo(app, '/settings/edit');
@@ -218,18 +219,29 @@ test(
 const row = (app: App, provider: string): Locator =>
   main(app).locator('tbody > tr').filter({ hasText: provider });
 const status = (app: App): Locator => main(app).getByRole('status');
-/** Everything that the app has written to the disk, and what is on screen. */
-async function everywhere(app: App): Promise<string> {
-  const files = fs
+/** Everything that the app has written to the disk. */
+const onDisk = (app: App): string[] =>
+  fs
     .readdirSync(app.root, { recursive: true })
     .map((file) => path.join(app.root, String(file)))
-    .filter((file) => fs.statSync(file).isFile());
-  return [
-    ...files.map((file) => fs.readFileSync(file, 'latin1')),
-    await app.page.content(),
-    await app.page.evaluate(() => JSON.stringify({ ...localStorage })),
-    await app.database.everything().then(JSON.stringify),
-  ].join('\n');
+    .filter((file) => fs.statSync(file).isFile())
+    .map((file) => {
+      try {
+        return fs.readFileSync(file, 'latin1');
+      } catch (error) {
+        // on Windows, nobody can read what Chromium is using
+        const { code } = error as NodeJS.ErrnoException;
+        if (app.isRunning && code === 'EBUSY') return '';
+        throw error;
+      }
+    });
+function expectNoKey(texts: string[]): void {
+  for (const key of [API_KEY, 'sk-another-0123456789', 'sk-wrong-9876543210']) {
+    expect(
+      texts.some((text) => text.includes(key)),
+      key,
+    ).toBe(false);
+  }
 }
 /** Answers the question whether to remove a key, and returns the question. */
 const answerQuestion = (app: App, answer: boolean): Promise<void> =>
@@ -317,15 +329,13 @@ test(
     await ask(app, 'llm:connection:test', { provider: 'anthropic' });
     expect(used()).toMatchObject({ 'x-api-key': 'sk-another-0123456789' });
 
-    // neither of them is anywhere to be read
-    const written = await everywhere(app);
-    for (const secret of [
-      API_KEY,
-      'sk-another-0123456789',
-      'sk-wrong-9876543210',
-    ]) {
-      expect(written.includes(secret), secret).toBe(false);
-    }
+    // none of them is anywhere to be read
+    expectNoKey([
+      await page.content(),
+      await page.evaluate(() => JSON.stringify({ ...localStorage })),
+      JSON.stringify(await app.database.everything()),
+      ...onDisk(app),
+    ]);
 
     const remove = row(app, 'Anthropic').getByRole('button', {
       name: 'Remove key',
@@ -345,6 +355,8 @@ test(
     expect(await ask(app, 'llm:providers:status', {})).toMatchObject({
       providers: Array(4).fill({ saved: false }),
     });
+    await app.close();
+    expectNoKey(onDisk(app));
   },
 );
 
