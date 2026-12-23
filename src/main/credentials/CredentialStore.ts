@@ -3,11 +3,17 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-/** Encryption for stored keys; in the app, Electron's safeStorage. */
+/**
+ * Encryption for stored keys; in the app, Electron's safeStorage. `decrypt`
+ * also says whether to encrypt the key again: the operating system's own key
+ * has changed.
+ */
 export type Cipher = {
-  isAvailable(): boolean;
-  encrypt(plainText: string): Buffer;
-  decrypt(cipherText: Buffer): string;
+  isAvailable(): Promise<boolean>;
+  encrypt(plainText: string): Promise<Buffer>;
+  decrypt(
+    cipherText: Buffer,
+  ): Promise<{ result: string; shouldReEncrypt: boolean }>;
 };
 
 type StoredEntry = { value: string; updatedAt: string };
@@ -77,12 +83,12 @@ export class CredentialStore {
       if (!value) {
         throw new Error('The API key is empty.');
       }
-      if (!this.cipher.isAvailable()) {
+      if (!(await this.cipher.isAvailable())) {
         throw new SecureStorageUnavailableError();
       }
       const data = await this.read();
       data.entries[id] = {
-        value: this.cipher.encrypt(value).toString('base64'),
+        value: (await this.cipher.encrypt(value)).toString('base64'),
         updatedAt: new Date().toISOString(),
       };
       await this.write(data);
@@ -92,14 +98,23 @@ export class CredentialStore {
   /** Decrypts the key saved under an id, or returns null if there is none. */
   get(id: string): Promise<string | null> {
     return this.exclusive(async () => {
-      const entry = (await this.read()).entries[id];
+      const data = await this.read();
+      const entry = data.entries[id];
       if (!entry) {
         return null;
       }
-      if (!this.cipher.isAvailable()) {
+      if (!(await this.cipher.isAvailable())) {
         throw new SecureStorageUnavailableError();
       }
-      return this.cipher.decrypt(Buffer.from(entry.value, 'base64'));
+      const { result, shouldReEncrypt } = await this.cipher.decrypt(
+        Buffer.from(entry.value, 'base64'),
+      );
+      if (shouldReEncrypt) {
+        // the same key, encrypted with the operating system's new one
+        entry.value = (await this.cipher.encrypt(result)).toString('base64');
+        await this.write(data);
+      }
+      return result;
     });
   }
 
