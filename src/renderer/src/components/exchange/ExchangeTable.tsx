@@ -6,45 +6,18 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link as RouterLink } from 'react-router-dom';
 
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
-import BlockIcon from '@mui/icons-material/Block';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-// icons
-import FilterAltIcon from '@mui/icons-material/FilterAlt';
-import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
-import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
-import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
-import SearchIcon from '@mui/icons-material/Search';
-import Avatar from '@mui/joy/Avatar';
 import Box from '@mui/joy/Box';
-import Button from '@mui/joy/Button';
 import Checkbox from '@mui/joy/Checkbox';
-import Chip from '@mui/joy/Chip';
-import Divider from '@mui/joy/Divider';
-import Dropdown from '@mui/joy/Dropdown';
-import FormControl from '@mui/joy/FormControl';
-import FormLabel from '@mui/joy/FormLabel';
-import IconButton, { iconButtonClasses } from '@mui/joy/IconButton';
-import Input from '@mui/joy/Input';
 import Link from '@mui/joy/Link';
-import Menu from '@mui/joy/Menu';
-import MenuButton from '@mui/joy/MenuButton';
-import MenuItem from '@mui/joy/MenuItem';
-import Modal from '@mui/joy/Modal';
-import ModalClose from '@mui/joy/ModalClose';
-import ModalDialog from '@mui/joy/ModalDialog';
-import Option from '@mui/joy/Option';
-import Select from '@mui/joy/Select';
 import Sheet from '@mui/joy/Sheet';
 import Table from '@mui/joy/Table';
 import Typography from '@mui/joy/Typography';
-import { ColorPaletteProp } from '@mui/joy/styles';
 
 import _ from 'lodash';
 
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import RowMenu from '../common/RowMenu';
+import SelectAll from '../common/SelectAll';
 import { deleteOneExchange, selectAllExchanges } from './ExchangesSlice';
 
 export default function ExchangeTable(): ReactElement {
@@ -88,25 +61,10 @@ export default function ExchangeTable(): ReactElement {
               <th
                 style={{ width: 48, textAlign: 'center', padding: '12px 6px' }}
               >
-                <Checkbox
-                  size="sm"
-                  indeterminate={
-                    selected.length > 0 && selected.length !== exchanges.length
-                  }
-                  checked={selected.length === exchanges.length}
-                  onChange={(event) => {
-                    setSelected(
-                      event.target.checked
-                        ? exchanges.map((row) => row.id)
-                        : [],
-                    );
-                  }}
-                  color={
-                    selected.length > 0 || selected.length === exchanges.length
-                      ? 'primary'
-                      : undefined
-                  }
-                  sx={{ verticalAlign: 'text-bottom' }}
+                <SelectAll
+                  entries={exchanges}
+                  selected={selected}
+                  onSelect={setSelected}
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>{t('Name')}</th>

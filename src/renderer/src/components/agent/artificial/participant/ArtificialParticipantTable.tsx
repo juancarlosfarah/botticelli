@@ -16,6 +16,7 @@ import { Order, getComparator, stableSort } from '@renderer/utils/sort';
 import _ from 'lodash';
 
 import RowMenu from '../../../common/RowMenu';
+import SelectAll from '../../../common/SelectAll';
 import { deleteAgent, selectArtificialParticipants } from '../../AgentsSlice';
 
 function ArtificialParticipantTable(): ReactElement {
@@ -59,23 +60,10 @@ function ArtificialParticipantTable(): ReactElement {
               <th
                 style={{ width: 48, textAlign: 'center', padding: '12px 6px' }}
               >
-                <Checkbox
-                  size="sm"
-                  indeterminate={
-                    selected.length > 0 && selected.length !== agents.length
-                  }
-                  checked={selected.length === agents.length}
-                  onChange={(event) => {
-                    setSelected(
-                      event.target.checked ? agents.map((row) => row.id) : [],
-                    );
-                  }}
-                  color={
-                    selected.length > 0 || selected.length === agents.length
-                      ? 'primary'
-                      : undefined
-                  }
-                  sx={{ verticalAlign: 'text-bottom' }}
+                <SelectAll
+                  entries={agents}
+                  selected={selected}
+                  onSelect={setSelected}
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>{t('Name')}</th>
