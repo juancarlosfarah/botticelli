@@ -1,0 +1,391 @@
+// SPDX-FileCopyrightText: 2026 the authors
+// SPDX-License-Identifier: AGPL-3.0-only
+import {
+  type ElectronApplication,
+  type Page,
+  _electron,
+} from '@playwright/test';
+import type { ChildProcess } from 'child_process';
+import { randomInt, randomUUID } from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+import { SimulatedModel } from '../model/simulatedModel';
+import { deleteFolder } from './cleanUp';
+import { Database } from './database';
+
+const REPOSITORY = path.resolve(__dirname, '..', '..');
+/** The instrumented build that `run.mjs` makes. */
+const BUILD = path.join(REPOSITORY, 'e2e', '.build', 'out', 'main', 'index.js');
+/** Where counts of what ran go, for the coverage report. */
+const COVERAGE = path.join(
+  process.env.E2E_RESULTS ?? path.join(REPOSITORY, 'e2e', '.results'),
+  'coverage',
+);
+
+export type AppOptions = {
+  /**
+   * Behave as an installed copy (the default) or as one run from its source,
+   * which keeps its database in the working folder.
+   */
+  installed?: boolean;
+  /** Files to put in the user data folder before the app starts. */
+  userData?: Record<string, string | Buffer>;
+  /** Settings of the bootstrap, which are described there. */
+  settings?: {
+    /** How long a provider may take, instead of five minutes. */
+    providerTimeoutMs?: number;
+    /** Whether the system can encrypt keys. */
+    secureStorage?: boolean;
+    /** Whether the person lets the app use the microphone (macOS). */
+    microphone?: boolean;
+    /** Only for tests of the guard: leave the app its usual folders. */
+    keepUsualFolders?: boolean;
+    /** Only for tests of the guard: a folder that is not the test's. */
+    root?: string;
+  };
+  /** Additional switches for Chromium. */
+  args?: string[];
+  env?: Record<string, string>;
+};
+
+type PreloadApi = {
+  electron: {
+    ipcRenderer: {
+      send(channel: string, ...args: unknown[]): void;
+      once(channel: string, listener: (...args: unknown[]) => void): void;
+    };
+  };
+};
+
+type E2EState = { dialogAnswers: unknown[]; saveCoverage(): void };
+type WithState = { __botticelliE2E: E2EState };
+
+type Noted = {
+  refused: string[];
+  opened: string[];
+  dialogs: { kind: 'save' | 'open'; options: Record<string, unknown> }[];
+  uncaught: string[];
+};
+
+/** Environment variables that the app under test may see. */
+function environment(
+  root: string,
+  extra: Record<string, string>,
+): Record<string, string> {
+  const kept = Object.entries(process.env).filter(
+    ([name, value]) =>
+      value !== undefined &&
+      // a real key must never reach a test
+      !/API_KEY|TOKEN|SECRET|PASSWORD/i.test(name) &&
+      !/^(ELECTRON|NODE|npm|yarn)_/i.test(name),
+  ) as [string, string][];
+  const home = path.join(root, 'home');
+  return {
+    ...Object.fromEntries(kept),
+    HOME: home,
+    USERPROFILE: home,
+    // the home folder of macOS's own functions
+    CFFIXED_USER_HOME: home,
+    XDG_CONFIG_HOME: path.join(home, '.config'),
+    XDG_CACHE_HOME: path.join(home, '.cache'),
+    APPDATA: path.join(home, 'AppData', 'Roaming'),
+    LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
+    ...extra,
+  };
+}
+
+/** A folder for one test, with everything that the app writes. */
+export function makeTestFolder(): string {
+  const root = fs.realpathSync(
+    // the run's own folder, set and deleted by playwright.config.ts
+    fs.mkdtempSync(path.join(process.env.E2E_FOLDERS ?? os.tmpdir(), 'test-')),
+  );
+  fs.writeFileSync(path.join(root, 'botticelli-e2e.marker'), '');
+  for (const folder of ['home', 'work', 'shell', 'user-data']) {
+    fs.mkdirSync(path.join(root, folder));
+  }
+  const { version } = JSON.parse(
+    fs.readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'),
+  );
+  fs.writeFileSync(
+    path.join(root, 'shell', 'package.json'),
+    // not the app's own name, which also names folders and the keychain item
+    JSON.stringify({ name: 'botticelli-e2e', version, main: 'bootstrap.cjs' }),
+  );
+  fs.copyFileSync(
+    path.join(__dirname, 'bootstrap.cjs'),
+    path.join(root, 'shell', 'bootstrap.cjs'),
+  );
+  return root;
+}
+
+/**
+ * The app under test, with a folder and a simulated model of its own. It can
+ * be closed, killed and started again, and keeps its data in between.
+ */
+export class App {
+  electron!: ElectronApplication;
+  page!: Page;
+  /** The process that was started, still known after it has ended. */
+  process!: ChildProcess;
+  /** The number of the app's own process, to end it. */
+  private pid!: number;
+  /** Errors that nothing in the interface caught. */
+  readonly pageErrors: string[] = [];
+  /** How many of the main process's errors `takeErrors` has returned. */
+  private errorsTaken = 0;
+
+  private constructor(
+    readonly root: string,
+    readonly model: SimulatedModel,
+    private readonly options: AppOptions,
+  ) {}
+
+  static async start(options: AppOptions = {}): Promise<App> {
+    const root = makeTestFolder();
+    for (const [name, content] of Object.entries({
+      // no test waits for the check for updates
+      'preferences.json': '{"checkForUpdates":false}',
+      ...options.userData,
+    })) {
+      fs.writeFileSync(path.join(root, 'user-data', name), content);
+    }
+    const app = new App(root, await SimulatedModel.start(), options);
+    try {
+      await app.open();
+    } catch (error) {
+      await app.dispose();
+      throw error;
+    }
+    return app;
+  }
+
+  /** Starts the app on the test's folder. */
+  async open(): Promise<void> {
+    const { installed = true, args = [], env = {}, settings } = this.options;
+    fs.mkdirSync(COVERAGE, { recursive: true });
+    this.electron = await _electron.launch({
+      args: [path.join(this.root, 'shell'), ...args],
+      cwd: path.join(this.root, 'work'),
+      env: environment(this.root, {
+        ...(installed ? { ELECTRON_FORCE_IS_PACKAGED: 'true' } : {}),
+        ...env,
+        BOTTICELLI_E2E: JSON.stringify({
+          root: this.root,
+          main: BUILD,
+          model: this.model.url,
+          coverage: COVERAGE,
+          show: process.env.E2E_SHOW === '1',
+          ...settings,
+        }),
+      }),
+    });
+    this.process = this.electron.process();
+    this.pid = this.process.pid as number;
+    // on Windows, that is a shell which has started the app
+    this.pid = await this.electron.evaluate(() => process.pid);
+    this.page = await this.electron.firstWindow();
+    this.page.on('pageerror', (error) =>
+      this.pageErrors.push(error.stack ?? String(error)),
+    );
+    await this.page.waitForFunction(
+      () => document.getElementById('root')?.childElementCount,
+    );
+  }
+
+  /** Quits the app as a person would, and waits until it has ended. */
+  async close(): Promise<void> {
+    await this.savePageCoverage();
+    await this.electron.close();
+  }
+
+  /**
+   * Ends the app without any warning, like a crash or a power cut. This is
+   * also how each test ends: quitting takes a busy computer much longer.
+   */
+  async kill(): Promise<void> {
+    const ended = this.electron.waitForEvent('close');
+    try {
+      await this.savePageCoverage();
+      await this.electron.evaluate(() =>
+        (globalThis as unknown as WithState).__botticelliE2E.saveCoverage(),
+      );
+    } finally {
+      process.kill(this.pid, 'SIGKILL');
+      await ended;
+    }
+  }
+
+  /** Stops everything and deletes the test's folder, whatever went wrong. */
+  async dispose(): Promise<void> {
+    try {
+      if (this.isRunning) await this.kill();
+    } finally {
+      await this.model.stop();
+      deleteFolder(this.root);
+    }
+  }
+
+  get isRunning(): boolean {
+    // there is no process if the app did not even start
+    const { exitCode, signalCode } = this.process ?? {};
+    return exitCode === null && signalCode === null;
+  }
+
+  /** The path of a file in the test's own folder, outside the app's. */
+  file(name: string): string {
+    return path.join(this.root, 'work', name);
+  }
+
+  /** The user data folder of the app. */
+  get userData(): string {
+    return path.join(this.root, 'user-data');
+  }
+
+  /** The app's database, read without the app. */
+  get database(): Database {
+    return new Database(
+      path.join(
+        this.options.installed === false
+          ? path.join(this.root, 'work')
+          : this.userData,
+        'database.sqlite',
+      ),
+    );
+  }
+
+  /**
+   * Everything the app has logged so far. The log is in the home folder on
+   * macOS, and in the user data folder on other systems.
+   */
+  get log(): string {
+    return fs
+      .readdirSync(this.root, { recursive: true })
+      .map(String)
+      .filter((file) => path.basename(file) === 'main.log')
+      .map((file) => fs.readFileSync(path.join(this.root, file), 'utf8'))
+      .join('\n');
+  }
+
+  /**
+   * Sends a request to the main process as the interface does, through the
+   * preload script, and says whether an answer came within `timeoutMs`.
+   */
+  send<Reply>(
+    channel: string,
+    params?: unknown,
+    timeoutMs = 5_000,
+  ): Promise<{ answered: boolean; reply: Reply | null }> {
+    return this.page.evaluate(
+      ([name, payload, responseChannel, timeout]) =>
+        new Promise<never>((resolve) => {
+          const { ipcRenderer } = (window as unknown as PreloadApi).electron;
+          ipcRenderer.once(responseChannel, (reply) =>
+            resolve({ answered: true, reply } as never),
+          );
+          ipcRenderer.send(name, { params: payload, responseChannel });
+          setTimeout(
+            () => resolve({ answered: false, reply: null } as never),
+            timeout,
+          );
+        }),
+      [
+        channel,
+        params,
+        // like the interface's own reply channels, but never the same twice
+        `${channel}:response:${Date.now()}${randomInt(1e9)}`,
+        timeoutMs,
+      ] as const,
+    );
+  }
+
+  /** The answer to a request, or `null` without one. */
+  async request<Reply>(
+    channel: string,
+    params?: unknown,
+    timeoutMs?: number,
+  ): Promise<Reply | null> {
+    return (await this.send<Reply>(channel, params, timeoutMs)).reply;
+  }
+
+  /**
+   * What the bootstrap has noted since the app was first started: refused
+   * addresses, opened links, dialogs and errors that nothing caught.
+   */
+  noted(): Noted {
+    const noted: Noted = { refused: [], opened: [], dialogs: [], uncaught: [] };
+    const file = path.join(this.root, 'noted.jsonl');
+    const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    for (const line of lines.split('\n').filter(Boolean)) {
+      const { kind, what } = JSON.parse(line);
+      noted[kind as keyof Noted].push(what);
+    }
+    return noted;
+  }
+
+  /**
+   * Waits until the app has answered what the interface has asked for so far.
+   * Requests are answered in turn, so the answer to a last one comes after
+   * the answers to all others.
+   */
+  async settle(): Promise<void> {
+    // a page asks for its data right after it has been drawn
+    await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
+    await this.request('experiment:get:one', { query: { id: 'nothing' } });
+    await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
+  }
+
+  /**
+   * The errors so far that nothing caught, in the interface and in the main
+   * process. Asking for them also forgets them: a test that expects one asks
+   * before it ends, because no other test may have any.
+   */
+  async takeErrors(): Promise<string[]> {
+    if (this.isRunning) await this.settle();
+    const inMainProcess = this.noted().uncaught.slice(this.errorsTaken);
+    this.errorsTaken += inMainProcess.length;
+    return [...this.pageErrors.splice(0), ...inMainProcess];
+  }
+
+  /** Chooses the file of the next save or open dialog. */
+  async answerDialog(filePath: string): Promise<void> {
+    await this.electron.evaluate((_electronModule, file) => {
+      (globalThis as unknown as WithState).__botticelliE2E.dialogAnswers.push({
+        canceled: false,
+        filePath: file,
+        filePaths: [file],
+      });
+    }, filePath);
+  }
+
+  /** Saves what ran in the interface; the main process saves its own. */
+  private async savePageCoverage(): Promise<void> {
+    // there is no page if the app has failed to start
+    if (this.page?.isClosed() ?? true) return;
+    const session = await this.page.context().newCDPSession(this.page);
+    const contexts: number[] = [];
+    session.on('Runtime.executionContextCreated', ({ context }) =>
+      contexts.push(context.id),
+    );
+    // announces the page's context and the preload script's isolated one
+    await session.send('Runtime.enable');
+    for (const contextId of contexts) {
+      const { result } = await session.send('Runtime.evaluate', {
+        contextId,
+        returnByValue: true,
+        expression: `JSON.stringify(Object.fromEntries(
+          Object.entries(globalThis.__coverage__ ?? {})
+            .map(([file, { s, f, b }]) => [file, { s, f, b }])))`,
+      });
+      if (result.value && result.value !== '{}') {
+        fs.writeFileSync(
+          path.join(COVERAGE, `interface-${randomUUID()}.json`),
+          result.value,
+        );
+      }
+    }
+    await session.detach();
+  }
+}

@@ -1,0 +1,78 @@
+# Personas take part in complete interviews with the app, on each system that
+# Botticelli is built for (see e2e/README.md). Every job keeps its dashboard
+# as a workflow artifact: download it and open dashboard.html.
+name: End-to-end tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            runner: macos-15
+          - name: Windows
+            runner: windows-2022
+          - name: Linux
+            runner: ubuntu-22.04
+            # the app needs a display
+            display: xvfb-run -a
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows would give files its own line endings, and then a test
+      # of a script that starts with `#!` does not load (Vite 4 looks for `\n`)
+      - name: Keep line endings as they are
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # shared with build.yml
+      - uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+
+      # in case sqlite3 is built from source: node-gyp 9 needs distutils
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - name: Run the tests
+        run: ${{ matrix.display }} node e2e/run.mjs
+
+      - name: Keep the dashboard
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.name }}
+          path: e2e/.results
+          include-hidden-files: true
+          retention-days: 14

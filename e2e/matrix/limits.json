@@ -1,0 +1,18 @@
+[
+  {
+    "what": "Real language models",
+    "why": "A server on the same computer stands in for every provider, so the suite needs no key and no network. What a real model answers is not tested at all."
+  },
+  {
+    "what": "The quality of the interviews",
+    "why": "The simulated model gives fixed replies. The suite shows that the right prompts are sent and that the right things are stored, not that the questions are good ones."
+  },
+  {
+    "what": "Real participants",
+    "why": "The first three personas take part as the study's participants did as a group, in rounded ranges of what the study's article reports: how long their replies and interviews are. How they type is invented, and so is everything they say."
+  },
+  {
+    "what": "Other keyboards",
+    "why": "Personas press the keys of a US keyboard. No other layout and no input method of the system is tested."
+  }
+]

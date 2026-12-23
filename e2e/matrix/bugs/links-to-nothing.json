@@ -1,0 +1,10 @@
+{
+  "id": "links-to-nothing",
+  "title": "Links to templates that do not exist are stored",
+  "cases": [
+    "channels/interaction:template:post:one/unknown-reference",
+    "channels/simulation:post:one/unknown-reference"
+  ],
+  "effect": "If a template was deleted in the meantime, a new Interaction template or Simulation gets a link that leads nowhere.",
+  "fix": "Skip what does not exist, as new Experiments do."
+}
