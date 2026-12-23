@@ -39,9 +39,10 @@ export class GetMessagesChannel implements IpcChannel {
     log.debug(`getting messages for exchange:`, exchangeId);
 
     const messageRepository = AppDataSource.getRepository(Message);
-    const messages = await messageRepository.findBy({
-      exchange: { id: exchangeId },
-    });
+    // without an id, every message would fit
+    const messages = exchangeId
+      ? await messageRepository.findBy({ exchange: { id: exchangeId } })
+      : [];
 
     // debug
     log.debug(`got ${messages?.length} messages`);
