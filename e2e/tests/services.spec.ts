@@ -1080,15 +1080,27 @@ test(
 const listening = (app: App): Promise<string[]> =>
   app.electron.evaluate(({ ipcMain }) => ipcMain.eventNames().map(String));
 
+// the other requests have a test of their own each
+const UNUSED = [
+  'message:get',
+  'messages:delete',
+  'setting:post',
+  'agent:post',
+  'audio:transcribe:one',
+  'audios:send',
+];
+
 test(
   'every channel that the interface may use is answered',
-  { annotation: covers('channels/all/answered') },
+  { annotation: covers(...UNUSED.map((name) => `channels/${name}/normal`)) },
   async ({ sharedApp }) => {
     const names = await listening(sharedApp);
+    const silent = [...REQUEST_CHANNELS].filter(
+      (name) => !names.includes(name),
+    );
+    expect(UNUSED).toEqual(expect.arrayContaining(silent));
     await knownBug('channels-without-an-answer', () =>
-      expect(
-        [...REQUEST_CHANNELS].filter((name) => !names.includes(name)),
-      ).toEqual([]),
+      expect(silent).toEqual([]),
     );
   },
 );

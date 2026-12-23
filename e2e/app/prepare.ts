@@ -37,11 +37,8 @@ export async function saveKeys(app: App): Promise<void> {
   }
 }
 
-/**
- * Brings an Experiment with its participants into the app, signs in and
- * opens the Experiment's page.
- */
-export async function prepare(
+/** Brings an Experiment with its participants into the app. */
+export async function bring(
   app: App,
   plan: ExperimentPlan,
   participants: Participant[] = [{ name: 'Robin Example' }],
@@ -71,7 +68,17 @@ export async function prepare(
       email: RESEARCHER,
     });
   }
-  await signIn(app);
-  await goTo(app, `/experiments/${experiment.id}`);
   return { id: experiment.id, protocol, participants };
+}
+
+/** Does so as well, and then signs in and opens the Experiment's page. */
+export async function prepare(
+  app: App,
+  plan: ExperimentPlan,
+  participants?: Participant[],
+): Promise<Prepared> {
+  const prepared = await bring(app, plan, participants);
+  await signIn(app);
+  await goTo(app, `/experiments/${prepared.id}`);
+  return prepared;
 }

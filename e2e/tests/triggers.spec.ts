@@ -438,7 +438,7 @@ for (const [kind, replies] of [
 
 test(
   'without a Trigger, an Exchange goes on until the researcher ends it',
-  { annotation: covers('triggers/none/normal') },
+  { annotation: covers('triggers/manual/normal') },
   async ({ app }) => {
     const { page } = app;
     const prepared = await prepare(
