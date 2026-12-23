@@ -385,6 +385,7 @@
           "source": "src/main/llm/http.ts",
           "cases": {
             "retried": "After a rate limit, a server error or a broken connection, the app waits and tries again, twice at most, with the same request.",
+            "cut-off": "It also tries again if the connection breaks in the middle of the answer.",
             "given-up": "If that does not help, it says what the provider said and stores no Question. The reply is kept and sent with the next one.",
             "retry-after": "If the provider names a time to wait, the app waits that long.",
             "timeout": "A provider that does not answer in time is asked again, twice at most.",
