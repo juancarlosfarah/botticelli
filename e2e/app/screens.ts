@@ -100,8 +100,14 @@ export async function interactionLink(
   interaction: string,
   name: 'Start' | 'Resume' | 'View',
 ): Promise<Locator> {
-  const headers = await app.page.locator('thead th').allInnerTexts();
-  const column = headers.findIndex((header) => header.trim() === interaction);
+  const headers = app.page.locator('thead th');
+  await expect(
+    headers.filter({ hasText: interaction }),
+    `the column of "${interaction}"`,
+  ).not.toHaveCount(0);
+  const column = (await headers.allInnerTexts()).findIndex(
+    (header) => header.trim() === interaction,
+  );
   return participantRow(app, participant)
     .locator(':scope > td')
     .nth(column)

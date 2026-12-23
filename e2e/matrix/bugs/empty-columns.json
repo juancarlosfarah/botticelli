@@ -1,0 +1,7 @@
+{
+  "id": "empty-columns",
+  "title": "The list of Exchanges shows neither messages nor participants",
+  "cases": ["screens/exchanges/normal"],
+  "effect": "The columns \"Number of Messages\" and \"Participant\" say 0 and \"—\" for every Exchange, because the list is loaded without them.",
+  "fix": "Load the messages and the participant with the list."
+}

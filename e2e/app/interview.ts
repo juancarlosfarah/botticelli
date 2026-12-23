@@ -3,6 +3,7 @@
 import { expect } from '@playwright/test';
 
 import type { ProtocolExchange, ProtocolInteraction } from '../checks/protocol';
+import { firedWith, isJudging } from '../checks/triggers';
 import type { ModelCall } from '../model/simulatedModel';
 import { type Persona, randomFor } from '../personas/personas';
 import type { Random } from '../personas/random';
@@ -34,8 +35,10 @@ export type Sent = {
   /** The computer's clock before the first key and after sending. */
   from: number;
   until: number;
-  /** The request it led to; a rating leads to none. */
+  /** The request for the Question that it led to; a rating leads to none. */
   call: ModelCall | null;
+  /** All requests it led to, in order: the evaluators' as well. */
+  calls: ModelCall[];
 };
 
 /** What happened in one Exchange, in order. */
@@ -54,8 +57,9 @@ const shownText = async ({ page }: App): Promise<string> =>
   (await page.locator('body').innerText()).replace(/\s+/g, ' ');
 
 /** Writes and sends one reply, and waits for the Interviewer's Question. */
-async function replyTo(
+export async function replyTo(
   app: App,
+  exchange: ProtocolExchange,
   persona: Persona,
   random: Random,
 ): Promise<Sent> {
@@ -76,8 +80,11 @@ async function replyTo(
     }
   }
   const until = Date.now();
-  await expect.poll(() => model.chats.length).toBe(before + 1);
-  const call = model.chats[before];
+  const question = (): ModelCall | undefined =>
+    model.chats.slice(before).find((call) => !isJudging(exchange, call));
+  await expect.poll(question).toBeTruthy();
+  const call = question() as ModelCall;
+  // it appears once the evaluators have judged the conversation with it
   await expect(page.getByText(String(call.answer))).toBeVisible();
   return {
     text: typed(planned),
@@ -86,6 +93,7 @@ async function replyTo(
     from,
     until,
     call,
+    calls: model.chats.slice(before),
   };
 }
 
@@ -105,6 +113,7 @@ async function rate(
     from,
     until: Date.now(),
     call: null,
+    calls: [],
   };
 }
 
@@ -123,11 +132,14 @@ async function holdExchange(
   if (exchange.inputType === 'scale') {
     sent.push(await rate(app, persona.rate(random)));
   } else {
-    for (let n = 1; n <= exchange.replies + extraReplies; n += 1) {
-      // the Trigger must not fire before the last reply that it needs
-      if (n > exchange.replies) await expect(done).toBeVisible();
-      else await expect(done).toBeHidden();
-      sent.push(await replyTo(app, persona, random));
+    while (!firedWith({ exchange, sent })) {
+      // the Trigger must not have fired before the reply that it needs
+      await expect(done).toBeHidden();
+      sent.push(await replyTo(app, exchange, persona, random));
+    }
+    for (let n = 0; n < extraReplies; n += 1) {
+      await expect(done).toBeVisible();
+      sent.push(await replyTo(app, exchange, persona, random));
     }
   }
   await expect(done).toBeVisible();
@@ -181,10 +193,10 @@ export async function holdInteraction(
     .poll(() => shownText(app))
     .toContain(plain(interaction.participantInstructionsOnComplete));
   await page.getByRole('link', { name: 'Back' }).click();
-  // the model is asked once for each reply that is no rating, and no more
-  const answered = exchanges.flatMap(({ sent }) =>
-    sent.filter(({ call }) => call),
+  // every request belongs to a reply; a rating leads to none
+  const calls = exchanges.flatMap(({ sent }) =>
+    sent.flatMap((item) => item.calls),
   );
-  expect(model.chats).toHaveLength(callsBefore + answered.length);
+  expect(model.chats).toHaveLength(callsBefore + calls.length);
   return { interaction, exchanges };
 }

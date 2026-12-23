@@ -1,0 +1,7 @@
+{
+  "id": "export-key-times",
+  "title": "Exported key press times lose their decimals",
+  "cases": ["files/export/key-times"],
+  "effect": "The app records when each key was pressed to a tenth of a millisecond, and the database keeps that. When the app reads the times back for an export, TypeORM cuts them to whole milliseconds, so the file differs from the database by up to 1 ms per key.",
+  "fix": "Declare the column of `Event.timestamp` as `integer` by name instead of leaving it to the type `Number`, which TypeORM reads with `parseInt`. The database stays the same."
+}

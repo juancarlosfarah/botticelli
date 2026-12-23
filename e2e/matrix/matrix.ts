@@ -1,11 +1,38 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
 
 import type { Persona } from '../personas/personas';
 import scenarios from '../personas/scenarios.json';
-import bugs from './bugs.json';
 import matrix from './matrix.json';
+
+/**
+ * A known bug, with the cases of the matrix that it breaks. Each has a file of
+ * its own in `bugs/`, named after its id, which goes away with the bug: so two
+ * fixes never change the same file.
+ */
+export type Bug = {
+  id: string;
+  title: string;
+  cases: string[];
+  effect: string;
+  fix: string;
+};
+
+const bugsFolder = path.join(__dirname, 'bugs');
+const bugs: Bug[] = (
+  fs.existsSync(bugsFolder) ? fs.readdirSync(bugsFolder) : []
+).map((file) =>
+  JSON.parse(fs.readFileSync(path.join(bugsFolder, file), 'utf8')),
+);
+
+const bugOf = (id: string): Bug => {
+  const bug = bugs.find((candidate) => candidate.id === id);
+  if (!bug) throw new Error(`there is no known bug "${id}"`);
+  return bug;
+};
 
 /** How a test says what it checks, for the dashboard. */
 type Annotation = { type: string; description: string };
@@ -48,18 +75,18 @@ export const interview = (
 
 /**
  * An expectation that the app does not meet yet, because of a bug listed in
- * `bugs.json` with the cases that it breaks. Only this expectation may fail,
+ * `bugs/` with the cases that it breaks. Only this expectation may fail,
  * everything around it has to hold. Once the bug is fixed the test fails,
- * until the mark is removed.
+ * until the mark is removed. If the expectation is a longer story, `failure`
+ * says how it ends for now, so that no other failure hides behind the bug.
  */
 export async function knownBug(
   id: string,
   expectation: () => unknown,
+  failure?: RegExp,
 ): Promise<void> {
   const { annotations } = test.info();
-  const broken = (bugs as { id: string; cases: string[] }[])
-    .filter((bug) => bug.id === id)
-    .flatMap((bug) => bug.cases.map(knownCase));
+  const broken = bugOf(id).cases.map(knownCase);
   if (
     !annotations.some(
       ({ type, description = '' }) =>
@@ -70,9 +97,23 @@ export async function knownBug(
   }
   try {
     await expectation();
-  } catch {
+  } catch (error) {
+    if (failure && !failure.test(String(error))) throw error;
     annotations.push({ type: 'known-bug', description: id });
     return;
   }
   throw new Error(`${id} is fixed: check this without knownBug from now on`);
+}
+
+/**
+ * Checks one case of the matrix, for tests that go through many of them: if
+ * the files in `bugs/` say that a bug breaks it, it has to fail.
+ */
+export async function expectCase(
+  id: string,
+  expectation: () => unknown,
+): Promise<void> {
+  const bug = bugs.find(({ cases: broken }) => broken.includes(id));
+  if (bug) await knownBug(bug.id, expectation);
+  else await expectation();
 }
