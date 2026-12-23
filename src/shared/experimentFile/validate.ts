@@ -443,7 +443,8 @@ export function validateExperimentFile(value: unknown): ValidationResult {
 export function parseExperimentFile(text: string): ValidationResult {
   let value: unknown;
   try {
-    value = JSON.parse(text);
+    // some editors begin a file with a byte order mark
+    value = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     return { ok: false, errors: ['The file is not valid JSON.'] };
   }
