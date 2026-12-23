@@ -15,8 +15,9 @@ import Stack from '@mui/joy/Stack';
 import Typography from '@mui/joy/Typography';
 
 import { MESSAGES_CHANGED_CHANNEL } from '@shared/channels';
+import InputType from '@shared/enums/InputType';
 import { MessagesChanged } from '@shared/interfaces/Message';
-import { msUntilTimeTrigger } from '@shared/quiet/triggers';
+import { msUntilTimeTrigger, reachedHardLimit } from '@shared/quiet/triggers';
 
 import robot from '../../assets/robot.png';
 import { AppDispatch, RootState } from '../../store';
@@ -96,16 +97,29 @@ export default function MessagesPane({
     }
   }, [exchange]);
 
+  // we calculate the number of user messages to
+  // calculate whether we have reached the hard limit
+  const numUserMessages = messages.filter(
+    (message) => message?.sender?.id === participantId,
+  ).length;
+
+  // hard complete is when we've reached the hard limit
+  const hardComplete = reachedHardLimit(exchange?.hardLimit, numUserMessages);
+  // the app may have been closed between the last reply and the check
+  const unchecked = hardComplete && !status.includes(exchangeId);
+
   // elapsed-time Trigger: ask the main process to re-check the Trigger when
   // the time condition falls due, even if the participant is idle
   useEffect(() => {
     if (readOnly || !exchange || exchange.completed || exchange.dismissed) {
       return undefined;
     }
-    const wait = msUntilTimeTrigger(
-      { afterSeconds: exchange.timeLimit },
-      { participantReplies: 0, startedAt: exchange.startedAt },
-    );
+    const wait = unchecked
+      ? 0
+      : msUntilTimeTrigger(
+          { afterSeconds: exchange.timeLimit },
+          { participantReplies: 0, startedAt: exchange.startedAt },
+        );
     if (wait === null) {
       return undefined;
     }
@@ -117,6 +131,7 @@ export default function MessagesPane({
   }, [
     exchangeId,
     readOnly,
+    unchecked,
     exchange?.startedAt,
     exchange?.timeLimit,
     exchange?.completed,
@@ -127,27 +142,15 @@ export default function MessagesPane({
     return <>{t('Exchange Not Found')}</>;
   }
 
-  // completed is flagged when we reached the soft limit
-  const showParticipantInstructionsOnComplete =
-    exchange.completed && exchange.participantInstructionsOnComplete;
-
-  // we calculate the number of user messages to
-  // calculate whether we have reached the hard limit
-  const numUserMessages = messages.filter(
-    (message) => message?.sender?.id === participantId,
-  ).length;
-
-  // hard complete is when we've reached the hard limit
-  const hardComplete =
-    exchange.completed &&
-    exchange.hardLimit &&
-    numUserMessages >= exchange.hardLimit;
-
-  // the message showed upon reaching the hard limit is slightly
-  // different to the one we show when the soft limit is reached
-  const messageOnComplete = hardComplete
-    ? t('This exchange has been marked as completed. Please click **Done**.')
-    : exchange.participantInstructionsOnComplete;
+  // the researcher can write a message for each limit; there is one of our
+  // own for when "Done" would not be anywhere else on the screen
+  const messageOnComplete =
+    (hardComplete
+      ? exchange.participantInstructionsOnHardComplete
+      : exchange.participantInstructionsOnComplete) ||
+    (hardComplete || exchange.inputType === InputType.Scale
+      ? t('This exchange has been marked as completed. Please click **Done**.')
+      : '');
 
   const handleDismiss = (): void => {
     dispatch(dismissExchange(exchangeId));
@@ -274,7 +277,7 @@ export default function MessagesPane({
                 </div>
               </Alert>
             )}
-            {showParticipantInstructionsOnComplete && (
+            {exchange.completed && messageOnComplete && (
               <Alert
                 variant="soft"
                 color="success"
