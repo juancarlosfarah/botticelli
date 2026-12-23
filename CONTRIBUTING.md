@@ -43,6 +43,8 @@ source, follow [Voice input](docs/releasing.md#voice-input).
 
 - Branch from `main` and open a pull request into `main`.
 - Add tests for new behaviour. `yarn test` runs them (Vitest).
+  `yarn test:e2e` runs the whole app too, with personas who take part in
+  interviews: see [End-to-end tests](e2e/README.md).
 - Format and lint the files you changed, for example
   `yarn prettier --write src/main/foo.ts` and `yarn eslint src/main/foo.ts`.
   (`yarn format` and `yarn lint` change the whole repository, including files
