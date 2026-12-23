@@ -432,6 +432,23 @@ test(
 );
 
 test(
+  'an answer that breaks off is asked for again',
+  { annotation: covers('providers/failures/cut-off') },
+  async ({ sharedApp: app }) => {
+    await saveAllKeys(app);
+    const all = await talks(app, 'cut-off');
+    await expectCase('providers/failures/cut-off', () =>
+      withEach(all, async ({ calls, next, talk }) => {
+        next({ fault: 'cut-off' }, 'What did you hear?');
+        const { content } = await talk.say('It was quiet.');
+        expect(content).toBe('What did you hear?');
+        expect(calls()).toHaveLength(2);
+      }),
+    );
+  },
+);
+
+test(
   'a provider that names a time to wait is asked again only then',
   { annotation: covers('providers/failures/retry-after') },
   async ({ sharedApp: app }) => {
