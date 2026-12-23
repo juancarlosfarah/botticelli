@@ -290,6 +290,53 @@ test.describe('with everything that voice input needs', () => {
   );
 
   test(
+    'the participant is told if a recording or the reply cannot be stored',
+    {
+      annotation: covers(
+        'voice/failures/recording-not-stored',
+        'voice/failures/reply-not-stored',
+      ),
+    },
+    async ({ app }) => {
+      const alert = app.page.getByRole('alert');
+      const onFullDisk = async (
+        table: string,
+        act: () => Promise<void>,
+      ): Promise<void> => {
+        await app.database.change(
+          `CREATE TRIGGER full BEFORE INSERT ON ${table}
+             BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
+        );
+        await act();
+        await app.database.change('DROP TRIGGER full');
+      };
+      await begin(app);
+      await onFullDisk('audio', async () => {
+        await recordButton(app).click();
+        await expect(app.page.getByText('Recording: 1s')).toBeVisible();
+        await recordButton(app).click();
+        await expect(alert).toContainText('recording could not be stored');
+      });
+      await expect(unsent(app)).toHaveCount(0);
+      expect(recordings(app)).toEqual([]);
+
+      await record(app);
+      await expect(alert).toBeHidden();
+      await onFullDisk('message', async () => {
+        app.transcripts(' I heard a bell.\n');
+        await sendButton(app).click();
+        await expect(alert).toContainText('message could not be sent');
+      });
+      await expect(unsent(app)).toHaveCount(1);
+      await send(app, ' I heard a bell.\n');
+      await expect(alert).toBeHidden();
+      expect((await storedExchanges(app))[0].messages[1].content).toBe(
+        'I heard a bell.',
+      );
+    },
+  );
+
+  test(
     'the participant is told if there is no microphone',
     { annotation: covers('voice/failures/no-microphone') },
     async ({ app }) => {

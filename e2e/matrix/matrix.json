@@ -2588,7 +2588,9 @@
           "cases": {
             "program": "If a recording cannot be turned into text, the participant is told, and can send it again.",
             "no-programs": "The same if the programs or their model are not there.",
-            "no-microphone": "If there is no microphone, or no permission to use it, the participant is told."
+            "no-microphone": "If there is no microphone, or no permission to use it, the participant is told.",
+            "recording-not-stored": "If a recording cannot be stored, the participant is told, and nothing of it is left.",
+            "reply-not-stored": "If the reply cannot be stored, the participant is told, and can send it again."
           }
         }
       ]

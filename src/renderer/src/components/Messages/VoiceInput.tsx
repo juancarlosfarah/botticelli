@@ -226,24 +226,23 @@ export default function VoiceInput({
         console.log('[DEBUG] audioBlob size:', audioBlob.size);
         console.log('[DEBUG] audioBlob type:', audioBlob.type);
 
-        const audioUrl = URL.createObjectURL(audioBlob);
         audioChunksRef.current = [];
 
         console.log('front end saveNewAudio');
-        const newAudio = await dispatch(
-          saveNewAudio({
-            exchangeId,
-            blob: audioBlob,
-            interactionId,
-          }),
-        ).unwrap();
-
-        const newChunk: AudioChunk = {
-          url: audioUrl,
-          blob: audioBlob,
-          id: newAudio.id,
-        };
-        setAudioChunks((prev) => [...prev, newChunk]);
+        try {
+          const { id } = await dispatch(
+            saveNewAudio({
+              exchangeId,
+              blob: audioBlob,
+              interactionId,
+            }),
+          ).unwrap();
+          const url = URL.createObjectURL(audioBlob);
+          setAudioChunks((prev) => [...prev, { url, blob: audioBlob, id }]);
+        } catch (err) {
+          console.error('Storing the recording failed:', err);
+          setProblem(t('Your recording could not be stored. Record it again.'));
+        }
       };
     }
   };
