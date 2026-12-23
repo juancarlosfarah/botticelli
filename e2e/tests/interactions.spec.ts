@@ -16,7 +16,7 @@ import {
 import { type Prepared, prepare } from '../app/prepare';
 import { goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 import { STUDY_PERSONAS } from '../personas/personas';
 
 const [persona] = STUDY_PERSONAS;
@@ -274,9 +274,7 @@ test(
       `SELECT name, inputType, timeLimit, softLimit FROM exchange_template
         ORDER BY name`,
     );
-    await knownBug('simulation-copies-less', () =>
-      expect(copies).toEqual(templates),
-    );
+    expect(copies).toEqual(templates);
 
     // Simulations cannot run yet, and the page does not pretend otherwise
     await expect(row.getByRole('link', { name: 'Start' })).toHaveCSS(
