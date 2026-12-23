@@ -87,6 +87,7 @@
   },
   "packageManager": "yarn@4.1.1",
   "resolutions": {
-    "vite": "4.5.2"
+    "vite": "4.5.2",
+    "app-builder-lib@npm:26.18.1": "patch:app-builder-lib@npm%3A26.18.1#~/.yarn/patches/app-builder-lib-npm-26.18.1-5cf98747c7.patch"
   }
 }
