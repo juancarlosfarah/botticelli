@@ -122,16 +122,14 @@ test(
       const cells = (name: string): Promise<string[]> =>
         listRow(app, name).locator('td').allInnerTexts();
       await expect(listRow(app, 'The way')).toBeVisible();
-      const [, name, description, , assistant] = await cells('The way');
-      expect([name, description, assistant]).toEqual([
+      const [, ...texts] = await cells('The way');
+      expect(texts.slice(0, 5)).toEqual([
         'The way',
         'About the way.',
+        '3',
         exchanges[0].exchange.interviewer.name,
+        robin.name,
       ]);
-      await knownBug('empty-columns', async () => {
-        const [, , , number, , participant] = await cells('The way');
-        expect([number, participant]).toEqual(['3', robin.name]);
-      });
       await listRow(app, 'The weather')
         .getByRole('link', { name: 'View' })
         .click();

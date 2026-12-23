@@ -34,6 +34,11 @@ export class GetManyExchangesChannel extends GetManyChannel {
 
       const exchanges = await exchangeRepository.find({
         where: { email },
+        relations: {
+          assistant: true,
+          interaction: { participant: true },
+          messages: true,
+        },
       });
 
       event.sender.send(request.responseChannel, {
