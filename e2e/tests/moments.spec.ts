@@ -144,10 +144,8 @@ test(
   async ({ app }) => {
     const { page } = app;
     await enter(app, await prepare(app, oneInteraction({ replies: 3 })));
-    // the word is still underlined when Enter is pressed, …
-    await compose(page, ['み', 'みず', 'みずうみ'], null);
-    await page.keyboard.press('Enter');
-    // … which only takes it over
+    // the word is still underlined when Enter is pressed, which confirms it
+    await compose(page, ['み', 'みず', 'みずうみ'], 'みずうみ', 'Enter');
     await app.settle();
     await expectCase('interview/text/input-method', async () => {
       await expect(messageBox(app)).toHaveValue('みずうみ', SOON);
@@ -215,12 +213,12 @@ test(
   },
 );
 
-/** Lets the Interviewer send a link, and clicks on it. */
+/** Lets the Interviewer send a link, and clicks on it or on its text. */
 async function follow(app: App, address: string): Promise<void> {
-  const link = app.page.getByText('here', { exact: true });
+  const link = app.page.getByText('here');
   const before = await link.count();
   app.model.next(`Look [here](${address}).`);
-  await reply(app, 'Where?');
+  await reply(app, 'I have a map.');
   // the app may stop the page from leaving, for which Playwright would wait
   await link.nth(before).click({ noWaitAfter: true });
   await app.settle();

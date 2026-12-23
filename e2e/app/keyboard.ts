@@ -136,12 +136,14 @@ export async function paste(
 
 /**
  * Writes with an input method: each step replaces the one before, and `text`
- * the last one. Without it, the last step waits for a key that confirms it.
+ * the last one. The page hears of a key that confirms the last step, but the
+ * input method takes it: it writes nothing itself.
  */
 export const compose = (
   page: Page,
   steps: readonly string[],
-  text: string | null,
+  text: string,
+  key?: 'Enter',
 ): Promise<void> =>
   withBrowser(page, async (session) => {
     for (const step of steps) {
@@ -152,5 +154,14 @@ export const compose = (
         selectionEnd: length,
       });
     }
-    if (text !== null) await session.send('Input.insertText', { text });
+    // every key that an input method takes has the code 229
+    const press = { key, code: key, windowsVirtualKeyCode: 229 };
+    if (key) {
+      const type = 'rawKeyDown';
+      await session.send('Input.dispatchKeyEvent', { type, ...press });
+    }
+    await session.send('Input.insertText', { text });
+    if (key) {
+      await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...press });
+    }
   });
