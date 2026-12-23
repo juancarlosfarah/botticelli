@@ -67,6 +67,10 @@ export class GenerateResponseChannel implements IpcChannel {
         messages,
         this.complete,
       );
+      if (!question) {
+        event.sender.send(responseChannel, null);
+        return;
+      }
       log.debug(`generated response: ${question.id}`);
       event.sender.send(responseChannel, instanceToPlain(question));
       // the page may have been loaded again since it asked, and then nothing

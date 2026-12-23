@@ -100,8 +100,10 @@ const isOnScreen = (state: Details, { meta }: ExchangeRequest): boolean =>
   meta.arg.exchangeId === state.exchangeId;
 
 /** The main process answers `{ error }` to a request that has failed. */
-const checked = <T extends object>(response: T | { error: string }): T => {
-  if ('error' in response) {
+const checked = <T extends object | null>(
+  response: T | { error: string },
+): T => {
+  if (response && 'error' in response) {
     throw new Error(response.error);
   }
   return response;
@@ -312,7 +314,7 @@ const messagesSlice = createSlice({
       .addCase(generateResponse.fulfilled, (state, action) => {
         end(state, action);
         // the participant may have gone on to the next Exchange
-        if (isOnScreen(state, action)) {
+        if (action.payload && isOnScreen(state, action)) {
           messagesAdapter.addOne(state, action.payload);
         }
         scrollToBottom();

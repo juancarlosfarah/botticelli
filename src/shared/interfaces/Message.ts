@@ -63,7 +63,8 @@ export type DeleteOneMessageResponse = string;
 
 export type GetManyMessagesResponse = Message[];
 
-export type GenerateResponseResponse = Message;
+// there is no Question in an Exchange without an Interviewer
+export type GenerateResponseResponse = Message | null;
 
 // what the main process says after it has stored a Question
 export type MessagesChanged = {
