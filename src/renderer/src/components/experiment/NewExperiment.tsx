@@ -140,7 +140,7 @@ const NewExperiment = (): ReactElement => {
         <FormHelperText>{t("This is the experiment's name.")}</FormHelperText>
       </FormControl>
       <FormControl>
-        <FormLabel>Description</FormLabel>
+        <FormLabel>{t('Description')}</FormLabel>
         <Textarea value={description} onChange={handleChangeDescription} />
         <FormHelperText>
           {t('This is an internal description for this experiment.')}
@@ -152,7 +152,7 @@ const NewExperiment = (): ReactElement => {
         onChange={setModelInstructions}
       />
       <FormControl>
-        <FormLabel>Interactions</FormLabel>
+        <FormLabel>{t('Interactions')}</FormLabel>
         <Select
           multiple
           value={interactionTemplates}
@@ -182,7 +182,7 @@ const NewExperiment = (): ReactElement => {
         </Select>
       </FormControl>
       <FormControl>
-        <FormLabel>Participants</FormLabel>
+        <FormLabel>{t('Participants')}</FormLabel>
         <Select
           multiple
           value={participants}

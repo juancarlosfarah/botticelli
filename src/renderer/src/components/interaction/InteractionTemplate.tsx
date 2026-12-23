@@ -89,7 +89,7 @@ export default function InteractionTemplate(): ReactElement {
           justifyContent: 'space-between',
         }}
       >
-        <Typography level="h2">Interaction</Typography>
+        <Typography level="h2">{t('Interaction')}</Typography>
       </Box>
 
       <Typography sx={{}} level="title-md">
@@ -98,7 +98,7 @@ export default function InteractionTemplate(): ReactElement {
       <Typography>{interactionTemplate.name}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{interactionTemplate.description}</Typography>
 

@@ -124,7 +124,7 @@ export default function ScaleInput({
             onClick={handleSubmit}
             disabled={value === null}
           >
-            Submit
+            {t('Submit')}
           </Button>
         </Box>
       </Box>

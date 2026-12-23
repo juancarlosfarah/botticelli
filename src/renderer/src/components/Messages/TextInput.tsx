@@ -132,7 +132,7 @@ export default function TextInput({
                   sx={{ alignSelf: 'center', borderRadius: 'sm' }}
                   onClick={handleDismiss}
                 >
-                  Done
+                  {t('Done')}
                 </Button>
               )}
               <Button

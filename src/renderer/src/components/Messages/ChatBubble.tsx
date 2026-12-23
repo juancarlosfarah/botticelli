@@ -29,7 +29,7 @@ export default function ChatBubble({
 }: ChatBubbleProps): React.ReactElement {
   const isSent = variant === 'sent';
   const [isHovered, setIsHovered] = React.useState<boolean>(false);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <Box sx={{ maxWidth: '60%', minWidth: 'auto' }}>
@@ -40,12 +40,12 @@ export default function ChatBubble({
         sx={{ mb: 0.25 }}
       >
         <Typography level="body-xs">
-          {sender?.id === participantId ? t('You') : 'bot'}
+          {sender?.id === participantId ? t('You') : t('bot')}
         </Typography>
 
         {timestamp && (
           <Typography level="body-xs">
-            {getFormattedTime(timestamp, 'en')}
+            {getFormattedTime(timestamp, i18n.language)}
           </Typography>
         )}
       </Stack>

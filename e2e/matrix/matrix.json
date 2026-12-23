@@ -2485,7 +2485,8 @@
             "interview": "Participants read their screens in the chosen language.",
             "afterwards": "After an interview, the language is still the one that was chosen.",
             "meanwhile": "A language that is chosen in the menu during an interview shows at once.",
-            "translated": "Every text of the interface exists in every language."
+            "translated": "Every text of the interface exists in every language.",
+            "pages": "No page shows English texts if another language is chosen."
           }
         },
         {

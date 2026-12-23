@@ -130,7 +130,7 @@ const NewSimulation = (): ReactElement => {
       </FormControl>
 
       <FormControl>
-        <FormLabel>Description</FormLabel>
+        <FormLabel>{t('Description')}</FormLabel>
         <Textarea value={description} onChange={handleChangeDescription} />
         <FormHelperText>
           {t('This is an internal description for this simulation.')}
@@ -138,7 +138,7 @@ const NewSimulation = (): ReactElement => {
       </FormControl>
 
       <FormControl>
-        <FormLabel>Interactions</FormLabel>
+        <FormLabel>{t('Interactions')}</FormLabel>
         <Select
           multiple
           value={interactionTemplates}
@@ -168,7 +168,7 @@ const NewSimulation = (): ReactElement => {
         </Select>
       </FormControl>
       <FormControl>
-        <FormLabel>Participants</FormLabel>
+        <FormLabel>{t('Participants')}</FormLabel>
         <Select
           multiple
           value={participants}

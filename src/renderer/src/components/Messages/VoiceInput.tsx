@@ -127,11 +127,11 @@ export default function VoiceInput({
   };
 
   const hint = (): string => {
-    if (isSending) return 'Wait a few seconds';
-    if (!recordings.length) return 'Record some messages';
+    if (isSending) return t('Wait a few seconds');
+    if (!recordings.length) return t('Record some messages');
     return recordings.length === 1
-      ? 'Send 1 message'
-      : `Send ${recordings.length} messages`;
+      ? t('Send 1 message')
+      : t('Send {{count}} messages', { count: recordings.length });
   };
 
   return (
@@ -160,14 +160,14 @@ export default function VoiceInput({
           >
             <Typography variant="body1" align="center" gutterBottom>
               {microphone.isRecording
-                ? `Recording: ${microphone.seconds}s`
-                : 'Click to record'}
+                ? t('Recording: {{seconds}}s', { seconds: microphone.seconds })
+                : t('Click to record')}
             </Typography>
 
             <IconButton
               variant="solid"
               color={microphone.isRecording ? 'danger' : 'primary'}
-              aria-label="recording"
+              aria-label={t('recording')}
               onClick={handleRecord}
             >
               {microphone.isRecording ? (
@@ -178,7 +178,7 @@ export default function VoiceInput({
             </IconButton>
 
             <Typography variant="caption" align="center" gutterBottom>
-              (max 30s)
+              {t('(max 30s)')}
             </Typography>
           </Stack>
 
@@ -237,7 +237,7 @@ export default function VoiceInput({
             {completed ? (
               <>
                 <Typography variant="body1" align="center" gutterBottom>
-                  Click `Done` to end this exchange...
+                  {t('Click `Done` to end this exchange...')}
                 </Typography>
                 <Button
                   size="sm"
@@ -246,10 +246,10 @@ export default function VoiceInput({
                   sx={{ alignSelf: 'center', borderRadius: 'sm' }}
                   onClick={handleDismiss}
                 >
-                  Done
+                  {t('Done')}
                 </Button>
                 <Typography variant="caption" align="center" gutterBottom>
-                  ... or continue the conversation
+                  {t('... or continue the conversation')}
                 </Typography>
               </>
             ) : (
@@ -257,7 +257,7 @@ export default function VoiceInput({
             )}
             <IconButton
               variant="solid"
-              aria-label="send"
+              aria-label={t('send')}
               color="success"
               disabled={!recordings.length || isSending}
               onClick={handleSend}

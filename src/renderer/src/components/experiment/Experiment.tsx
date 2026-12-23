@@ -101,7 +101,7 @@ export default function Experiment(): ReactElement {
       </Typography>
       <Typography>{experiment.name}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{experiment.description}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
@@ -208,7 +208,9 @@ export default function Experiment(): ReactElement {
                               <td style={{ border: 'none' }}>
                                 <Tooltip
                                   title={
-                                    isCurrentExchange ? 'Current Exchange' : ''
+                                    isCurrentExchange
+                                      ? t('Current Exchange')
+                                      : ''
                                   }
                                 >
                                   <Chip
@@ -258,7 +260,7 @@ export default function Experiment(): ReactElement {
                               sx={{ ml: 1 }}
                               to={`/interactions/${interaction.id}`}
                             >
-                              View
+                              {t('View')}
                             </Link>
                           </td>
                         </tr>

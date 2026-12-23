@@ -47,6 +47,11 @@ const cases = new Set(
 
 export const isCase = (id: string): boolean => cases.has(id);
 
+/** The addresses of all screens, with names for the parts that differ. */
+export const routes: string[] = matrix.areas.flatMap(({ rows }) =>
+  (rows as { route?: string }[]).flatMap(({ route }) => route ?? []),
+);
+
 const known = (id: string, ids: Iterable<string>, what: string): string => {
   if (![...ids].includes(id)) throw new Error(`there is no ${what} "${id}"`);
   return id;

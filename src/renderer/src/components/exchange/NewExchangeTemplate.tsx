@@ -171,7 +171,7 @@ const NewExchangeTemplate = (): ReactElement => {
       </FormControl>
 
       <FormControl>
-        <FormLabel>Description</FormLabel>
+        <FormLabel>{t('Description')}</FormLabel>
         <Textarea value={description} onChange={handleChangeDescription} />
         <FormHelperText>
           {t('This is an internal description for this exchange template.')}
@@ -185,10 +185,10 @@ const NewExchangeTemplate = (): ReactElement => {
       />
 
       <FormControl>
-        <FormLabel>Cue</FormLabel>
+        <FormLabel>{t('Cue')}</FormLabel>
         <Textarea value={cue} onChange={handleChangeCue} />
         <FormHelperText>
-          This is the cue that will be shown to the participant.
+          {t('This is the cue that will be shown to the participant.')}
         </FormHelperText>
       </FormControl>
 
