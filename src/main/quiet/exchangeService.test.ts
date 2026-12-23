@@ -234,7 +234,7 @@ describe('respondToParticipant', () => {
       completed: true,
       completedBy: TriggerKind.Replies,
     });
-    expect(question.content).toBe('Could you tell me more?');
+    expect(question?.content).toBe('Could you tell me more?');
     expect(calls(complete).map(({ type }) => type)).toEqual([
       'ArtificialAssistant',
     ]);
@@ -317,13 +317,28 @@ describe('respondToParticipant', () => {
       complete,
     );
 
-    expect(question.content).toBe('Anything else?');
+    expect(question?.content).toBe('Anything else?');
     // the other criterion is judged all the same
     expect(verdicts).toEqual([]);
     expect(db.updates).toHaveLength(1);
     expect(db.updates[0].values).toMatchObject({
       completedBy: TriggerKind.Criterion,
     });
+  });
+
+  it('asks no model in an Exchange without an Interviewer', async () => {
+    const exchange = makeExchange({ assistant: null, softLimit: 1 });
+    const complete = fakeComplete();
+
+    const question = await respondToParticipant(
+      exchange,
+      conversation(1),
+      complete,
+    );
+
+    expect(question).toBe(null);
+    expect(calls(complete)).toEqual([]);
+    expect(exchange.completed).toBe(true);
   });
 
   it('leaves a completed Exchange alone but keeps the conversation going', async () => {
@@ -341,7 +356,7 @@ describe('respondToParticipant', () => {
     );
 
     expect(db.updates).toHaveLength(0);
-    expect(question.content).toBe('Could you tell me more?');
+    expect(question?.content).toBe('Could you tell me more?');
     expect(calls(complete).map(({ type }) => type)).toEqual([
       'ArtificialAssistant',
     ]);

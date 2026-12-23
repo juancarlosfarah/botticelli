@@ -170,13 +170,14 @@ export async function generateQuestion(
  * One conversational turn after a participant reply: check the Exchange's
  * Trigger, generate the next Question (always, so that participants can keep
  * answering after the Trigger fired), then check criterion Triggers again
- * with the new Question, as the original evaluator did.
+ * with the new Question, as the original evaluator did. In an Exchange
+ * without an Interviewer nobody asks, and there is no Question.
  */
 export async function respondToParticipant(
   exchange: Exchange,
   messages: Message[],
   complete: Complete,
-): Promise<Message> {
+): Promise<Message | null> {
   if (!exchange.completed) {
     const fired = firedCountOrTime(exchange, messages);
     if (fired) {
@@ -186,6 +187,9 @@ export async function respondToParticipant(
     }
   }
 
+  if (!exchange.assistant) {
+    return null;
+  }
   const question = await generateQuestion(exchange, messages, complete);
 
   if (!exchange.completed && exchange.triggers?.length) {
