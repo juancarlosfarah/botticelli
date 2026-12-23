@@ -26,19 +26,6 @@ type Interaction = {
   email: string;
 };
 
-export type NewInteractionParams = {
-  description: string;
-  modelInstructions: string;
-  participantInstructions: string;
-  participantInstructionsOnComplete: string;
-  name: string;
-  experiment: Experiment;
-  template: InteractionTemplate;
-  participant: Agent;
-  exchanges: Exchange[];
-  email: string;
-};
-
 export type GetOneInteractionParams = {
   id: string;
 };
