@@ -1,7 +1,0 @@
-{
-  "id": "menu-says-something-else",
-  "title": "Some entries of the menu do something else than they say",
-  "cases": ["window/menu/quit", "window/menu/developer-tools"],
-  "effect": "On a Mac, \"File\", \"Quit\" closes the window, and the app keeps running. \"View\", \"Toggle Developer Tools\" does nothing in installed copies.",
-  "fix": "Call the entry \"Close\" on a Mac, and leave out the developer tools where they are turned off."
-}
