@@ -1,0 +1,129 @@
+// SPDX-FileCopyrightText: 2026 the authors
+// SPDX-License-Identifier: AGPL-3.0-only
+import { type Locator, expect } from '@playwright/test';
+
+import type { App } from './app';
+
+/**
+ * What a researcher does with the app, one function per task, with the names
+ * that are on the screen.
+ */
+export const RESEARCHER = 'researcher@example.org';
+/** Not a key of any provider. */
+export const API_KEY = 'sk-simulated-0123456789abcdef';
+
+/** Opens a page of the app by its address, such as `/experiments`. */
+export async function goTo({ page }: App, route: string): Promise<void> {
+  await page.evaluate((hash) => {
+    window.location.hash = hash;
+  }, `#${route}`);
+}
+
+/** Signs in and, the first time, leaves the set-up page. */
+export async function signIn({ page }: App, email = RESEARCHER): Promise<void> {
+  await page.getByPlaceholder('Email').fill(email);
+  await page.getByRole('button', { name: 'Login' }).click();
+  await expect(page.getByPlaceholder('Email')).toBeHidden();
+}
+
+/** Saves a provider's API key on the page that the first run offers. */
+export async function saveApiKey(
+  app: App,
+  provider: string,
+  apiKey = API_KEY,
+): Promise<void> {
+  const { page } = app;
+  await goTo(app, `/settings/language-models/setup?provider=${provider}`);
+  await page.getByLabel('API key').fill(apiKey);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: 'Remove key' })).toBeVisible();
+}
+
+/** Creates a participant and returns to where the app shows it. */
+export async function createParticipant(
+  app: App,
+  name: string,
+  prompt = '',
+): Promise<void> {
+  const { page } = app;
+  // the sidebar around the page has text fields of its own
+  const main = page.getByRole('main');
+  await goTo(app, '/agents/human/participants/new');
+  await main.getByLabel('Name', { exact: true }).fill(name);
+  if (prompt) await main.getByLabel('Participant prompt').fill(prompt);
+  await main.getByRole('button', { name: 'Save' }).click();
+  await expect(main.getByText(name, { exact: true })).toBeVisible();
+}
+
+/** Creates the case study's Experiment, and stays on its page. */
+export async function loadCaseStudy(app: App): Promise<void> {
+  const { page } = app;
+  await goTo(app, '/experiments');
+  await page.getByRole('button', { name: 'Load case-study example' }).click();
+  await expect(page.getByText('Experiment imported.')).toBeVisible();
+}
+
+/** Creates an Experiment from a file, and stays on its page. */
+export async function importExperiment(app: App, file: string): Promise<void> {
+  const { page } = app;
+  await goTo(app, '/experiments');
+  await app.answerDialog(file);
+  await page.getByRole('button', { name: 'Import…' }).click();
+  await expect(page.getByText('Experiment imported.')).toBeVisible();
+}
+
+/** Adds participants to the Experiment whose page is open. */
+export async function addParticipants(
+  { page }: App,
+  names: string[],
+): Promise<void> {
+  await page.getByRole('combobox', { name: 'Participants to add' }).click();
+  for (const name of names) await page.getByRole('option', { name }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  for (const name of names) {
+    await expect(participantRow({ page } as App, name)).toBeVisible();
+  }
+}
+
+/** The participant's row in the table of the Experiment's page. */
+export const participantRow = ({ page }: App, name: string): Locator =>
+  page
+    .locator('tbody > tr')
+    .filter({ has: page.locator('td').getByText(name, { exact: true }) })
+    .first();
+
+/** The link that opens a participant's Interaction, from its own column. */
+export async function interactionLink(
+  app: App,
+  participant: string,
+  interaction: string,
+  name: 'Start' | 'Resume' | 'View',
+): Promise<Locator> {
+  const headers = await app.page.locator('thead th').allInnerTexts();
+  const column = headers.findIndex((header) => header.trim() === interaction);
+  return participantRow(app, participant)
+    .locator(':scope > td')
+    .nth(column)
+    .getByRole('link', { name });
+}
+
+/** Exports the Experiment whose page is open, with its conversations. */
+export async function exportExperiment(
+  app: App,
+  file: string,
+  { keystrokes = true, pseudonymize = false } = {},
+): Promise<void> {
+  const { page } = app;
+  await page.getByRole('button', { name: 'Export…' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel("Include participants' conversations").check();
+  await dialog.getByLabel('Include keystroke timings').setChecked(keystrokes);
+  await dialog
+    .getByLabel('Replace participant names with codes')
+    .setChecked(pseudonymize);
+  await app.answerDialog(file);
+  await dialog.getByRole('button', { name: 'Export…' }).click();
+  await expect(dialog.getByText('Saved')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+}

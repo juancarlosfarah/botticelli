@@ -1,0 +1,202 @@
+{
+  "about": "What has to work in Botticelli, one row per thing and one entry per case: `normal` is what usually happens, the others are edge cases. A test names the cases whose outcome it checks as `area/row/case`, and the dashboard shows which have a passing test.",
+  "areas": [
+    {
+      "id": "safety",
+      "name": "Safety of the tests",
+      "rows": [
+        {
+          "id": "folders",
+          "name": "Folders of the app under test",
+          "source": "e2e/app/bootstrap.cjs",
+          "cases": {
+            "normal": "Everything that the app writes is inside the test's own temporary folder.",
+            "no-marker": "The app does not start in a folder that the tests did not make.",
+            "usual-folders": "The app does not start if it would use its usual folders, where a real study may be.",
+            "other-database": "The app is stopped before it opens a database anywhere else."
+          }
+        },
+        {
+          "id": "network",
+          "name": "Network",
+          "source": "e2e/app/bootstrap.cjs",
+          "cases": {
+            "normal": "Requests to a provider reach the simulated model.",
+            "main-process": "The main process cannot reach any other computer.",
+            "interface": "The interface cannot reach any other computer."
+          }
+        }
+      ]
+    },
+    {
+      "id": "personas",
+      "name": "The personas",
+      "rows": [
+        {
+          "id": "study",
+          "name": "The three personas of the study",
+          "source": "e2e/personas/ranges.json",
+          "cases": {
+            "normal": "Over the two interviews of the case study, the replies and the interviews of each one are as long as the study's participants made them, and its typing stays within the ranges invented for it.",
+            "repeatable": "Each run gives exactly the same key presses with the same waits."
+          }
+        }
+      ]
+    },
+    {
+      "id": "interview",
+      "name": "Interviews",
+      "rows": [
+        {
+          "id": "interaction",
+          "name": "An Interaction",
+          "source": "src/renderer/src/components/interaction/ParticipantInteraction.tsx",
+          "cases": {
+            "normal": "It opens with the participant's instructions, goes through its Exchanges in their order, and ends with the closing message.",
+            "several": "A participant goes through all Interactions of an Experiment, one after the other."
+          }
+        },
+        {
+          "id": "text",
+          "name": "A text Exchange",
+          "source": "src/renderer/src/components/Messages/TextInput.tsx",
+          "cases": {
+            "normal": "It opens with its cue, and each reply is answered by one Question.",
+            "send-button": "A reply sent with the button is stored without an Enter key."
+          }
+        },
+        {
+          "id": "rating",
+          "name": "A rating Exchange",
+          "source": "src/renderer/src/components/Messages/ScaleInput.tsx",
+          "cases": {
+            "normal": "It takes one rating from 1 to 7, stores it, and asks the model for nothing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "triggers",
+      "name": "Triggers",
+      "rows": [
+        {
+          "id": "replies",
+          "name": "After a number of replies",
+          "source": "src/main/quiet/exchangeService.ts",
+          "cases": {
+            "normal": "The Exchange completes with exactly the reply that the Trigger needs, and the Done button appears.",
+            "more-replies": "The participant can go on after the Trigger has fired, and the time of completion stays."
+          }
+        }
+      ]
+    },
+    {
+      "id": "prompts",
+      "name": "Prompts",
+      "rows": [
+        {
+          "id": "layers",
+          "name": "Prompt layers",
+          "source": "src/shared/quiet/promptLayers.ts",
+          "cases": {
+            "normal": "The configured layers come first, each word for word in a system message of its own, from the most general to the most specific.",
+            "blank": "Layers without text are left out."
+          }
+        },
+        {
+          "id": "history",
+          "name": "Conversation history",
+          "source": "src/main/quiet/conversation.ts",
+          "cases": {
+            "normal": "The cue, the replies and the Questions of the Exchange follow the layers in their order.",
+            "other-exchanges": "Nothing from another Exchange is sent."
+          }
+        },
+        {
+          "id": "parameters",
+          "name": "Model parameters",
+          "source": "src/main/llm/adapters/openai.ts",
+          "cases": {
+            "none": "Without configured parameters, none are sent, so that the provider's defaults apply."
+          }
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "What is stored",
+      "rows": [
+        {
+          "id": "messages",
+          "name": "Messages",
+          "source": "src/main/entity/Message.ts",
+          "cases": {
+            "normal": "Every cue, reply, rating and Question is stored word for word, once, with its sender and its time to the millisecond."
+          }
+        },
+        {
+          "id": "key-presses",
+          "name": "Key presses",
+          "source": "src/main/entity/KeyPressEvent.ts",
+          "cases": {
+            "normal": "Every key press is stored with the reply it belongs to, in order, and with exactly the time at which the page received it.",
+            "corrections": "Keys that delete and characters that were deleted are stored too."
+          }
+        },
+        {
+          "id": "generation",
+          "name": "The record of each Question",
+          "source": "src/shared/quiet/generation.ts",
+          "cases": {
+            "normal": "Each Question is stored with the provider, the model, the parameters, the prompt layers and the messages that led to it."
+          }
+        },
+        {
+          "id": "progress",
+          "name": "Progress of the interview",
+          "source": "src/main/entity/Exchange.ts",
+          "cases": {
+            "normal": "Each Exchange and Interaction is stored with when it started and ended, and with what completed it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "name": "Experiment files",
+      "rows": [
+        {
+          "id": "example",
+          "name": "The case-study example",
+          "source": "examples/riph-case-study.botticelli.json",
+          "cases": {
+            "normal": "It loads from the Experiments page and runs with the study's cues, prompts and Triggers."
+          }
+        },
+        {
+          "id": "export",
+          "name": "Export",
+          "source": "src/main/experimentFile/buildExperimentFile.ts",
+          "cases": {
+            "conversations": "The file holds every session as it was stored, with its messages, its progress and its key presses.",
+            "key-times": "The key presses in the file have exactly the times that the database holds."
+          }
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "name": "Privacy",
+      "rows": [
+        {
+          "id": "log",
+          "name": "The log",
+          "source": "src/main/logging.ts",
+          "cases": {
+            "normal": "The log of an installed copy holds no message, no participant's name and no key."
+          }
+        }
+      ]
+    }
+  ]
+}
