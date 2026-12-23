@@ -32,6 +32,8 @@
     "channels/interaction:template:get:one/no-parameters",
     "channels/message:post/no-exchange",
     "channels/messages:get/no-id",
+    "channels/setting:get:one/no-id",
+    "channels/setting:get:one/no-parameters",
     "channels/simulation:get:one/no-id",
     "channels/trigger:get:one/no-id",
     "channels/trigger:get:one/no-parameters"

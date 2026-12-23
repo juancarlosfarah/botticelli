@@ -1,0 +1,10 @@
+{
+  "id": "recording-before-its-file",
+  "title": "A recording is listed before the app knows that it can be stored",
+  "cases": [
+    "channels/audio:post:one/no-recording",
+    "channels/audio:post:one/unknown-exchange"
+  ],
+  "effect": "The main process adds a recording to the database first, and stores its file afterwards. If that fails, or if the Exchange does not exist, the entry stays: it belongs to nothing, and leads nowhere.",
+  "fix": "Look for the Exchange, store the file, and add the entry last."
+}

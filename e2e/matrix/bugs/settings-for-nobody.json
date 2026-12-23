@@ -1,0 +1,10 @@
+{
+  "id": "settings-for-nobody",
+  "title": "Settings are stored without an e-mail address",
+  "cases": [
+    "channels/setting:patch:one/no-email",
+    "channels/setting:patch:one/wrong-email"
+  ],
+  "effect": "Without an e-mail address, or with something else instead, the main process stores settings that belong to nobody. The interface always sends the address, so this takes a mistake there.",
+  "fix": "Check the address, as other requests do."
+}
