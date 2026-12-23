@@ -394,7 +394,8 @@
           "name": "The case-study example",
           "source": "examples/riph-case-study.botticelli.json",
           "cases": {
-            "normal": "It loads from the Experiments page and runs with the study's cues, prompts and Triggers."
+            "normal": "It loads from the Experiments page and runs with the study's cues, prompts and Triggers.",
+            "unknown": "An example that does not exist is not loaded, and the app says so."
           }
         },
         {
@@ -403,7 +404,38 @@
           "source": "src/main/experimentFile/buildExperimentFile.ts",
           "cases": {
             "conversations": "The file holds every session as it was stored, with its messages, its progress and its key presses.",
-            "key-times": "The key presses in the file have exactly the times that the database holds."
+            "key-times": "The key presses in the file have exactly the times that the database holds.",
+            "configuration": "Without conversations, the file holds every setting, and neither participants nor e-mail addresses.",
+            "again": "What was exported can be imported, and exported again, without any change.",
+            "codes": "With codes, the file has neither the names nor the descriptions and ids of the participants.",
+            "no-key-times": "The key presses are left out unless they are asked for.",
+            "no-secrets": "No API key and no e-mail address is in the file.",
+            "changes": "Settings that were changed for one participant only are marked as such.",
+            "schema": "Each file fits the JSON Schema that comes with the documentation.",
+            "screen": "The dialog starts with the configuration only. With conversations, it suggests codes instead of names, and warns about their content.",
+            "canceled": "If no file is chosen, nothing is saved or said.",
+            "failed": "If the file cannot be saved, the app says why."
+          }
+        },
+        {
+          "id": "import",
+          "name": "Import",
+          "source": "src/main/channels/experiment/ExperimentFileChannels.ts",
+          "cases": {
+            "normal": "Every setting of the file is stored as it is, whatever its texts contain.",
+            "twice": "Each import has components of its own: nothing is shared with another copy.",
+            "by-hand": "A file written by hand needs only names and keys. What is left out is empty, and unknown entries do no harm.",
+            "repeated": "An Exchange can come twice in an Interaction, and an Interaction twice in an Experiment.",
+            "byte-order-mark": "A file that a Windows editor has saved with a byte order mark is imported like any other.",
+            "notices": "Participants and conversations in the file are not imported, and the app says so.",
+            "mistakes": "A file with mistakes is refused as a whole: nothing is stored, and each mistake is named with its place.",
+            "something-else": "A file that is no experiment file, or no JSON, is refused with the reason.",
+            "newer-version": "A file of a newer version of the format is refused, with the advice to update.",
+            "too-large": "A file of more than 200 MB is refused before it is read.",
+            "missing": "If the file cannot be read, the app says why.",
+            "all-or-nothing": "If storing fails halfway, nothing stays behind.",
+            "canceled": "If no file is chosen, nothing happens.",
+            "screen": "The Experiments page lists the mistakes, or opens the new Experiment and says what was left out."
           }
         }
       ]

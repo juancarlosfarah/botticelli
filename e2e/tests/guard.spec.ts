@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import { App, makeTestFolder } from '../app/app';
+import { App, type AppOptions, makeTestFolder } from '../app/app';
 import { expect, test } from '../app/test';
 import { covers } from '../matrix/matrix';
 
@@ -32,13 +32,21 @@ const files = (folder: string): string[] =>
     .map(({ name, stat }) => `${name} ${stat.size} ${stat.mtimeMs}`)
     .sort();
 
+/** The guard ends the app at once, and says why. */
+async function expectGuard(options: AppOptions, why: RegExp): Promise<void> {
+  const { exitCode, said } = await App.refused(options);
+  expect(said).toMatch(why);
+  expect(exitCode).toBe(97);
+}
+
 test(
   'does not start in a folder that the tests did not make',
   { annotation: covers('safety/folders/no-marker') },
   async () => {
     const before = files(elsewhere);
-    await expect(App.start({ settings: { root: elsewhere } })).rejects.toThrow(
-      'E2E GUARD: this is not a test folder',
+    await expectGuard(
+      { settings: { root: elsewhere } },
+      /E2E GUARD: this is not a test folder/,
     );
     expect(files(elsewhere)).toEqual(before);
   },
@@ -56,16 +64,16 @@ test(
       linux: 'XDG_CONFIG_HOME',
     };
     const variable = variables[process.platform] as string;
-    await expect(
-      App.start({
-        settings: { keepUsualFolders: true },
-        env: { [variable]: elsewhere },
-      }),
-    ).rejects.toThrow(/E2E GUARD: the \w+ folder would be outside/);
+    await expectGuard(
+      { settings: { keepUsualFolders: true }, env: { [variable]: elsewhere } },
+      // each system has another one that is checked first
+      /E2E GUARD: the \w+ folder would be outside/,
+    );
     // nor with another home folder, where the log would go
-    await expect(
-      App.start({ env: { HOME: elsewhere, USERPROFILE: elsewhere } }),
-    ).rejects.toThrow('E2E GUARD: the home folder would be outside');
+    await expectGuard(
+      { env: { HOME: elsewhere, USERPROFILE: elsewhere } },
+      /E2E GUARD: the home folder would be outside/,
+    );
     expect(files(elsewhere)).toEqual(before);
   },
 );
