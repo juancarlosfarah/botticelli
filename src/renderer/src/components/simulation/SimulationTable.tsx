@@ -18,6 +18,7 @@ import _ from 'lodash';
 
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import RowMenu from '../common/RowMenu';
+import SelectAll from '../common/SelectAll';
 import { deleteSimulation, selectSimulations } from './SimulationsSlice';
 
 export default function SimulationTable(): ReactElement {
@@ -61,27 +62,10 @@ export default function SimulationTable(): ReactElement {
               <th
                 style={{ width: 48, textAlign: 'center', padding: '12px 6px' }}
               >
-                <Checkbox
-                  size="sm"
-                  indeterminate={
-                    selected.length > 0 &&
-                    selected.length !== simulations.length
-                  }
-                  checked={selected.length === simulations.length}
-                  onChange={(event): void => {
-                    setSelected(
-                      event.target.checked
-                        ? simulations.map((row) => row.id)
-                        : [],
-                    );
-                  }}
-                  color={
-                    selected.length > 0 ||
-                    selected.length === simulations.length
-                      ? 'primary'
-                      : undefined
-                  }
-                  sx={{ verticalAlign: 'text-bottom' }}
+                <SelectAll
+                  entries={simulations}
+                  selected={selected}
+                  onSelect={setSelected}
                 />
               </th>
               <th style={{ width: 100, padding: '12px 6px' }}>{t('Name')}</th>
