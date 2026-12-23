@@ -42,13 +42,6 @@ export class PostOneExperimentChannel extends PostOneChannel {
       return;
     }
 
-    // repositories
-    const experimentRepository = AppDataSource.getRepository(Experiment);
-    const agentRepository = AppDataSource.getRepository(Agent);
-    const experimentInteractionTemplateRepository = AppDataSource.getRepository(
-      ExperimentInteractionTemplate,
-    );
-
     const {
       description,
       interactionTemplates,
@@ -79,61 +72,46 @@ export class PostOneExperimentChannel extends PostOneChannel {
     experiment.modelInstructions = modelInstructions ?? '';
     experiment.email = email;
 
-    // participants
-    log.debug(`linking ${participants?.length} participants`);
-    const savedParticipants = await agentRepository.findBy({
-      id: In(participants),
-    });
-    experiment.participants = savedParticipants;
+    // with all of its interviews, or not at all
+    await AppDataSource.transaction(async (manager) => {
+      log.debug(`linking ${participants?.length} participants`);
+      experiment.participants = await manager.findBy(Agent, {
+        id: In(participants),
+      });
+      await manager.save(experiment);
 
-    // save the experiment with basic properties (name, description, participants)
-    const savedExperiment = await experimentRepository.save(experiment);
-
-    // interactions
-    log.debug(`linking ${interactionTemplates?.length} interactions`);
-
-    // accumulate experiment interaction templates to be saved in the database
-    const experimentInteractionTemplates: ExperimentInteractionTemplate[] = [];
-
-    // assuming interaction templates are received in order
-    let interactionTemplateIndex = 0;
-    for (const interactionTemplateId of interactionTemplates) {
-      const savedInteractionTemplate = await loadInteractionTemplate(
-        AppDataSource.manager,
-        interactionTemplateId,
-      );
-
-      if (savedInteractionTemplate) {
-        const experimentInteractionTemplate =
-          new ExperimentInteractionTemplate();
-        experimentInteractionTemplate.order = interactionTemplateIndex;
-        experimentInteractionTemplate.interactionTemplate =
-          savedInteractionTemplate;
-        experimentInteractionTemplate.experiment = savedExperiment;
-        experimentInteractionTemplates.push(experimentInteractionTemplate);
+      // the interaction templates are received in order
+      log.debug(`linking ${interactionTemplates?.length} interactions`);
+      const links: ExperimentInteractionTemplate[] = [];
+      for (const interactionTemplateId of interactionTemplates) {
+        const template = await loadInteractionTemplate(
+          manager,
+          interactionTemplateId,
+        );
+        // one that has been deleted in the meantime
+        if (!template) continue;
+        const link = new ExperimentInteractionTemplate();
+        link.order = links.length;
+        link.interactionTemplate = template;
+        link.experiment = experiment;
+        links.push(link);
 
         // each participant gets their own copy of the interaction
-        for (const savedParticipant of savedParticipants) {
-          await instantiateInteraction(AppDataSource.manager, {
-            experiment: savedExperiment,
-            template: savedInteractionTemplate,
-            order: interactionTemplateIndex,
-            participant: savedParticipant,
+        for (const participant of experiment.participants) {
+          await instantiateInteraction(manager, {
+            experiment,
+            template,
+            order: link.order,
+            participant,
             email,
           });
         }
       }
-
-      // update index
-      interactionTemplateIndex++;
-    }
-
-    await experimentInteractionTemplateRepository.save(
-      experimentInteractionTemplates,
-    );
+      await manager.save(links);
+    });
 
     event.sender.send(request.responseChannel, {
-      experiment: instanceToPlain(savedExperiment),
+      experiment: instanceToPlain(experiment),
     });
   }
 }

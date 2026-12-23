@@ -72,40 +72,27 @@ export class PostOneInteractionTemplateChannel extends PostOneChannel {
       participantInstructionsOnComplete;
     interactionTemplate.email = email;
 
-    const interactionTemplateRepository =
-      AppDataSource.getRepository(InteractionTemplate);
-    const interactionTemplateExchangeTemplateRepository =
-      AppDataSource.getRepository(InteractionTemplateExchangeTemplate);
-
     log.debug(`linking exchange templates:`, exchangeTemplates);
-
-    const savedInteractionTemplate =
-      await interactionTemplateRepository.save(interactionTemplate);
-
-    const interactionTemplateExchangeTemplates: InteractionTemplateExchangeTemplate[] =
-      [];
-
+    const links: InteractionTemplateExchangeTemplate[] = [];
     for (const id of exchangeTemplates) {
       const exchangeTemplate = await findOne(ExchangeTemplate, { id });
       // one that has been deleted in the meantime
       if (!exchangeTemplate) continue;
-      const interactionTemplateExchangeTemplate =
-        new InteractionTemplateExchangeTemplate();
-      interactionTemplateExchangeTemplate.order =
-        interactionTemplateExchangeTemplates.length;
-      interactionTemplateExchangeTemplate.exchangeTemplate = exchangeTemplate;
-      interactionTemplateExchangeTemplate.interactionTemplate =
-        savedInteractionTemplate;
-      interactionTemplateExchangeTemplates.push(
-        interactionTemplateExchangeTemplate,
-      );
+      const link = new InteractionTemplateExchangeTemplate();
+      link.order = links.length;
+      link.exchangeTemplate = exchangeTemplate;
+      link.interactionTemplate = interactionTemplate;
+      links.push(link);
     }
-    await interactionTemplateExchangeTemplateRepository.save(
-      interactionTemplateExchangeTemplates,
-    );
 
-    const response = await interactionTemplateRepository.findOneBy({
-      id: savedInteractionTemplate.id,
+    // with all of its links, or not at all
+    await AppDataSource.transaction(async (manager) => {
+      await manager.save(interactionTemplate);
+      await manager.save(links);
+    });
+
+    const response = await findOne(InteractionTemplate, {
+      id: interactionTemplate.id,
     });
 
     event.sender.send(request.responseChannel, instanceToPlain(response));
