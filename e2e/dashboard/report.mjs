@@ -67,7 +67,9 @@ function endToEndTests(folder, platform) {
             (candidate) => candidate.name === name,
           );
           if (!found) return null;
-          if (found.body) return Buffer.from(found.body, 'base64');
+          // which can be empty
+          if (found.body !== undefined)
+            return Buffer.from(found.body, 'base64');
           // written by another computer, when the parts of a CI run are joined
           const file = fs.existsSync(found.path)
             ? found.path

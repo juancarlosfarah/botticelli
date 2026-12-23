@@ -48,19 +48,25 @@ function instrument(code, name) {
   };
 }
 
+const countersOfAll = () =>
+  Object.fromEntries(
+    fs
+      .readdirSync(path.join(root, 'src'), { recursive: true })
+      .map((file) => measuredName(path.join(root, 'src', file)))
+      .filter(Boolean)
+      .sort()
+      .map((name) => [
+        name,
+        instrument(fs.readFileSync(path.join(root, name), 'utf8'), name)
+          .counters,
+      ]),
+  );
+let counters;
+
 /** Every measured file with all its counters at zero, loaded by a test or not. */
 export function emptyCoverage() {
-  const files = fs
-    .readdirSync(path.join(root, 'src'), { recursive: true })
-    .map((file) => measuredName(path.join(root, 'src', file)))
-    .filter(Boolean)
-    .sort();
-  return Object.fromEntries(
-    files.map((name) => [
-      name,
-      instrument(fs.readFileSync(path.join(root, name), 'utf8'), name).counters,
-    ]),
-  );
+  counters ??= countersOfAll();
+  return structuredClone(counters);
 }
 
 /**
