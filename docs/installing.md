@@ -30,7 +30,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 On Windows, run `certutil -hashfile` followed by the installer's name, and
 compare the result with the installer's line in `SHA256SUMS.txt`.
 
-Botticelli runs on macOS 10.13 or later, Windows 10 or later, and recent
+Botticelli runs on macOS 13 (Ventura) or later, Windows 10 or later, and recent
 64-bit Linux distributions. Voice input needs a bit more: macOS 13.3 or
 later, and on Intel or AMD processors one with AVX2 (most from 2013 or
 later); on Linux, Ubuntu 22.04 or later, or a distribution of the same age.
