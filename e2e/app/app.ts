@@ -239,16 +239,16 @@ export class App {
     );
   }
 
-  /** Everything the app has logged so far. */
+  /**
+   * Everything the app has logged so far. The log is in the home folder on
+   * macOS, and in the user data folder on other systems.
+   */
   get log(): string {
-    const files = fs
-      .readdirSync(path.join(this.root, 'home'), { recursive: true })
+    return fs
+      .readdirSync(this.root, { recursive: true })
       .map(String)
-      .filter((file) => file.endsWith('main.log'));
-    return files
-      .map((file) =>
-        fs.readFileSync(path.join(this.root, 'home', file), 'utf8'),
-      )
+      .filter((file) => path.basename(file) === 'main.log')
+      .map((file) => fs.readFileSync(path.join(this.root, file), 'utf8'))
       .join('\n');
   }
 
