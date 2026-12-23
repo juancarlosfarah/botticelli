@@ -40,7 +40,6 @@ export type PatchOneSimulationParams = {
 // responses are currently simulations
 export type PostOneSimulationResponse = Simulation;
 export type GetOneSimulationResponse = Simulation;
-export type GetManySimulationsResponse = Simulation[];
 // response is a string
 export type DeleteOneSimulationResponse = string;
 

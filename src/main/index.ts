@@ -53,7 +53,6 @@ import { GetManyAudioChannel } from './channels/audio/GetManyAudiosChannel';
 import { PostManyAudiosChannel } from './channels/audio/PostAudiosMessageChannel';
 import { PostOneAudioChannel } from './channels/audio/PostOneAudioChannel';
 import { PostManyKeyPressEventsChannel } from './channels/event/PostManyKeyPressEventsChannel';
-import { PostOneKeyPressEventChannel } from './channels/event/PostOneKeyPressEventChannel';
 import { CheckExchangeTriggersChannel } from './channels/exchange/CheckExchangeTriggersChannel';
 import { CompleteExchangeChannel } from './channels/exchange/CompleteExchangeChannel';
 import { DeleteOneExchangeChannel } from './channels/exchange/DeleteOneExchangeChannel';
@@ -64,7 +63,6 @@ import { GetManyExchangesChannel } from './channels/exchange/GetManyExchangesCha
 import { GetOneExchangeChannel } from './channels/exchange/GetOneExchangeChannel';
 import { GetOneExchangeTemplateChannel } from './channels/exchange/GetOneExchangeTemplateChannel';
 import { PatchOneExchangeTemplateChannel } from './channels/exchange/PatchOneExchangeTemplateChannel';
-import { PostOneExchangeChannel } from './channels/exchange/PostOneExchangeChannel';
 import { PostOneExchangeTemplateChannel } from './channels/exchange/PostOneExchangeTemplateChannel';
 import { StartExchangeChannel } from './channels/exchange/StartExchangeChannel';
 import { DeleteOneExperimentChannel } from './channels/experiment/DeleteOneExperimentChannel';
@@ -410,7 +408,6 @@ class Main {
 new Main().init([
   // exchanges
   new PostOneExchangeTemplateChannel(),
-  new PostOneExchangeChannel(),
   new GetManyExchangeTemplatesChannel(),
   new GetOneExchangeTemplateChannel(),
   new DeleteOneExchangeTemplateChannel(),
@@ -514,7 +511,6 @@ new Main().init([
   new GetOneSettingChannel(),
   new GetManySettingsChannel(),
   // events
-  new PostOneKeyPressEventChannel(),
   new PostManyKeyPressEventsChannel(),
   // audios
   new PostOneAudioChannel(),

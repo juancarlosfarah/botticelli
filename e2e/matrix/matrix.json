@@ -1735,19 +1735,6 @@
           }
         },
         {
-          "id": "exchange:post:one",
-          "name": "Make an Exchange",
-          "source": "src/main/channels/exchange/PostOneExchangeChannel.ts",
-          "cases": {
-            "normal": "It stores everything that it is given.",
-            "no-parameters": "Without any parameters: it answers, and changes nothing.",
-            "no-email": "Without an e-mail address: nothing is stored.",
-            "wrong-email": "With something that is no e-mail address: nothing is stored.",
-            "left-out": "What is left out stays empty.",
-            "unknown-reference": "A reference to something that does not exist is not stored."
-          }
-        },
-        {
           "id": "exchange:delete:one",
           "name": "Delete an Exchange",
           "source": "src/main/channels/exchange/DeleteOneExchangeChannel.ts",
@@ -1901,17 +1888,6 @@
           "id": "event:key:press:post:many",
           "name": "Store key presses",
           "source": "src/main/channels/event/PostManyKeyPressEventsChannel.ts",
-          "cases": {
-            "normal": "It stores the key, the time and what the time counts from.",
-            "no-parameters": "Without any parameters: it answers, and changes nothing.",
-            "no-message": "Without a message: nothing is stored.",
-            "unknown-message": "With a message that does not exist: nothing is stored."
-          }
-        },
-        {
-          "id": "event:key:press:post:one",
-          "name": "Store one key press",
-          "source": "src/main/channels/event/PostOneKeyPressEventChannel.ts",
           "cases": {
             "normal": "It stores the key, the time and what the time counts from.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
@@ -2203,6 +2179,7 @@
           "name": "All channels",
           "source": "src/shared/ipc.ts",
           "cases": {
+            "answered": "Every channel that the interface may use is answered.",
             "others": "The interface can neither send nor listen on any other channel.",
             "other-pages": "Only the page of the app is answered, whatever else is ever shown in a window."
           }
@@ -2221,54 +2198,6 @@
           "source": "src/shared/channels.ts",
           "cases": {
             "normal": "The main process tells the interface which language was chosen in the menu."
-          }
-        },
-        {
-          "id": "message:get",
-          "name": "Nothing uses this one",
-          "source": "src/shared/channels.ts",
-          "cases": {
-            "normal": "Somebody answers."
-          }
-        },
-        {
-          "id": "messages:delete",
-          "name": "Nothing uses this one",
-          "source": "src/shared/channels.ts",
-          "cases": {
-            "normal": "Somebody answers."
-          }
-        },
-        {
-          "id": "setting:post",
-          "name": "Nothing uses this one",
-          "source": "src/shared/channels.ts",
-          "cases": {
-            "normal": "Somebody answers."
-          }
-        },
-        {
-          "id": "agent:post",
-          "name": "Nothing uses this one",
-          "source": "src/shared/channels.ts",
-          "cases": {
-            "normal": "Somebody answers."
-          }
-        },
-        {
-          "id": "audio:transcribe:one",
-          "name": "Nothing uses this one",
-          "source": "src/shared/channels.ts",
-          "cases": {
-            "normal": "Somebody answers."
-          }
-        },
-        {
-          "id": "audios:send",
-          "name": "Nothing uses this one",
-          "source": "src/shared/channels.ts",
-          "cases": {
-            "normal": "Somebody answers."
           }
         }
       ]

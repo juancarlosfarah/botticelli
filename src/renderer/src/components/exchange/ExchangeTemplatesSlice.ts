@@ -3,7 +3,6 @@
 import {
   createAsyncThunk,
   createEntityAdapter,
-  createSelector,
   createSlice,
 } from '@reduxjs/toolkit';
 import {
@@ -16,9 +15,6 @@ import {
 import ExchangeTemplate from '@shared/interfaces/ExchangeTemplate';
 import {
   DeleteOneExchangeParams,
-  GetManyExchangeTemplateResponse,
-  GetOneExchangeTemplateParams,
-  GetOneExchangeTemplateResponse,
   PatchOneExchangeTemplateParams,
   PostOneExchangeTemplateParams,
   PostOneExchangeTemplateResponse,
@@ -128,7 +124,6 @@ const exchangeTemplatesSlice = createSlice({
   name: 'exchangeTemplates',
   initialState,
   reducers: {
-    exchangeTemplateDeleted: exchangeTemplatesAdapter.removeOne,
     exchangeTemplatesCleared: exchangeTemplatesAdapter.removeAll,
   },
   extraReducers: (builder) => {
@@ -179,23 +174,13 @@ const exchangeTemplatesSlice = createSlice({
 });
 
 export default exchangeTemplatesSlice.reducer;
-export const { exchangeTemplateDeleted, exchangeTemplatesCleared } =
-  exchangeTemplatesSlice.actions;
+export const { exchangeTemplatesCleared } = exchangeTemplatesSlice.actions;
 
 export const {
   selectAll: selectAllExchangeTemplates,
   selectById: selectExchangeTemplateById,
 } = exchangeTemplatesAdapter.getSelectors(
   (state: RootState) => state.exchangeTemplates,
-);
-
-export const selectExchangeTemplateIds = createSelector(
-  // First, pass one or more "input selector" functions:
-  selectAllExchangeTemplates,
-  // Then, an "output selector" that receives all the input results as arguments
-  // and returns a final result value
-  (exchangeTemplates) =>
-    exchangeTemplates.map((exchangeTemplate) => exchangeTemplate.id),
 );
 
 // // example of how to add custom arguments to a selector

@@ -3,7 +3,6 @@
 import {
   createAsyncThunk,
   createEntityAdapter,
-  createSelector,
   createSlice,
 } from '@reduxjs/toolkit';
 import {
@@ -115,7 +114,6 @@ const experimentsSlice = createSlice({
   name: 'experiments',
   initialState,
   reducers: {
-    experimentDeleted: experimentsAdapter.removeOne,
     experimentsCleared: experimentsAdapter.removeAll,
   },
   extraReducers: (builder) => {
@@ -151,8 +149,7 @@ const experimentsSlice = createSlice({
   },
 });
 
-export const { experimentDeleted, experimentsCleared } =
-  experimentsSlice.actions;
+export const { experimentsCleared } = experimentsSlice.actions;
 
 export default experimentsSlice.reducer;
 
@@ -160,11 +157,3 @@ export const {
   selectAll: selectExperiments,
   selectById: selectExperimentById,
 } = experimentsAdapter.getSelectors((state) => state.experiments);
-
-export const selectExperimentIds = createSelector(
-  // First, pass one or more "input selector" functions:
-  selectExperiments,
-  // Then, an "output selector" that receives all the input results as arguments
-  // and returns a final result value
-  (experiments) => experiments.map((experiment) => experiment.id),
-);

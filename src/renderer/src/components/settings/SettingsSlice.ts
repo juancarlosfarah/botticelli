@@ -105,8 +105,3 @@ export const selectDefaultModel = createSelector(
   selectCurrentUserSetting,
   (setting) => setting?.defaultModel ?? null,
 );
-
-export const selectLanguage = createSelector(
-  selectCurrentUserSetting,
-  (setting) => setting?.language ?? '',
-);

@@ -3,25 +3,17 @@
 import {
   createAsyncThunk,
   createEntityAdapter,
-  createSelector,
   createSlice,
 } from '@reduxjs/toolkit';
 import {
   CHECK_EXCHANGE_TRIGGERS_CHANNEL,
-  COMPLETE_EXCHANGE_CHANNEL,
   DELETE_ONE_EXCHANGE_CHANNEL,
   GET_MANY_EXCHANGES_CHANNEL,
   GET_ONE_EXCHANGE_CHANNEL,
-  POST_ONE_EXCHANGE_CHANNEL,
   START_EXCHANGE_CHANNEL,
 } from '@shared/channels';
-import Agent from '@shared/interfaces/Agent';
 import Exchange from '@shared/interfaces/Exchange';
-import {
-  ExchangeQuery,
-  ExchangeResponse,
-  ExchangesResponse,
-} from '@shared/interfaces/Exchange';
+import { ExchangeQuery, ExchangeResponse } from '@shared/interfaces/Exchange';
 import log from 'electron-log/renderer';
 
 import { DISMISS_EXCHANGE_CHANNEL } from '../../../../shared/channels';
@@ -56,49 +48,6 @@ export const fetchExchanges = createAsyncThunk<Exchange[], { email: string }>(
   },
 );
 
-export const saveNewExchange = createAsyncThunk<
-  ExchangeResponse,
-  {
-    name: string;
-    description: string;
-    instructions: string;
-    cue: string;
-    assistant: Agent;
-    participant: Agent;
-    triggers: number;
-    email: string;
-  }
->(
-  'exchanges/saveNewExchange',
-  async ({
-    name,
-    description,
-    instructions,
-    assistant,
-    participant,
-    triggers,
-    cue,
-    email,
-  }) => {
-    const response = await IpcService.send<{ exchange: Exchange }>(
-      POST_ONE_EXCHANGE_CHANNEL,
-      {
-        params: {
-          name,
-          description,
-          instructions,
-          assistant,
-          participant,
-          triggers,
-          cue,
-          email,
-        },
-      },
-    );
-    return response;
-  },
-);
-
 export const startExchange = createAsyncThunk<ExchangeResponse, string>(
   'exchanges/startExchange',
   async (id) => {
@@ -109,20 +58,6 @@ export const startExchange = createAsyncThunk<ExchangeResponse, string>(
       },
     );
     log.debug(`startExchange response`);
-    return response;
-  },
-);
-
-export const completeExchange = createAsyncThunk<ExchangeResponse, string>(
-  'exchanges/completeExchange',
-  async (id) => {
-    const response = await IpcService.send<{ exchange: Exchange }>(
-      COMPLETE_EXCHANGE_CHANNEL,
-      {
-        params: { id },
-      },
-    );
-    log.debug(`completeExchange response`);
     return response;
   },
 );
@@ -171,7 +106,6 @@ const exchangesSlice = createSlice({
   name: 'exchanges',
   initialState,
   reducers: {
-    exchangeDeleted: exchangesAdapter.removeOne,
     exchangesCleared: exchangesAdapter.removeAll,
   },
   extraReducers: (builder) => {
@@ -196,9 +130,6 @@ const exchangesSlice = createSlice({
       .addCase(dismissExchange.pending, (state) => {
         state.status = 'loading';
       })
-      .addCase(completeExchange.pending, (state) => {
-        state.status = 'loading';
-      })
       .addCase(fetchExchange.fulfilled, (state, action) => {
         exchangesAdapter.setOne(state, action.payload);
         state.status = 'idle';
@@ -211,33 +142,18 @@ const exchangesSlice = createSlice({
         exchangesAdapter.setOne(state, action.payload);
         state.status = 'idle';
       })
-      .addCase(completeExchange.fulfilled, (state, action) => {
-        exchangesAdapter.setOne(state, action.payload);
-        state.status = 'idle';
-      })
       .addCase(checkExchangeTriggers.fulfilled, (state, action) => {
         // the response is an error object if the exchange was not found
         if (action.payload && 'id' in action.payload) {
           exchangesAdapter.setOne(state, action.payload);
         }
       })
-      .addCase(saveNewExchange.fulfilled, (state, action) => {
-        exchangesAdapter.addOne(state, action.payload);
-      })
       .addCase(deleteOneExchange.fulfilled, exchangesAdapter.removeOne);
   },
 });
-export const { exchangeDeleted, exchangesCleared } = exchangesSlice.actions;
+export const { exchangesCleared } = exchangesSlice.actions;
 
 export default exchangesSlice.reducer;
 
 export const { selectAll: selectAllExchanges, selectById: selectExchangeById } =
   exchangesAdapter.getSelectors((state) => state.exchanges);
-
-export const selectExchangeIds = createSelector(
-  // First, pass one or more "input selector" functions:
-  selectAllExchanges,
-  // Then, an "output selector" that receives all the input results as arguments
-  // and returns a final result value
-  (exchanges) => exchanges.map((exchange) => exchange.id),
-);
