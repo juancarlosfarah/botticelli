@@ -49,7 +49,6 @@ import { PatchOneHumanParticipantChannel } from './channels/agent/human/particip
 import { PostOneHumanParticipantChannel } from './channels/agent/human/participant/PostOneHumanParticipantChannel';
 import { DeleteOneAudioChannel } from './channels/audio/DeleteOneAudioChannel';
 import { GenerateAudioTranscriptonChannel } from './channels/audio/GenerateAudiosTranscriptionChannel';
-import { GetManyAudioChannel } from './channels/audio/GetManyAudiosChannel';
 import { PostManyAudiosChannel } from './channels/audio/PostAudiosMessageChannel';
 import { PostOneAudioChannel } from './channels/audio/PostOneAudioChannel';
 import { handleRequest } from './channels/common/handleRequest';
@@ -523,7 +522,6 @@ const ipcChannels: IpcChannel[] = [
   new PostOneAudioChannel(),
   new GenerateAudioTranscriptonChannel(),
   new PostManyAudiosChannel(),
-  new GetManyAudioChannel(),
   new DeleteOneAudioChannel(),
 ];
 

@@ -2112,18 +2112,6 @@
           }
         },
         {
-          "id": "audios:get:many",
-          "name": "Read the recordings of a reply",
-          "source": "src/main/channels/audio/GetManyAudiosChannel.ts",
-          "cases": {
-            "normal": "It answers with the recordings.",
-            "nothing": "For a reply without recordings, the list is empty.",
-            "no-parameters": "Without any parameters: it answers, and changes nothing.",
-            "no-id": "Without a reply: the list is empty.",
-            "outside": "Files outside the folder for recordings cannot be read this way."
-          }
-        },
-        {
           "id": "audio:transcription:generate",
           "name": "Turn a recording into text",
           "source": "src/main/channels/audio/GenerateAudiosTranscriptionChannel.ts",
@@ -2573,6 +2561,10 @@
             "normal": "A recording is turned into text by the two programs. The text is the reply: it is stored, sent to the model and answered like one that was typed.",
             "several": "Several recordings are one reply, in the order in which they were made. The next reply holds only its own.",
             "removed": "A recording that is deleted before it is sent is gone, from the disk and from the database too.",
+            "not-sent": "A recording that was not sent does not go with the next reply.",
+            "meanwhile": "A recording that is made while another one is being sent stays, and can be sent next.",
+            "left": "If the participant leaves while recording, the microphone is turned off, and nothing of the recording is kept.",
+            "twice": "A double click on the microphone makes one recording.",
             "empty": "A recording without words is a reply that says so.",
             "limit": "A recording ends by itself after 30 seconds.",
             "linked": "The database says which reply each recording belongs to, and what was understood.",
@@ -2590,7 +2582,9 @@
             "no-programs": "The same if the programs or their model are not there.",
             "no-microphone": "If there is no microphone, or no permission to use it, the participant is told.",
             "recording-not-stored": "If a recording cannot be stored, the participant is told, and nothing of it is left.",
-            "reply-not-stored": "If the reply cannot be stored, the participant is told, and can send it again."
+            "reply-not-stored": "If the reply cannot be stored, the participant is told, and can send it again.",
+            "not-linked": "If the app cannot store which reply a recording belongs to, the reply is kept, and the log says why.",
+            "unplugged": "If the microphone is unplugged while recording, what was said until then is kept."
           }
         }
       ]

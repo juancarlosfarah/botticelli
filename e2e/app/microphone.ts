@@ -54,16 +54,6 @@ function hum(): void {
     }, 10);
     return new MediaStream([track]);
   };
-
-  // it would ask the system, too; voice input opens one for each recording,
-  // and connects it with nothing that is used
-  const node = { connect: (): void => undefined };
-  Object.assign(window, {
-    AudioContext: class {
-      createMediaStreamSource = (): unknown => node;
-      createMediaStreamDestination = (): unknown => node;
-    },
-  });
 }
 
 /**

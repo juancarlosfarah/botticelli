@@ -3,7 +3,7 @@
 import { IpcChannel } from '@main/interfaces/IpcChannel';
 import { getUserAudioPath } from '@main/utils/path';
 import { POST_ONE_AUDIO_CHANNEL } from '@shared/channels';
-import { PostOneAudioHandlerParams } from '@shared/interfaces/Audio';
+import { PostOneAudioParams } from '@shared/interfaces/Audio';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { randomUUID } from 'crypto';
@@ -49,7 +49,7 @@ export class PostOneAudioChannel implements IpcChannel {
 
   async handle(
     event: IpcMainEvent,
-    request: IpcRequest<PostOneAudioHandlerParams>,
+    request: IpcRequest<PostOneAudioParams>,
   ): Promise<void> {
     log.debug(`post one audio channel`);
     log.debug(`handling ${this.getName()}...`);

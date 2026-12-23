@@ -138,7 +138,6 @@ export const GENERATE_AUDIO_TRANSCRIPTION_CHANNEL =
   'audio:transcription:generate';
 export const POST_ONE_AUDIO_CHANNEL = 'audio:post:one';
 export const POST_AUDIOS_CHANNEL = 'audios:post:many';
-export const GET_MANY_AUDIOS_CHANNEL = 'audios:get:many';
 export const DELETE_ONE_AUDIO_CHANNEL = 'audio:delete:one';
 
 // language model providers (API keys stay in the main process)

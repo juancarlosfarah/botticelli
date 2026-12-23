@@ -8,7 +8,8 @@
  *
  * - `ffmpeg` writes a WAV file that holds the recording as it came.
  * - `whisper-cli` writes the next text from `transcripts.json` beside it, as
- *   whisper.cpp does, or fails with the error given there.
+ *   whisper.cpp does, or fails with the error given there. While there is a
+ *   file `transcribing`, it is still at work.
  *
  * Both note what they were called with in `voice.jsonl`. The real programs
  * have a test of their own: `src/main/voice/transcribe.smoke.test.ts`.
@@ -44,6 +45,14 @@ fs.appendFileSync(
 if (program === 'ffmpeg') {
   fs.writeFileSync(args[args.length - 1], recording);
 } else {
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  const latest = Date.now() + 30_000;
+  while (
+    fs.existsSync(path.join(root, 'transcribing')) &&
+    Date.now() < latest
+  ) {
+    Atomics.wait(pause, 0, 0, 50);
+  }
   const file = path.join(root, 'transcripts.json');
   const [next, ...others] = fs.existsSync(file)
     ? JSON.parse(fs.readFileSync(file, 'utf8'))

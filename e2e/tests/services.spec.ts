@@ -733,39 +733,6 @@ test(
   }),
 );
 
-test(
-  ...channel('audios:get:many', {
-    async normal(app) {
-      const { message, audio } = await spoken(app);
-      const params = { message, savedAudios: [{ id: audio.id }] };
-      await ask(app, 'audios:post:many', params);
-      const reply = await ask<Record<string, number>[]>(
-        app,
-        'audios:get:many',
-        {
-          messageId: message.id,
-        },
-      );
-      expect(
-        Object.values(reply).map((bytes) => Buffer.from(Object.values(bytes))),
-      ).toEqual([RECORDING]);
-    },
-    async nothing(app) {
-      const { message } = await spoken(app);
-      const params = { messageId: message.id };
-      expect(await expectChange(app, 'audios:get:many', params, {})).toEqual(
-        [],
-      );
-    },
-    'no-parameters': refuses('audios:get:many'),
-    'no-id': refuses('audios:get:many', {}),
-    async outside(app) {
-      const reply = await ask(app, 'audios:get:many', { messageId: '..' });
-      expect(reply).toEqual([]);
-    },
-  }),
-);
-
 const understand = 'audio:transcription:generate';
 test.describe('voice input', () => {
   test.use({ appOptions: { voice: { programs: true, model: true } } });
