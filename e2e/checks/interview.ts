@@ -12,7 +12,12 @@ import type {
 import { SPEED } from '../app/keyboard';
 import type { ModelCall } from '../model/simulatedModel';
 import type { Protocol, ProtocolExchange } from './protocol';
-import type { StoredExchange, StoredMessage, StoredSession } from './sessions';
+import type {
+  StoredExchange,
+  StoredKey,
+  StoredMessage,
+  StoredSession,
+} from './sessions';
 
 /**
  * Compares what a persona did and what the simulated model received with what
@@ -105,9 +110,21 @@ export function expectPrompts(
   }
 }
 
-/** The app stored the key presses that the page received, to the last digit. */
+/**
+ * To a millionth of a millisecond. Browsers say when a key was pressed to a
+ * tenth of a millisecond, followed by the noise of floating-point numbers. The
+ * app writes numbers into its database as text, which SQLite turns back into
+ * numbers with less precise arithmetic on some systems (Windows for one), so
+ * the last digit of that noise can change.
+ */
+const withoutNoise = ({ timestamp, ...press }: StoredKey): StoredKey => ({
+  ...press,
+  timestamp: Number(timestamp.toFixed(6)),
+});
+
+/** The app stored the key presses that the page received, with their times. */
 function expectKeys(sent: Sent, stored: StoredMessage): void {
-  expect(stored.keys).toEqual(sent.keys);
+  expect(stored.keys.map(withoutNoise)).toEqual(sent.keys.map(withoutNoise));
 
   // the page received the keys that the persona pressed, …
   const planned = sent.planned.filter(({ hold }) => hold !== 'up');

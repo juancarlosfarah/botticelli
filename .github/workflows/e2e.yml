@@ -37,6 +37,11 @@ jobs:
       run:
         shell: bash
     steps:
+      # Git for Windows would give files its own line endings, and then a test
+      # of a script that starts with `#!` does not load (Vite 4 looks for `\n`)
+      - name: Keep line endings as they are
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
