@@ -2,13 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 'use strict';
 
+const { readFileSync } = require('node:fs');
+
 /**
- * Packs the app as its installers hold it, with two differences: the guard of
- * the tests (`app/bootstrap.cjs`) starts first, and the copy has a name of
- * its own, so that it never shares a folder or a keychain item with a real
- * one. Nothing is downloaded, and no certificate is used.
+ * Packs the app as its installers hold it, with three differences: the guard
+ * of the tests (`app/bootstrap.cjs`) starts first, the copy has a name of its
+ * own, so that it never shares a folder or a keychain item with a real one,
+ * and Playwright may connect to it. Nothing is downloaded, and no certificate
+ * is used.
  */
 const NAME = 'botticelli-e2e';
+
+// Playwright needs `--inspect`, which the app may refuse once it is packed
+const REFUSES = /^electronFuses:/m.test(
+  readFileSync('electron-builder.yml', 'utf8'),
+);
 
 module.exports = {
   extends: 'electron-builder.yml',
@@ -21,4 +29,5 @@ module.exports = {
   electronDist: 'node_modules/electron/dist',
   mac: { identity: null },
   win: { executableName: NAME, signAndEditExecutable: false },
+  ...(REFUSES && { electronFuses: { enableNodeCliInspectArguments: true } }),
 };
