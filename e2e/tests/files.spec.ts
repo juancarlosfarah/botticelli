@@ -88,12 +88,19 @@ function expectSchema(file: string): void {
   expect(matchesSchema.errors ?? []).toEqual([]);
 }
 
-/** The file without what differs in each copy. */
+/**
+ * The file without what differs in each copy: ids, the time, and the order of
+ * criteria, which means nothing and follows from their ids.
+ */
 const withoutIds = (file: string): Content =>
   JSON.parse(
-    JSON.stringify(read(file), (key, value) =>
-      key === 'id' || key === 'exportedAt' ? undefined : value,
-    ),
+    JSON.stringify(read(file), (key, value) => {
+      if (key === 'id' || key === 'exportedAt') return undefined;
+      if (key !== 'criteria') return value;
+      const nameOf = (item: string | { key: string }): string =>
+        typeof item === 'string' ? item : item.key;
+      return [...value].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    }),
   );
 
 // ------------------------------------------------------------------- imports
