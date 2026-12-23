@@ -8,6 +8,7 @@ import log from 'electron-log/main';
 import { SET_CURRENT_EXCHANGE_CHANNEL } from '../../../shared/channels';
 import { SetCurrentExchangeParams } from '../../../shared/interfaces/Interaction';
 import { AppDataSource } from '../../data-source';
+import { Exchange } from '../../entity/Exchange';
 import { Interaction } from '../../entity/Interaction';
 import { SetChannel } from '../common/SetChannel';
 
@@ -43,7 +44,14 @@ export class SetCurrentExchangeChannel extends SetChannel<SetCurrentExchangePara
       id: interactionId,
     });
 
-    if (interaction) {
+    // only one of its own Exchanges can follow
+    const isItsOwn =
+      interaction &&
+      currentExchangeId &&
+      (await AppDataSource.getRepository(Exchange).exist({
+        where: { id: currentExchangeId, interaction: { id: interaction.id } },
+      }));
+    if (isItsOwn) {
       interaction.currentExchange = currentExchangeId;
       await interactionRepository.save(interaction);
     }
