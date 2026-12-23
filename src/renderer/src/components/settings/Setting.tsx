@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ReactElement, useEffect, useState } from 'react';
+import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
@@ -12,12 +12,17 @@ import Select from '@mui/joy/Select';
 import Typography from '@mui/joy/Typography';
 
 import { AppDispatch, RootState } from '@renderer/store';
+import Language from '@shared/enums/Language';
 import { describeModelSettings } from '@shared/llm/providers';
+import { whitelistKeys, whitelistMap } from '@shared/locales/whitelist';
 
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import { selectCurrentUser } from '../user/UsersSlice';
-import { getNativeLanguageName } from './EditSettings';
-import { fetchSettings, selectSettingByEmail } from './SettingsSlice';
+import {
+  chooseLanguage,
+  fetchSettings,
+  selectSettingByEmail,
+} from './SettingsSlice';
 
 const Settings = (): ReactElement => {
   const { t, i18n } = useTranslation();
@@ -30,22 +35,17 @@ const Settings = (): ReactElement => {
     selectSettingByEmail(state, currentUser),
   );
 
-  const [selectedLanguage, setSelectedLanguage] = useState(i18n.language);
-
   useEffect(() => {
     if (currentUser) {
       dispatch(fetchSettings({ email: currentUser }));
     }
   }, [dispatch, currentUser]);
 
-  useEffect(() => {
-    setSelectedLanguage(i18n.language);
-  }, [i18n.language]);
-
-  const handleLanguageChange = (_: unknown, value: string | null): void => {
-    if (!value) return;
-    i18n.changeLanguage(value);
-    setSelectedLanguage(value);
+  const handleLanguageChange = (
+    _: unknown,
+    language: Language | null,
+  ): void => {
+    if (language) dispatch(chooseLanguage(language));
   };
 
   return (
@@ -105,13 +105,13 @@ const Settings = (): ReactElement => {
       </Typography>
       <Select
         size="sm"
-        value={selectedLanguage}
+        value={i18n.language as Language}
         onChange={handleLanguageChange}
         sx={{ mt: 1, maxWidth: 200 }}
       >
-        {['en', 'fr'].map((lang) => (
-          <Option key={lang} value={lang}>
-            {getNativeLanguageName(lang)}
+        {whitelistKeys.map((language) => (
+          <Option key={language} value={language}>
+            {whitelistMap[language]}
           </Option>
         ))}
       </Select>

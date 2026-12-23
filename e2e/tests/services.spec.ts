@@ -598,6 +598,42 @@ test(
   }),
 );
 
+const menu = (app: App): Promise<string[]> =>
+  app.electron.evaluate(
+    ({ Menu }) =>
+      Menu.getApplicationMenu()?.items.map(({ label }) => label) ?? [],
+  );
+
+test(
+  ...channel('language:change', {
+    async normal(app) {
+      for (const [language, view] of [
+        ['fr', 'Vue'],
+        ['en', 'View'],
+      ]) {
+        expect(await ask(app, 'language:change', { language })).toEqual({
+          language,
+        });
+        expect(await menu(app)).toContain(view);
+      }
+    },
+    async 'no-parameters'(app) {
+      expect(await ask(app, 'language:change', undefined)).toEqual({
+        language: 'en',
+      });
+      expect(await menu(app)).toContain('View');
+    },
+    async 'unknown-language'(app) {
+      for (const language of ['de', '', 'constructor', 7]) {
+        expect(await ask(app, 'language:change', { language })).toEqual({
+          language: 'en',
+        });
+      }
+      expect(await menu(app)).toContain('View');
+    },
+  }),
+);
+
 // --------------------------------------------------------------- recordings
 
 const RECORDING = Buffer.from('a simulated recording');

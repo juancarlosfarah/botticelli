@@ -96,6 +96,7 @@ import {
 import { GetMessagesChannel } from './channels/message/GetMessagesChannel';
 import { PostMessageChannel } from './channels/message/PostMessageChannel';
 import { GenerateResponseChannel } from './channels/response/GenerateResponseChannel';
+import { ChangeLanguageChannel } from './channels/settings/ChangeLanguageChannel';
 import { GetManySettingsChannel } from './channels/settings/GetManySettingsChannel';
 import { GetOneSettingChannel } from './channels/settings/GetOneSettingChannel';
 import { PatchOneSettingChannel } from './channels/settings/PatchOneSettingChannel';
@@ -375,18 +376,10 @@ class Main {
     const menuBuilder = MenuFactory(mainWindow, app.name);
     menuBuilder.buildMenu(i18nextMainBackend);
 
-    // Set up necessary bindings to update the menu items
-    // based on the current language selected
-    i18nextMainBackend.on('initialized', () => {
-      i18nextMainBackend.changeLanguage('en');
-      i18nextMainBackend.off('initialized');
-    });
-
-    i18nextMainBackend.on('languageChanged', (lng) => {
-      if (i18nextMainBackend.isInitialized) {
-        menuBuilder.buildMenu(i18nextMainBackend);
-        mainWindow.webContents.send(LANGUAGE_CHANGED_CHANNEL, lng);
-      }
+    // chosen in the menu, or by the interface (ChangeLanguageChannel)
+    i18nextMainBackend.on('languageChanged', (language) => {
+      menuBuilder.buildMenu(i18nextMainBackend);
+      mainWindow.webContents.send(LANGUAGE_CHANGED_CHANNEL, language);
     });
 
     // HMR for renderer base on electron-vite cli.
@@ -516,6 +509,7 @@ const ipcChannels: IpcChannel[] = [
   new PatchOneSettingChannel(),
   new GetOneSettingChannel(),
   new GetManySettingsChannel(),
+  new ChangeLanguageChannel(),
   // events
   new PostManyKeyPressEventsChannel(),
   // audios

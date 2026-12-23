@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IpcRendererEvent, contextBridge, ipcRenderer } from 'electron';
 
-import { LANGUAGE_CHANGED_CHANNEL } from '../shared/channels';
 import { canListen, canSend } from '../shared/ipc';
 
 // This script runs in a sandbox: it may import `electron` and this
@@ -50,11 +49,3 @@ const ipc = {
 };
 
 contextBridge.exposeInMainWorld('electron', { ipcRenderer: ipc });
-
-contextBridge.exposeInMainWorld('languageChange', {
-  language(callback: (language: unknown) => void): void {
-    ipcRenderer.on(LANGUAGE_CHANGED_CHANNEL, (_event, language) =>
-      callback(language),
-    );
-  },
-});

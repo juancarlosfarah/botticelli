@@ -49,12 +49,16 @@ export async function closeSidebar(app: App): Promise<void> {
     .click({ position: { x: 5, y: 5 } });
 }
 
+/** The field of the login page, which is in the language used last. */
+const emailField = ({ page }: App): Locator =>
+  page.getByPlaceholder(/^E-?mail$/);
+
 /** Signs in and, the first time, leaves the set-up page. */
 export async function signIn(app: App, email = RESEARCHER): Promise<void> {
   const { page } = app;
-  await page.getByPlaceholder('Email').fill(email);
-  await page.getByRole('button', { name: 'Login' }).click();
-  await expect(page.getByPlaceholder('Email')).toBeHidden();
+  await emailField(app).fill(email);
+  await page.getByRole('button', { name: /^(Login|Connexion)$/ }).click();
+  await expect(emailField(app)).toBeHidden();
   // it is still there if somebody signed out with it
   await closeSidebar(app);
 }
@@ -63,7 +67,7 @@ export async function signIn(app: App, email = RESEARCHER): Promise<void> {
 export async function signOut(app: App): Promise<void> {
   await openSidebar(app);
   await app.page.locator('.Sidebar').getByRole('button').last().click();
-  await expect(app.page.getByPlaceholder('Email')).toBeVisible();
+  await expect(emailField(app)).toBeVisible();
 }
 
 /** Saves a provider's API key on the page that the first run offers. */

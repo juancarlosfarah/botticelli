@@ -160,5 +160,7 @@ export const SET_APP_PREFERENCES_CHANNEL = 'preferences:set';
 // the main process tells the interface that it has stored a Question
 export const MESSAGES_CHANGED_CHANNEL = 'messages:changed';
 
-// the main process tells the interface that the menu changed the language
+// the main process tells the interface that the menu changed the language,
+// and the interface tells the menu
 export const LANGUAGE_CHANGED_CHANNEL = 'languageSignal';
+export const CHANGE_LANGUAGE_CHANNEL = 'language:change';

@@ -194,16 +194,11 @@ test(
     await select.click();
     await app.page.getByRole('option', { name: 'English' }).click();
     await expect(heading).toHaveText('Settings');
-    await knownBug('language-forgotten', async () =>
-      expect((await menuOf(app)).map(({ label }) => label)).toContain('File'),
-    );
-    const [language] = (await menuOf(app)).filter(({ label }) =>
-      /^Lang/.test(label),
-    );
-    await choose(app, language.label, 'Français');
-    await knownBug('language-forgotten', () =>
-      expect(heading).toHaveText('Paramètres', { timeout: 2_000 }),
-    );
+    await expect
+      .poll(async () => (await menuOf(app)).map(({ label }) => label))
+      .toContain('File');
+    await choose(app, 'Language', 'Français');
+    await expect(heading).toHaveText('Paramètres');
   },
 );
 
@@ -253,20 +248,17 @@ test(
     await expect(named('button', FR.Submit)).toBeVisible();
 
     // a language chosen in the menu now shows at once, too
-    const other = async (name: string, cue: string): Promise<void> => {
-      await choose(app, 'Langue', name);
-      await expect(page.getByText(cue)).toBeVisible({ timeout: 2_000 });
-    };
-    await knownBug('language-forgotten', () => other('English', 'Not At All'));
+    await choose(app, 'Langue', 'English');
+    await expect(page.getByText('Not At All')).toBeVisible();
+    await expect(named('button', 'Submit')).toBeVisible();
+    await choose(app, 'Language', 'Français');
+    await expect(named('button', FR.Submit)).toBeVisible();
 
     // the pages of the researcher are still in the language they were in
     await page.getByRole('link').first().click();
-    await expect(page.locator('.Sidebar')).toBeVisible();
-    await knownBug('language-forgotten', () =>
-      expect(
-        page.locator('.Sidebar').getByRole('menuitem', { name: FR.Home }),
-      ).toBeVisible({ timeout: 2_000 }),
-    );
+    await expect(
+      page.locator('.Sidebar').getByRole('menuitem', { name: FR.Home }),
+    ).toBeVisible();
   },
 );
 

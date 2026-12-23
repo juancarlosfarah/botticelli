@@ -33,7 +33,7 @@ import {
   translations,
 } from '../checks/translations';
 import { shortInterview } from '../experiments/plan';
-import { covers, knownBug, routes } from '../matrix/matrix';
+import { covers, routes } from '../matrix/matrix';
 import { SimulatedModel } from '../model/simulatedModel';
 
 /** The settings of a researcher and of the app, on their screens. */
@@ -135,11 +135,8 @@ test(
     await app.settle();
     await expect(heading(app)).toHaveText('Edit Settings');
     expect(await settingOf(app, RESEARCHER)).toBeNull();
-    await knownBug('unsaved-settings-say-nothing', () =>
-      expect(main(app)).toContainText(
-        'The base URL must start with http:// or https://.',
-        { timeout: 1_000 },
-      ),
+    await expect(main(app).getByRole('alert')).toHaveText(
+      'The base URL must start with http:// or https://.',
     );
   },
 );
@@ -151,17 +148,23 @@ test(
       'settings/language/page',
       'settings/language/saved',
       'settings/language/restart',
+      'settings/language/own',
       'settings/language/offered',
+      'settings/language/meanwhile-editing',
     ),
   },
   async ({ app }) => {
+    const saved = (): Promise<unknown> =>
+      settingOf(app, RESEARCHER).then(
+        (setting) => (setting as { language?: string } | null)?.language,
+      );
     await signIn(app);
     await goTo(app, '/settings');
     await expect(heading(app)).toHaveText('Settings');
-    // one that is chosen on the settings page shows at once
-    const select = main(app).getByRole('combobox');
-    await expect(select).toHaveText('English');
-    await select.click();
+    // one that is chosen on the settings page shows at once, and stays
+    const select = (): Locator => main(app).getByRole('combobox');
+    await expect(select()).toHaveText('English');
+    await select().click();
     await expect(app.page.getByRole('option')).toHaveText([
       'English',
       'Français',
@@ -171,32 +174,93 @@ test(
     await expect(
       app.page.locator('.Sidebar').getByRole('menuitem', { name: 'Accueil' }),
     ).toBeVisible();
-    await select.click();
-    await app.page.getByRole('option', { name: 'English' }).click();
-    await expect(heading(app)).toHaveText('Settings');
-
-    // one that is saved with the other settings stays
-    await goTo(app, '/settings/edit');
-    await main(app).getByRole('combobox', { name: 'Language' }).click();
-    const offered = await app.page.getByRole('option').allInnerTexts();
-    await knownBug('languages-that-do-not-exist', () =>
-      expect(offered).toEqual(['English', 'Français']),
-    );
-    await app.page.getByRole('option', { name: 'Français' }).click();
-    await button(app, 'Save').click();
-    await expect
-      .poll(() => settingOf(app, RESEARCHER))
-      .toMatchObject({
-        language: 'fr',
-      });
-    const french = (): Promise<void> =>
-      expect(heading(app)).toHaveText('Paramètres', { timeout: 2_000 });
-    await knownBug('saved-language-has-no-effect', french);
+    await expect.poll(saved).toBe('fr');
+    // the model for new agents is still not chosen
+    expect(await settingOf(app, RESEARCHER)).toMatchObject({
+      defaultModel: null,
+    });
     await app.close();
     await app.open();
+    await expect(
+      app.page.getByRole('button', { name: 'Connexion' }),
+    ).toBeVisible();
     await signIn(app);
     await goTo(app, '/settings');
-    await knownBug('saved-language-has-no-effect', french);
+    await expect(heading(app)).toHaveText('Paramètres');
+    await select().click();
+    await app.page.getByRole('option', { name: 'English' }).click();
+    await expect(heading(app)).toHaveText('Settings');
+    await expect.poll(saved).toBe('en');
+
+    // one that is saved with the other settings does, too
+    await goTo(app, '/settings/edit');
+    await field(app, 'Model').fill('simulated-small');
+    const language = main(app).getByRole('combobox', { name: 'Language' });
+    await expect(language).toHaveValue('English');
+    await language.click();
+    await expect(app.page.getByRole('option')).toHaveText([
+      'English',
+      'Français',
+    ]);
+    await app.page.getByRole('option', { name: 'Français' }).click();
+    await expect(heading(app)).toHaveText('Edit Settings');
+    await button(app, 'Save').click();
+    await expect(heading(app)).toHaveText('Paramètres');
+    expect(await saved()).toBe('fr');
+
+    // one that is chosen in the menu leaves alone what is being typed
+    await goTo(app, '/settings/edit');
+    await field(app, 'Modèle').fill('simulated-large');
+    await app.electron.evaluate(
+      ({ Menu }) =>
+        Menu.getApplicationMenu()
+          ?.items.flatMap(({ submenu }) => submenu?.items ?? [])
+          .find(({ label }) => label === 'English')
+          ?.click(),
+    );
+    await expect(heading(app)).toHaveText('Edit Settings');
+    await expect(language).toHaveValue('English');
+    await expect(field(app, 'Model')).toHaveValue('simulated-large');
+    await button(app, 'Save').click();
+    await expect(heading(app)).toHaveText('Settings');
+    expect(await settingOf(app, RESEARCHER)).toMatchObject({
+      language: 'en',
+      defaultModel: expect.stringContaining('simulated-large'),
+    });
+
+    // colleagues find their own language
+    await goTo(app, '/settings');
+    await signOut(app);
+    await signIn(app, 'colleague@example.org');
+    await goTo(app, '/settings');
+    await select().click();
+    await app.page.getByRole('option', { name: 'Français' }).click();
+    await expect(heading(app)).toHaveText('Paramètres');
+    await signOut(app);
+    await signIn(app);
+    await goTo(app, '/settings');
+    await expect(heading(app)).toHaveText('Settings');
+  },
+);
+
+test(
+  'a language that an earlier version offered, but the interface never had',
+  { annotation: covers('settings/language/unknown') },
+  async ({ app }) => {
+    await signIn(app);
+    await app.database.change(
+      "INSERT INTO setting (id, email, language) VALUES ('1', ?, 'de')",
+      RESEARCHER,
+    );
+    await signOut(app);
+    await signIn(app);
+    await goTo(app, '/settings');
+    await expect(heading(app)).toHaveText('Settings');
+    await expect(main(app).getByRole('combobox')).toHaveText('English');
+    await goTo(app, '/settings/edit');
+    await expect(
+      main(app).getByRole('combobox', { name: 'Language' }),
+    ).toHaveValue('English');
   },
 );
 
