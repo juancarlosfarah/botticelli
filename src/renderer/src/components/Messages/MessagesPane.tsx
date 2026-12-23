@@ -14,6 +14,8 @@ import Sheet from '@mui/joy/Sheet';
 import Stack from '@mui/joy/Stack';
 import Typography from '@mui/joy/Typography';
 
+import { MESSAGES_CHANGED_CHANNEL } from '@shared/channels';
+import { MessagesChanged } from '@shared/interfaces/Message';
 import { msUntilTimeTrigger } from '@shared/quiet/triggers';
 
 import robot from '../../assets/robot.png';
@@ -33,6 +35,7 @@ import MessageInput from './MessageInput';
 import {
   fetchMessages,
   generateResponse,
+  messagesChanged,
   saveNewMessage,
   selectMessages,
 } from './MessagesSlice';
@@ -61,7 +64,7 @@ export default function MessagesPane({
   participantId,
   readOnly = false,
 }: MessagesPaneProps): React.ReactElement {
-  // status is an array where each entry marks a "loading" process
+  // the Exchanges whose messages are being loaded, saved or answered
   const status = useSelector((state: RootState) => state.messages.status);
   const lastProblem = useSelector((state: RootState) => state.messages.problem);
 
@@ -79,6 +82,13 @@ export default function MessagesPane({
     dispatch(fetchExchange({ id: exchangeId }));
     dispatch(fetchMessages({ exchangeId }));
   }, [exchangeId]);
+  useEffect(
+    () =>
+      window.electron.ipcRenderer.on(MESSAGES_CHANGED_CHANNEL, (changed) => {
+        dispatch(messagesChanged(changed as MessagesChanged));
+      }),
+    [],
+  );
   useEffect((): void => {
     // do not start if this is readonly
     if (!readOnly && exchange && !exchange.started) {
@@ -228,7 +238,7 @@ export default function MessagesPane({
                 }
               }
             })}
-            {status.length !== 0 && (
+            {status.includes(exchangeId) && (
               <Box sx={{ maxWidth: '60%', minWidth: 'auto' }}>
                 <Stack
                   direction="row"
