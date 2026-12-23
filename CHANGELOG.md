@@ -42,6 +42,12 @@ Planned as 1.0.0, the first public release.
   origin (#53).
 - Forms use the names of the QuIET model: Interviewer prompt, Exchange prompt,
   Trigger (#53).
+- The app is called Botticelli, with the identifier
+  `io.github.juancarlosfarah.botticelli` and an icon of its own: it had
+  Electron's, and Help → Learn More opened Electron's site. Its data folder
+  takes the new name, which on Linux is a new folder: `~/.config/Botticelli`.
+  On macOS, enter API keys again: the keychain item that holds their password
+  is now "Botticelli Safe Storage".
 
 ### Fixed
 
