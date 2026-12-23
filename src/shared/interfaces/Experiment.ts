@@ -26,12 +26,6 @@ export type PostOneExperimentParams = {
   participants: string[];
 };
 
-export type GetOneExperimentQuery = {
-  query: {
-    id: string;
-  };
-};
-
 export type PatchOneExperimentParams = {
   id: string;
   name?: string;

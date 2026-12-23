@@ -10,6 +10,7 @@ import { SetCurrentExchangeParams } from '../../../shared/interfaces/Interaction
 import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
 import { Interaction } from '../../entity/Interaction';
+import { findOne } from '../../utils/findOne';
 import { SetChannel } from '../common/SetChannel';
 
 export class SetCurrentExchangeChannel extends SetChannel<SetCurrentExchangeParams> {
@@ -22,7 +23,6 @@ export class SetCurrentExchangeChannel extends SetChannel<SetCurrentExchangePara
 
   async handle(
     event: IpcMainEvent,
-    // todo: update Interaction to more specific request type
     request: IpcRequest<SetCurrentExchangeParams>,
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
@@ -31,18 +31,10 @@ export class SetCurrentExchangeChannel extends SetChannel<SetCurrentExchangePara
       request.responseChannel = `${this.getName()}:response`;
     }
 
-    // todo: error handling
-    if (!request.params) {
-      return;
-    }
-
-    // todo: update request type
-    const { interactionId, currentExchangeId } = request.params;
+    const { interactionId, currentExchangeId } = request.params ?? {};
 
     const interactionRepository = AppDataSource.getRepository(Interaction);
-    const interaction = await interactionRepository.findOneBy({
-      id: interactionId,
-    });
+    const interaction = await findOne(Interaction, { id: interactionId });
 
     // only one of its own Exchanges can follow
     const isItsOwn =
@@ -55,8 +47,6 @@ export class SetCurrentExchangeChannel extends SetChannel<SetCurrentExchangePara
       interaction.currentExchange = currentExchangeId;
       await interactionRepository.save(interaction);
     }
-
-    // todo: error handling
 
     event.sender.send(request.responseChannel, instanceToPlain(interaction));
   }

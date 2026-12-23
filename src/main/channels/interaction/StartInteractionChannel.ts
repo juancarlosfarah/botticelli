@@ -9,6 +9,7 @@ import { IsNull } from 'typeorm';
 import { START_INTERACTION_CHANNEL } from '../../../shared/channels';
 import { AppDataSource } from '../../data-source';
 import { Interaction } from '../../entity/Interaction';
+import { findOne } from '../../utils/findOne';
 import { StartChannel } from '../common/StartChannel';
 
 export class StartInteractionChannel extends StartChannel<Interaction> {
@@ -29,14 +30,8 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
       request.responseChannel = `${this.getName()}:response`;
     }
 
-    // todo: error handling
-    if (!request.params) {
-      return;
-    }
-
-    const { id } = request.params;
-
     const repository = AppDataSource.getRepository(Interaction);
+    const id = request.params?.id;
     if (id) {
       const now = new Date();
       // the page can ask twice, even at once: the first time counts
@@ -50,9 +45,7 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
         { completed: true, completedAt: now },
       );
     }
-    const interaction = await repository.findOneBy({ id });
-
-    // todo: error handling
+    const interaction = await findOne(Interaction, { id });
 
     event.sender.send(request.responseChannel, instanceToPlain(interaction));
   }

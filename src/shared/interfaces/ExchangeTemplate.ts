@@ -51,10 +51,6 @@ export type PatchOneExchangeTemplateParams = {
   timeLimit?: number;
 };
 
-export type GetOneExchangeTemplateParams = {
-  id: string;
-};
-
 export type DeleteOneExchangeParams = string;
 
 export default ExchangeTemplate;

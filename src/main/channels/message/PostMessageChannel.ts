@@ -12,6 +12,7 @@ import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
 import { Message } from '../../entity/Message';
 import { IpcChannel } from '../../interfaces/IpcChannel';
+import { findOne } from '../../utils/findOne';
 
 export class PostMessageChannel implements IpcChannel {
   getName(): string {
@@ -40,12 +41,8 @@ export class PostMessageChannel implements IpcChannel {
 
     try {
       const messageRepository = AppDataSource.getRepository(Message);
-      const exchangeRepository = AppDataSource.getRepository(Exchange);
-      const agentRepository = AppDataSource.getRepository(Agent);
 
-      const senderAgent = sender?.id
-        ? await agentRepository.findOneBy({ id: sender.id })
-        : null;
+      const senderAgent = await findOne(Agent, { id: sender?.id });
 
       if (!senderAgent) {
         log.error(`invalid sender ${sender?.id}`);
@@ -55,7 +52,7 @@ export class PostMessageChannel implements IpcChannel {
         return;
       }
 
-      const exchange = await exchangeRepository.findOneBy({ id: exchangeId });
+      const exchange = await findOne(Exchange, { id: exchangeId });
 
       if (!exchange) {
         log.error(`Exchange not found with id: ${exchangeId}`);
