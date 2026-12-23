@@ -31,8 +31,7 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
     const audioId = request?.params?.audioId;
 
     if (!blobPath || !exchangeId || !participantId || !audioId) {
-      log.error(`[${this.getName()}] Missing required parameters`);
-      return;
+      throw new Error('Missing required parameters');
     }
 
     try {

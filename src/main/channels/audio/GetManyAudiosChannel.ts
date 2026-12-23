@@ -27,11 +27,8 @@ export class GetManyAudioChannel implements IpcChannel {
     if (!request.responseChannel) {
       request.responseChannel = `${this.getName()}:response`;
     }
-    if (!request?.params?.messageId) {
-      return;
-    }
     const audioBuffers: ArrayBuffer[] = [];
-    const { messageId } = request.params;
+    const messageId = request.params?.messageId;
     // the id names the folder to read: keep it to the recordings folder
     if (!isFileId(messageId)) {
       log.warn(`[${this.getName()}] refused an invalid message id`);

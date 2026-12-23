@@ -52,6 +52,7 @@ import { GenerateAudioTranscriptonChannel } from './channels/audio/GenerateAudio
 import { GetManyAudioChannel } from './channels/audio/GetManyAudiosChannel';
 import { PostManyAudiosChannel } from './channels/audio/PostAudiosMessageChannel';
 import { PostOneAudioChannel } from './channels/audio/PostOneAudioChannel';
+import { handleRequest } from './channels/common/handleRequest';
 import { PostManyKeyPressEventsChannel } from './channels/event/PostManyKeyPressEventsChannel';
 import { CheckExchangeTriggersChannel } from './channels/exchange/CheckExchangeTriggersChannel';
 import { CompleteExchangeChannel } from './channels/exchange/CompleteExchangeChannel';
@@ -264,7 +265,7 @@ class Main {
           log.warn(`[ipc] ignored a message on ${name} from another page`);
           return;
         }
-        channel.handle(event, request);
+        void handleRequest(channel, event, request);
       });
     });
   }
