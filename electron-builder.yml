@@ -33,6 +33,22 @@ extraResources:
     to: licenses
 
 asar: false
+# Electron features the packaged app does without, set when it is built
+# (https://www.electronjs.org/docs/latest/tutorial/fuses)
+electronFuses:
+  # no running the app as plain Node.js: no ELECTRON_RUN_AS_NODE, no
+  # NODE_OPTIONS, no --inspect
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  loadBrowserProcessSpecificV8Snapshot: false
+  # the app keeps no cookies, and this fuse can't be turned off once on
+  enableCookieEncryption: false
+  # the app isn't in an asar archive
+  enableEmbeddedAsarIntegrityValidation: false
+  onlyLoadAppFromAsar: false
+  # its page loads from file://
+  grantFileProtocolExtraPrivileges: true
 
 extraMetadata:
   main: out/main/index.js
