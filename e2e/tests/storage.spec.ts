@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: 2026 the authors
+// SPDX-License-Identifier: AGPL-3.0-only
+import fs from 'fs';
+import path from 'path';
+
+import { enter, messageBox, storedExchanges } from '../app/chat';
+import type { Row } from '../app/database';
+import { idOf, on } from '../app/earlier';
+import { make } from '../app/make';
+import { fromRowMenu, listRow } from '../app/pages';
+import { prepare } from '../app/prepare';
+import { goTo, signIn } from '../app/screens';
+import { expect, test } from '../app/test';
+import { CLOCKS_MS } from '../checks/interview';
+import { oneInteraction } from '../experiments/plan';
+import { covers, knownBug } from '../matrix/matrix';
+
+/** What the app keeps, what it deletes, and what happens if it cannot. */
+
+/** The rows without those that belong to these Interactions. */
+function without(
+  rows: Record<string, Row[]>,
+  interactions: Set<unknown>,
+): Record<string, Row[]> {
+  const ids = (list: Row[]): Set<unknown> => new Set(list.map(({ id }) => id));
+  const exchanges = ids(
+    rows.exchange.filter(({ interactionId }) =>
+      interactions.has(interactionId),
+    ),
+  );
+  const messages = ids(
+    rows.message.filter(({ exchangeId }) => exchanges.has(exchangeId)),
+  );
+  return {
+    ...rows,
+    interaction: rows.interaction.filter(({ id }) => !interactions.has(id)),
+    exchange: rows.exchange.filter(({ id }) => !exchanges.has(id)),
+    exchange_triggers_trigger: rows.exchange_triggers_trigger.filter(
+      ({ exchangeId }) => !exchanges.has(exchangeId),
+    ),
+    message: rows.message.filter(({ id }) => !messages.has(id)),
+    event: rows.event.filter(({ messageId }) => !messages.has(messageId)),
+    audio: rows.audio.filter(({ exchangeId }) => !exchanges.has(exchangeId)),
+  };
+}
+
+test.describe('with interviews in two Experiments', () => {
+  test.use(on('june-2025'));
+
+  test(
+    'an Experiment is deleted with its interviews, and nothing else',
+    {
+      annotation: covers(
+        'storage/deleting/experiment',
+        'storage/deleting/erased',
+      ),
+    },
+    async ({ app }) => {
+      // the other one shares everything it can
+      await make.experiment(app, 'Another walk', {
+        interactionTemplates: [idOf(31)],
+        participants: [idOf(3), idOf(4)],
+      });
+      const before = await app.database.everything();
+      expect(before.interaction).toHaveLength(4);
+
+      await signIn(app);
+      await goTo(app, '/experiments');
+      await fromRowMenu(app, 'A walk around the lake', 'Delete');
+      await expect(listRow(app, 'A walk around the lake')).toBeHidden();
+      await expect(listRow(app, 'Another walk')).toBeVisible();
+
+      const isIts = ({ experimentId }: Row): boolean =>
+        experimentId === idOf(41);
+      const left = without(
+        before,
+        new Set(before.interaction.filter(isIts).map(({ id }) => id)),
+      );
+      expect(await app.database.everything()).toEqual({
+        ...left,
+        experiment: left.experiment.filter(({ id }) => id !== idOf(41)),
+        experiment_interaction_template:
+          left.experiment_interaction_template.filter((row) => !isIts(row)),
+        experiment_participants_agent:
+          left.experiment_participants_agent.filter((row) => !isIts(row)),
+      });
+
+      await app.close();
+      const file = path.join(app.userData, 'database.sqlite');
+      await knownBug('deleted-but-readable', () =>
+        expect(fs.readFileSync(file).includes('by the reeds')).toBe(false),
+      );
+    },
+  );
+
+  test(
+    'a Simulation is deleted with its Interactions, and nothing else',
+    { annotation: covers('storage/deleting/simulation') },
+    async ({ app }) => {
+      const simulated = await make.artificialParticipant(app, 'Simulated');
+      const goes = await make.simulation(app, 'Goes', {
+        interactionTemplates: [idOf(31)],
+        participants: [simulated],
+      });
+      const before = await app.database.everything();
+      const isIts = ({ simulationId }: Row): boolean => simulationId === goes;
+      expect(before.interaction.filter(isIts)).toHaveLength(1);
+
+      await signIn(app);
+      await goTo(app, '/simulations');
+      await fromRowMenu(app, 'Goes', 'Delete');
+      await expect(listRow(app, 'Goes')).toBeHidden();
+      await expect(listRow(app, 'A trial run')).toBeVisible();
+
+      const left = without(
+        before,
+        new Set(before.interaction.filter(isIts).map(({ id }) => id)),
+      );
+      expect(await app.database.everything()).toEqual({
+        ...left,
+        simulation: left.simulation.filter(({ id }) => id !== goes),
+        simulation_interaction_template:
+          left.simulation_interaction_template.filter((row) => !isIts(row)),
+        simulation_participants_agent:
+          left.simulation_participants_agent.filter((row) => !isIts(row)),
+      });
+    },
+  );
+});
+
+test(
+  'a reply that cannot be stored is not lost',
+  { annotation: covers('storage/failures/reply', 'privacy/log/failures') },
+  async ({ app }) => {
+    const prepared = await prepare(
+      app,
+      oneInteraction({ cue: 'What did you see?', replies: 2 }),
+    );
+    await enter(app, prepared);
+    // what SQLite says when the disk is full
+    await app.database.change(
+      `CREATE TRIGGER full BEFORE INSERT ON message
+        BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
+    );
+    await messageBox(app).fill('a heron');
+    await app.page.keyboard.press('Enter');
+    await expect.poll(() => app.log).toContain('database or disk is full');
+    expect(app.log).not.toContain('a heron');
+    await app.settle();
+    await knownBug('reply-not-stored', () =>
+      expect(messageBox(app)).toHaveValue('a heron', { timeout: 1_000 }),
+    );
+    await knownBug('reply-not-stored', () =>
+      expect(app.page.getByRole('alert')).toBeVisible({ timeout: 1_000 }),
+    );
+    // the model must not be asked about a reply that is not there
+    await knownBug('reply-not-stored', () =>
+      expect(app.model.calls).toEqual([]),
+    );
+
+    // once there is room again, the interview goes on
+    await app.database.change('DROP TRIGGER full');
+    await messageBox(app).fill('a heron');
+    await app.page.keyboard.press('Enter');
+    await expect
+      .poll(async () => (await storedExchanges(app))[0].messages)
+      .toMatchObject([
+        { content: 'What did you see?' },
+        { content: 'a heron' },
+        { role: 'interviewer' },
+      ]);
+  },
+);
+
+test(
+  'key presses have the right time after the computer has slept',
+  { annotation: covers('storage/key-presses/after-sleep') },
+  async ({ app }) => {
+    const prepared = await prepare(
+      app,
+      oneInteraction({ cue: 'What did you see?', replies: 2 }),
+    );
+    await enter(app, prepared);
+    // while a computer sleeps, the clock goes on and the page's timer does not
+    const AN_HOUR = 3_600_000;
+    await app.page.evaluate((slept) => {
+      const now = Date.now;
+      Date.now = (): number => now() + slept;
+    }, AN_HOUR);
+    const from = Date.now() + AN_HOUR;
+    await messageBox(app).pressSequentially('a heron');
+    await app.page.keyboard.press('Enter');
+    const until = Date.now() + AN_HOUR;
+    await expect(messageBox(app)).toHaveValue('');
+    await expect
+      .poll(async () => (await app.database.all('SELECT * FROM event')).length)
+      .toBe('a heron'.length + 1);
+    const times = (
+      await app.database.all<{ timeOrigin: number; timestamp: number }>(
+        'SELECT * FROM event',
+      )
+    ).map(({ timeOrigin, timestamp }) => timeOrigin + timestamp);
+    await knownBug('key-times-after-sleep', () => {
+      expect(Math.min(...times)).toBeGreaterThan(from - CLOCKS_MS);
+      expect(Math.max(...times)).toBeLessThan(until + CLOCKS_MS);
+    });
+  },
+);

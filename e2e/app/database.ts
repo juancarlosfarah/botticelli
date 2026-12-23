@@ -1,8 +1,33 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import fs from 'fs';
+import path from 'path';
 import sqlite3 from 'sqlite3';
 
 export type Row = Record<string, string | number | null>;
+
+/** The versions of the app whose databases are in `e2e/databases/`. */
+export type EarlierVersion = 'july-2024' | 'june-2025';
+
+/** Makes a file with a database as an earlier version left it. */
+export async function writeDatabase(
+  file: string,
+  version: EarlierVersion,
+): Promise<Database> {
+  const sql = fs.readFileSync(
+    path.join(__dirname, '..', 'databases', `${version}.sql`),
+    'utf8',
+  );
+  await new Promise<void>((resolve, reject) => {
+    const database = new sqlite3.Database(file);
+    database.exec(sql, (failure) => {
+      database.close();
+      if (failure) reject(failure);
+      else resolve();
+    });
+  });
+  return new Database(file);
+}
 
 /**
  * Reads the app's SQLite file directly, so that nothing the app says is

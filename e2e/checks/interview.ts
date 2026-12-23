@@ -221,7 +221,7 @@ export function expectPrompts(
  * How far the clocks of the tests and of the app may be apart. On Windows,
  * Chromium runs its own between two looks at the system's.
  */
-const CLOCKS_MS = 50;
+export const CLOCKS_MS = 50;
 
 /**
  * To a millionth of a millisecond. Browsers say when a key was pressed to a

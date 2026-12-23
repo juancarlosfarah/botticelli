@@ -1,0 +1,7 @@
+{
+  "id": "made-before-accounts",
+  "title": "What was made before there were accounts is not listed",
+  "cases": ["storage/upgrade/before-accounts"],
+  "effect": "Until 2025, Botticelli had no sign-in, and its rows have no e-mail address. The lists show only what has the address of the researcher who is signed in. So after an upgrade, the Experiments, participants and interviews of the older version, which the study used, seem to be gone. They are still in the database.",
+  "fix": "List what has no address for everybody."
+}
