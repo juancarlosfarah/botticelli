@@ -1,0 +1,7 @@
+{
+  "id": "nothing-to-go-through",
+  "title": "An Interaction without Exchanges cannot be completed",
+  "cases": ["interview/interaction/no-exchanges"],
+  "effect": "After \"Start\", the participant sees \"Exchange Not Found\" instead of the closing message, and the Interaction stays open.",
+  "fix": "Complete an Interaction without Exchanges as soon as it starts."
+}

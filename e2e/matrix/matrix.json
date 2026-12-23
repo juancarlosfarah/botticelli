@@ -68,7 +68,9 @@
           "cases": {
             "normal": "It opens with the participant's instructions, goes through its Exchanges in their order, and ends with the closing message.",
             "several": "A participant goes through all Interactions of an Experiment, one after the other.",
-            "several-participants": "Interviews of several participants do not mix, whatever the order in which they are held."
+            "several-participants": "Interviews of several participants do not mix, whatever the order in which they are held.",
+            "no-exchanges": "An Interaction without Exchanges goes from the instructions to the closing message.",
+            "loading": "The screen never says that something was not found while it is still loading."
           }
         },
         {
@@ -84,7 +86,14 @@
             "pasted": "Pasted text with several lines, tabs and quotes stays as it is.",
             "scripts": "Cyrillic, Greek, Hebrew, Arabic and Japanese text, accents and emoji are sent and stored letter by letter.",
             "instructions": "Instructions to the model, made-up system messages, HTML and scripts in a reply stay in the reply: the prompts are the same as for everybody.",
-            "twice": "A second reply before the first is answered counts, and both are answered, each with the conversation up to it."
+            "twice": "A second reply before the first is answered counts, and both are answered, each with the conversation up to it.",
+            "input-method": "Enter that confirms a word of an input method, as for Japanese or Chinese, does not send the reply.",
+            "draft": "What is being written stays in the message box when an answer comes.",
+            "draft-ended": "What was not sent when an Exchange ends does not appear in the next one.",
+            "markup": "HTML in a reply or a Question is shown as text. Markdown is shown as such, but loads no pictures and runs nothing.",
+            "no-interviewer": "In an Exchange without an Interviewer, replies are kept, no model is asked, and the participant can go on.",
+            "links": "A link in a Question opens in the browser, and the interview stays on the screen.",
+            "links-inside": "A link without a web address leads nowhere."
           }
         },
         {
@@ -93,7 +102,9 @@
           "source": "src/renderer/src/components/Messages/ScaleInput.tsx",
           "cases": {
             "normal": "It takes one rating from 1 to 7, stores it, and asks the model for nothing.",
-            "changed": "A rating can be changed until it is submitted. The last choice is the rating, and every choice is stored with its time."
+            "changed": "A rating can be changed until it is submitted. The last choice is the rating, and every choice is stored with its time.",
+            "keyboard": "A rating can be given with the keyboard alone.",
+            "none": "Nothing can be submitted before a rating is chosen."
           }
         },
         {
@@ -104,7 +115,23 @@
             "back": "After \"Back\" and \"Resume\", the interview goes on where it was, with the whole conversation on the screen.",
             "reload": "The same after the page has been reloaded.",
             "quit": "The same after the app was quit and started again.",
-            "crash": "The same after the app has ended without warning."
+            "crash": "The same after the app has ended without warning.",
+            "before-the-start": "Who leaves before pressing \"Start\" has not started.",
+            "while-waiting": "A Question that comes while the participant is away is there on their return.",
+            "while-waiting-reload": "A Question that comes after the page has been reloaded appears as well.",
+            "quit-while-waiting": "If the app was quit before the Question came, the reply is kept, and the interview goes on with the next one."
+          }
+        },
+        {
+          "id": "done",
+          "name": "The end of an Exchange",
+          "source": "src/renderer/src/components/Messages/MessagesPane.tsx",
+          "cases": {
+            "double-click": "A double click on \"Done\" ends one Exchange, not two.",
+            "late-question": "A Question that comes after \"Done\" is stored with its own Exchange, and does not appear in the next one.",
+            "no-message": "Without a closing message, \"Done\" is beside the message box.",
+            "no-message-rating": "Without a closing message, the participant can go on after a rating too.",
+            "no-message-limit": "Without a closing message, the participant can go on after the last reply that is allowed."
           }
         }
       ]
