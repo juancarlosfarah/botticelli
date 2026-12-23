@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { app } from 'electron';
+import log from 'electron-log/main';
 import path from 'path';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
@@ -68,6 +69,28 @@ export const AppDataSource = new DataSource({
   subscribers: [],
 });
 writeInTurn(AppDataSource.manager);
+
+/**
+ * Opens the database, and lets SQLite overwrite what is deleted from it.
+ * Otherwise, what participants have written can be read in the file until
+ * something else needs the space.
+ */
+export async function openDatabase(): Promise<void> {
+  await AppDataSource.initialize();
+  await AppDataSource.query('PRAGMA secure_delete = ON');
+  // once for what earlier versions of the app have deleted
+  const [{ user_version: version }] = await AppDataSource.query(
+    'PRAGMA user_version',
+  );
+  if (version > 0) return;
+  try {
+    await AppDataSource.query('VACUUM');
+    await AppDataSource.query('PRAGMA user_version = 1');
+  } catch (error) {
+    // it needs as much space on the disk as the database has
+    log.warn('the database could not be compacted:', error);
+  }
+}
 
 /** Closes the database once all that is on its way there is stored. */
 export async function closeDatabase(): Promise<void> {

@@ -22,7 +22,7 @@ import { RESEARCHER, goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { CLOCKS_MS } from '../checks/interview';
 import { oneInteraction } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 import { fixedQuestion } from '../model/simulatedModel';
 
 /** What the app keeps, what it deletes, and what happens if it cannot. */
@@ -97,9 +97,7 @@ test.describe('with interviews in two Experiments', () => {
 
       await app.close();
       const file = path.join(app.userData, 'database.sqlite');
-      await knownBug('deleted-but-readable', () =>
-        expect(fs.readFileSync(file).includes('by the reeds')).toBe(false),
-      );
+      expect(fs.readFileSync(file).includes('by the reeds')).toBe(false);
     },
   );
 
