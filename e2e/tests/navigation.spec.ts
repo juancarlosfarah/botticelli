@@ -5,7 +5,14 @@ import type { Locator } from '@playwright/test';
 import type { App } from '../app/app';
 import { make } from '../app/make';
 import { KINDS, listRow, main } from '../app/pages';
-import { RESEARCHER, goTo, openSidebar, signIn, signOut } from '../app/screens';
+import {
+  RESEARCHER,
+  closeSidebar,
+  goTo,
+  openSidebar,
+  signIn,
+  signOut,
+} from '../app/screens';
 import { expect, test } from '../app/test';
 import { covers, knownBug } from '../matrix/matrix';
 
@@ -225,8 +232,10 @@ test(
     await expect.poll(inView).toBe(true);
     await entry(app, 'Experiments').click();
     await expect(page).toHaveURL(/#\/experiments$/);
-    // a click next to it sends it away
-    await page.mouse.click(550, 300);
+    await closeSidebar(app);
+    await expect.poll(inView).toBe(false);
+    await signOut(app);
+    await signIn(app);
     await expect.poll(inView).toBe(false);
   },
 );

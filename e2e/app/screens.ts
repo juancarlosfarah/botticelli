@@ -19,29 +19,44 @@ export async function goTo({ page }: App, route: string): Promise<void> {
   }, `#${route}`);
 }
 
-/** Signs in and, the first time, leaves the set-up page. */
-export async function signIn({ page }: App, email = RESEARCHER): Promise<void> {
-  await page.getByPlaceholder('Email').fill(email);
-  await page.getByRole('button', { name: 'Login' }).click();
-  await expect(page.getByPlaceholder('Email')).toBeHidden();
-}
+/** Whether the sidebar was called. A wide window shows it without a call. */
+const sidebarIsOpen = ({ page }: App): Promise<boolean> =>
+  page.evaluate(() =>
+    Boolean(
+      getComputedStyle(document.documentElement).getPropertyValue(
+        '--SideNavigation-slideIn',
+      ),
+    ),
+  );
 
 /**
  * Brings the sidebar in where it is not in view: in a narrow window, and on
  * Windows from the start, as the frame there counts as part of the window.
  */
-export async function openSidebar({ page }: App): Promise<void> {
-  const menu = page
+export async function openSidebar(app: App): Promise<void> {
+  const menu = app.page
     .getByRole('button')
-    .filter({ has: page.getByTestId('MenuIcon') });
-  if (!(await menu.isVisible())) return;
-  const isOpen = (): Promise<string> =>
-    page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue(
-        '--SideNavigation-slideIn',
-      ),
-    );
-  if (!(await isOpen())) await menu.click();
+    .filter({ has: app.page.getByTestId('MenuIcon') });
+  if (!(await menu.isVisible()) || (await sidebarIsOpen(app))) return;
+  await menu.click();
+}
+
+/** Sends it away again, with a click next to it. */
+export async function closeSidebar(app: App): Promise<void> {
+  if (!(await sidebarIsOpen(app))) return;
+  await app.page
+    .locator('.Sidebar-overlay')
+    .click({ position: { x: 5, y: 5 } });
+}
+
+/** Signs in and, the first time, leaves the set-up page. */
+export async function signIn(app: App, email = RESEARCHER): Promise<void> {
+  const { page } = app;
+  await page.getByPlaceholder('Email').fill(email);
+  await page.getByRole('button', { name: 'Login' }).click();
+  await expect(page.getByPlaceholder('Email')).toBeHidden();
+  // it is still there if somebody signed out with it
+  await closeSidebar(app);
 }
 
 /** Signs out with the button at the end of the sidebar. */
