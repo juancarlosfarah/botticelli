@@ -1,7 +1,5 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect } from '@playwright/test';
-
 import type { App } from './app';
 import { ask } from './prepare';
 import { RESEARCHER } from './screens';
@@ -33,22 +31,6 @@ const making =
 const none = (): Values => ({});
 const SIMULATED = { provider: 'openai', model: 'simulated-large' };
 
-const makeExchangeTemplate = making(
-  'exchange:template:post:one',
-  'Exchange',
-  (name) => ({
-    instructions: `Ask about ${name}.`,
-    participantInstructionsOnComplete: `Thank you for ${name}.`,
-    assistant: null,
-    triggers: [],
-    cue: `What about ${name}?`,
-    inputType: 'text',
-    softLimit: 1,
-    hardLimit: 0,
-    timeLimit: 0,
-  }),
-);
-
 export const make = {
   assistant: making(
     'agent:artificial:assistant:post:one',
@@ -76,18 +58,21 @@ export const make = {
     criteria: `The participant says "${name}".`,
   })),
   /** `assistant` is an id, `triggers` a list of ids. */
-  async exchangeTemplate(
-    app: App,
-    name: string,
-    values: Values = {},
-  ): Promise<string> {
-    const id = await makeExchangeTemplate(app, name, values);
-    // the known bug `same-channel-twice`: the handler for changes runs as well
-    expect((await app.takeErrors()).join()).toContain(
-      'not allowed for the update method',
-    );
-    return id;
-  },
+  exchangeTemplate: making(
+    'exchange:template:post:one',
+    'Exchange',
+    (name) => ({
+      instructions: `Ask about ${name}.`,
+      participantInstructionsOnComplete: `Thank you for ${name}.`,
+      assistant: null,
+      triggers: [],
+      cue: `What about ${name}?`,
+      inputType: 'text',
+      softLimit: 1,
+      hardLimit: 0,
+      timeLimit: 0,
+    }),
+  ),
   /** `exchangeTemplates` is a list of ids. */
   interactionTemplate: making(
     'interaction:template:post:one',
