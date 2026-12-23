@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { whitelistKeys } from '@shared/locales/whitelist';
 import i18n from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
 
@@ -15,6 +14,7 @@ i18n
   .init({
     // true writes every lookup to the console: for development only
     debug: false,
+    lng: 'en',
     fallbackLng: 'en',
     // keys are the English sentences themselves (flat files), so a colon or a
     // full stop in a sentence must not be read as a namespace or a path
@@ -24,7 +24,5 @@ i18n
       escapeValue: false, // not needed for react as it escapes by default
     },
   });
-
-i18n.languages = whitelistKeys;
 
 export default i18n;

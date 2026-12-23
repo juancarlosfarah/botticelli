@@ -1,46 +1,35 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ReactElement, SyntheticEvent, useEffect, useState } from 'react';
+import { ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import { Autocomplete, FormControl, FormHelperText, FormLabel } from '@mui/joy';
+import Alert from '@mui/joy/Alert';
 import Box from '@mui/joy/Box';
 import Button from '@mui/joy/Button';
 import Typography from '@mui/joy/Typography';
 
+import { shownLanguage } from '@renderer/services/language';
 import { AppDispatch } from '@renderer/store';
 import Language from '@shared/enums/Language';
+import { PatchOneSettingParams } from '@shared/interfaces/Setting';
 import { LEGACY_MODEL_SETTINGS, ModelSettings } from '@shared/llm/providers';
-import log from 'electron-log/renderer';
-import capitalize from 'lodash.capitalize';
+import { whitelistKeys, whitelistMap } from '@shared/locales/whitelist';
 
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import ModelSettingsFields from '../llm/ModelSettingsFields';
 import { selectCurrentUser } from '../user/UsersSlice';
-import {
-  editSetting,
-  fetchSettings,
-  selectSettingByEmail,
-} from './SettingsSlice';
+import { editSetting, selectSettingByEmail } from './SettingsSlice';
 
-export const getNativeLanguageName = (code: string): string => {
-  const nativeName = new Intl.DisplayNames([code], {
-    type: 'language',
-    localeMatcher: 'lookup',
-  }).of(code);
-  return capitalize(nativeName) || code;
-};
 const EditSettings = (): ReactElement => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
 
-  const languages = Object.values(Language);
-
   const currentUser = useSelector(selectCurrentUser);
-  if (!currentUser) return <div>Please log in !</div>;
+  if (!currentUser) return <div>{t('Please log in !')}</div>;
   const settings = useSelector((state) =>
     selectSettingByEmail(state, currentUser),
   );
@@ -48,73 +37,19 @@ const EditSettings = (): ReactElement => {
   const [defaultModel, setDefaultModel] = useState<ModelSettings>(
     settings?.defaultModel ?? LEGACY_MODEL_SETTINGS,
   );
-  const [language, setLanguage] = useState<Language>(
-    settings?.language || Language.EN,
-  );
+  // the one that the interface is in, until another one is chosen
+  const [language, setLanguage] = useState<Language>();
+  // why the settings were not saved
+  const [problem, setProblem] = useState('');
 
-  //avoid empty values when app starts
-  useEffect(() => {
-    if (currentUser) {
-      dispatch(fetchSettings({ email: currentUser }));
-    }
-  }, [currentUser]);
-
-  useEffect(() => {
-    if (settings) {
-      setDefaultModel(settings.defaultModel ?? LEGACY_MODEL_SETTINGS);
-      setLanguage(settings.language);
-    }
-  }, [settings]);
-
-  const handleChangeLanguage = (
-    event: SyntheticEvent | null,
-    newValue: string | null,
-  ): void => {
-    if (newValue) {
-      setLanguage(newValue);
-    }
-  };
-
-  const handleEditSettings = async (): Promise<void> => {
-    if (!currentUser) {
-      log.error('No current user!');
-      return;
-    }
-
+  const save = async (
+    changes: Omit<PatchOneSettingParams, 'email'>,
+  ): Promise<void> => {
     try {
-      const resultAction = await dispatch(
-        editSetting({
-          email: currentUser,
-          defaultModel,
-          language,
-        }),
-      );
-
-      if (editSetting.fulfilled.match(resultAction)) {
-        navigate('/settings');
-      } else {
-        log.error('Failed to update settings:', resultAction);
-      }
-    } catch (error) {
-      log.error(`Error updating settings: ${error}`);
-    }
-  };
-
-  const handleResetToDefaults = async (): Promise<void> => {
-    if (!currentUser) {
-      return;
-    }
-    try {
-      await dispatch(
-        editSetting({
-          email: currentUser,
-          defaultModel: null,
-          language: Language.EN,
-        }),
-      );
+      await dispatch(editSetting({ email: currentUser, ...changes })).unwrap();
       navigate('/settings');
     } catch (error) {
-      log.error('Error resetting settings:', error);
+      setProblem((error as Error).message);
     }
   };
 
@@ -136,10 +71,14 @@ const EditSettings = (): ReactElement => {
           {t('Back')}
         </Button>
 
-        <Button color="primary" onClick={handleEditSettings}>
+        <Button
+          color="primary"
+          onClick={() => save({ defaultModel, language })}
+        >
           {t('Save')}
         </Button>
       </Box>
+      {problem && <Alert color="danger">{t(problem)}</Alert>}
       <Box
         sx={{
           display: 'flex',
@@ -165,17 +104,20 @@ const EditSettings = (): ReactElement => {
       <FormControl>
         <FormLabel>{t('Language')}</FormLabel>
         <Autocomplete
-          options={languages}
-          getOptionLabel={(option) => getNativeLanguageName(option)}
-          value={language}
-          onChange={handleChangeLanguage}
+          options={whitelistKeys}
+          getOptionLabel={(option) => whitelistMap[option]}
+          value={language ?? shownLanguage()}
+          onChange={(_event, option) => option && setLanguage(option)}
         />
         <FormHelperText>
           {t('This is the language of the Botticelli interface.')}
         </FormHelperText>
       </FormControl>
 
-      <Button color="danger" onClick={handleResetToDefaults}>
+      <Button
+        color="danger"
+        onClick={() => save({ defaultModel: null, language: Language.EN })}
+      >
         {t('Reset to Default Settings')}
       </Button>
     </>
