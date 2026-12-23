@@ -110,24 +110,26 @@ test.describe('with everything that voice input needs', () => {
         /ggml-base\.bin -f .* -l auto /,
       );
 
-      // the database knows what belongs together
-      const rows = await app.database.all('SELECT * FROM audio ORDER BY rowid');
-      expect(rows).toHaveLength(3);
+      // a moment later, the database knows what belongs together
       const [first, second] = replies.map(({ id }) => id);
-      await knownBug('recordings-lose-their-reply', () =>
-        expect(rows.map(({ messageId }) => messageId)).toEqual([
-          first,
-          second,
-          second,
-        ]),
-      );
-      await knownBug('recordings-lose-their-reply', () =>
-        expect(rows.map(({ transcription }) => transcription)).toEqual([
-          'I heard a bell.',
-          'Then a dog.',
-          'And the wind.',
-        ]),
-      );
+      const folder = path.join(app.userData, 'saved_audios');
+      const kept = async (): Promise<unknown[]> =>
+        (await app.database.all('SELECT * FROM audio ORDER BY rowid')).map(
+          ({ id, messageId, transcription, blobPath }) => {
+            const copy = path.join(String(messageId), `${id}.webm`);
+            const isThere = recordings(app).includes(copy);
+            return {
+              messageId,
+              transcription,
+              hasCopy: isThere && blobPath === path.join(folder, copy),
+            };
+          },
+        );
+      await expect.poll(kept).toEqual([
+        { messageId: first, transcription: 'I heard a bell.', hasCopy: true },
+        { messageId: second, transcription: 'Then a dog.', hasCopy: true },
+        { messageId: second, transcription: 'And the wind.', hasCopy: true },
+      ]);
 
       await expect(
         app.page.getByText('Thank you for listening.'),
