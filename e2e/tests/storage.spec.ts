@@ -3,6 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import type { App } from '../app/app';
 import { enter, messageBox, storedExchanges } from '../app/chat';
 import type { Row } from '../app/database';
 import { idOf, on } from '../app/earlier';
@@ -14,6 +15,7 @@ import { expect, test } from '../app/test';
 import { CLOCKS_MS } from '../checks/interview';
 import { oneInteraction } from '../experiments/plan';
 import { covers, knownBug } from '../matrix/matrix';
+import { fixedQuestion } from '../model/simulatedModel';
 
 /** What the app keeps, what it deletes, and what happens if it cannot. */
 
@@ -171,6 +173,73 @@ test(
       ]);
   },
 );
+
+/** A disk that takes this long to complete a change. */
+const slowDisk = ({ electron }: App, ms: number): Promise<void> =>
+  electron.evaluate((_electron, delay) => {
+    const { appRequire } = (
+      globalThis as unknown as {
+        __botticelliE2E: { appRequire: NodeRequire };
+      }
+    ).__botticelliE2E;
+    const { prototype } = appRequire('sqlite3').Database;
+    const { all } = prototype;
+    prototype.all = function (sql: string, ...rest: unknown[]): unknown {
+      const run = (): unknown => all.call(this, sql, ...rest);
+      if (!/^(COMMIT|ROLLBACK)$/.test(sql)) return run();
+      setTimeout(run, delay);
+      return this;
+    };
+  }, ms);
+
+test.describe('on a slow disk', () => {
+  const [cue, seen, question] = ['Hello!', 'a heron', fixedQuestion(1)];
+  const stored = async (app: App): Promise<string[]> =>
+    (await storedExchanges(app))[0].messages.map(({ content }) => content);
+
+  test.beforeEach(async ({ app }) => {
+    await enter(app, await prepare(app, oneInteraction({ cue, replies: 2 })));
+    await app.settle();
+    await slowDisk(app, 500);
+  });
+
+  test(
+    'what is on the screen has been stored',
+    { annotation: covers('storage/failures/slow-disk') },
+    async ({ app }) => {
+      await messageBox(app).pressSequentially(seen);
+      await app.page.keyboard.press('Enter');
+      await expect(app.page.getByText(question)).toBeVisible();
+      const atThatMoment = await stored(app);
+      await knownBug('shown-before-stored', () =>
+        expect(atThatMoment).toEqual([cue, seen, question]),
+      );
+    },
+  );
+
+  test(
+    'a Question stays if the key presses before it cannot be stored',
+    { annotation: covers('storage/failures/key-presses') },
+    async ({ app }) => {
+      const reason = 'database or disk is full';
+      await app.database.change(
+        `CREATE TRIGGER full BEFORE INSERT ON event
+          BEGIN SELECT RAISE(ABORT, '${reason}'); END`,
+      );
+      await messageBox(app).pressSequentially(seen);
+      await app.page.keyboard.press('Enter');
+      await expect(app.page.getByText(question)).toBeVisible();
+      await expect
+        .poll(() => [app.log, ...app.noted().uncaught].join())
+        .toContain(reason);
+      await app.takeErrors();
+      const inTheEnd = await stored(app);
+      await knownBug('shown-before-stored', () =>
+        expect(inTheEnd).toEqual([cue, seen, question]),
+      );
+    },
+  );
+});
 
 test(
   'key presses have the right time after the computer has slept',
