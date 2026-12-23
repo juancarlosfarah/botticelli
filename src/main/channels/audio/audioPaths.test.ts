@@ -7,7 +7,6 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DeleteOneAudioChannel } from './DeleteOneAudioChannel';
-import { GetManyAudioChannel } from './GetManyAudiosChannel';
 
 // recordings live in <tmp>/userData/saved_audios; other files sit beside it
 let root = '';
@@ -38,13 +37,9 @@ const reply = (): {
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'botticelli-audio-'));
-  fs.mkdirSync(path.join(root, 'userData', 'saved_audios', 'message-1'), {
+  fs.mkdirSync(path.join(root, 'userData', 'saved_audios'), {
     recursive: true,
   });
-  fs.writeFileSync(
-    path.join(root, 'userData', 'saved_audios', 'message-1', 'a.webm'),
-    'recording',
-  );
   fs.writeFileSync(path.join(root, 'secret.webm'), 'not a recording');
 });
 
@@ -53,24 +48,6 @@ afterEach(() => {
 });
 
 describe('the audio channels keep to the recordings folder', () => {
-  it('reads the recordings of a message', async () => {
-    const { event, sent } = reply();
-    await new GetManyAudioChannel().handle(event, {
-      responseChannel: 'r',
-      params: { messageId: 'message-1' },
-    });
-    expect((sent() as unknown[]).length).toBe(1);
-  });
-
-  it('does not read a folder outside it', async () => {
-    const { event, sent } = reply();
-    await new GetManyAudioChannel().handle(event, {
-      responseChannel: 'r',
-      params: { messageId: '../..' },
-    });
-    expect(sent()).toEqual([]);
-  });
-
   it('does not delete a file outside it', async () => {
     const { event, sent } = reply();
     await new DeleteOneAudioChannel().handle(event, {

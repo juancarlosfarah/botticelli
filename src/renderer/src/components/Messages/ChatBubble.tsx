@@ -16,7 +16,6 @@ import Markdown from '../common/Markdown';
 
 type ChatBubbleProps = MessageProps & {
   variant: 'sent' | 'received';
-  audioBlobs?: Blob[];
   inputType?: string;
   participantId: string;
 };
@@ -26,7 +25,6 @@ export default function ChatBubble({
   timestamp,
   attachment = undefined,
   sender,
-  audioBlobs,
   participantId,
 }: ChatBubbleProps): React.ReactElement {
   const isSent = variant === 'sent';
@@ -96,13 +94,7 @@ export default function ChatBubble({
                   : 'var(--joy-palette-text-primary)',
               }}
             >
-              {audioBlobs && audioBlobs.length > 0 ? (
-                audioBlobs.map((blob, i) => (
-                  <audio key={i} controls src={URL.createObjectURL(blob)} />
-                ))
-              ) : (
-                <Markdown>{content}</Markdown>
-              )}
+              <Markdown>{content}</Markdown>
             </Typography>
           </Sheet>
         </Box>

@@ -9,7 +9,8 @@ export interface Message {
   id: string;
   content: string;
   sender: Agent;
-  audioBlobs?: Blob[];
+  /** What the page plays instead of the text, until the participant leaves. */
+  recordings?: string[];
   /** Provider, model, parameters and prompt layers of a generated message. */
   generation?: GenerationRecord | null;
   updatedAt: string;

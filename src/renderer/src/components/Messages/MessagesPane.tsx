@@ -48,17 +48,6 @@ type MessagesPaneProps = {
   readOnly?: boolean;
 };
 
-function bufferToBlobUrl(buffer: Buffer): string {
-  // Convert the Buffer to a Uint8Array
-  const uint8Array = new Uint8Array(buffer);
-
-  // Create a Blob from the Uint8Array
-  const blob = new Blob([uint8Array], { type: 'audio/wav' });
-
-  // Create a URL for the Blob
-  return URL.createObjectURL(blob);
-}
-
 export default function MessagesPane({
   exchangeId,
   interactionId,
@@ -190,29 +179,18 @@ export default function MessagesPane({
               const isYou = message?.sender?.id === participantId;
 
               {
-                if (
-                  isYou &&
-                  Array.isArray(message.audioBlobs) &&
-                  message.audioBlobs.length > 0
-                ) {
-                  const urls = message.audioBlobs.map((blob) =>
-                    URL.createObjectURL(blob),
-                  );
-
+                if (message.recordings) {
                   return (
                     <Stack
                       key={index}
                       direction="row"
                       spacing={2}
-                      flexDirection={isYou ? 'row-reverse' : 'row'}
+                      flexDirection="row-reverse"
                     >
                       <div>
-                        {urls.map((url, index) => (
-                          <div key={index}>
-                            <audio controls>
-                              <source src={url} type="audio/wav" />
-                              Your browser does not support the audio element.
-                            </audio>
+                        {message.recordings.map((url) => (
+                          <div key={url}>
+                            <audio controls src={url} />
                           </div>
                         ))}
                       </div>
@@ -233,7 +211,6 @@ export default function MessagesPane({
                         attachment={false}
                         sender={message?.sender}
                         timestamp={message.timestamp}
-                        audioBlobs={message.audioBlobs}
                         participantId={participantId}
                       />
                     </Stack>
