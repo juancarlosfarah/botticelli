@@ -14,7 +14,7 @@ import {
   signOut,
 } from '../app/screens';
 import { expect, test } from '../app/test';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 
 const address = ({ page }: App): string => new URL(page.url()).hash.slice(1);
 
@@ -184,6 +184,7 @@ test(
     annotation: covers(
       'screens/home/breadcrumbs',
       'screens/setup/done',
+      'screens/start/normal',
       'screens/unknown-address/normal',
     ),
   },
@@ -192,24 +193,24 @@ test(
     const expectHome = (): Promise<void> =>
       expect(main(app).getByRole('heading', { level: 1 })).toHaveText(
         'Welcome to Botticelli',
-        { timeout: 2_000 },
       );
     const participant = await make.participant(app, 'Robin');
     await signIn(app);
     await expect(page).toHaveURL(/#\/setup$/);
     await main(app).getByRole('button', { name: 'Done' }).click();
-    await knownBug('empty-start-page', expectHome);
+    await expectHome();
+    await expect(page).toHaveURL(/#\/home$/);
 
     await goTo(app, `/agents/human/participants/${participant}`);
     await main(app).getByRole('link', { name: 'Home' }).click();
-    await knownBug('empty-start-page', expectHome);
+    await expectHome();
 
     await goTo(app, '/nowhere');
-    await knownBug('unknown-address', () =>
-      expect(page.getByText('Unexpected Application Error!')).toBeHidden({
-        timeout: 1_000,
-      }),
+    await expect(main(app).getByRole('heading', { level: 2 })).toHaveText(
+      'Page Not Found',
     );
+    await main(app).getByRole('link', { name: 'Go to the home page' }).click();
+    await expectHome();
   },
 );
 

@@ -11,6 +11,8 @@
   "Delete": "Effacer",
   "Not deleted": "Non effacé",
   "This cannot be deleted because it is still in use.": "Cet élément ne peut pas être effacé, car il est encore utilisé.",
+  "Page Not Found": "Page introuvable",
+  "Go to the home page": "Aller à la page d'accueil",
   "Save": "Sauvegarder",
   "A name is required.": "Un nom est requis.",
   "An evaluator is required.": "Un évaluateur est requis.",
