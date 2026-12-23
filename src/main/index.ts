@@ -119,7 +119,7 @@ import { GetManyTriggersChannel } from './channels/trigger/GetManyTriggersChanne
 import { GetOneTriggerChannel } from './channels/trigger/GetOneTriggerChannel';
 import { PatchOneTriggerChannel } from './channels/trigger/PatchOneTriggerChannel';
 import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel';
-import { AppDataSource } from './data-source';
+import { openDatabase } from './data-source';
 import { IpcChannel } from './interfaces/IpcChannel';
 import { configureLog } from './logging';
 import MenuFactory from './menu';
@@ -154,7 +154,7 @@ class Main {
     // initialize the logger for any renderer process
     log.initialize({ preload: true });
 
-    AppDataSource.initialize()
+    openDatabase()
       .then(() => {
         // set app user model id for windows
         electronApp.setAppUserModelId('com.electron');
