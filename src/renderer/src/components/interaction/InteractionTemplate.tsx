@@ -34,6 +34,9 @@ export default function InteractionTemplate(): ReactElement {
     (state: RootState) =>
       selectInteractionTemplateById(state, interactionTemplateId),
   );
+  const status = useSelector(
+    (state: RootState) => state.interactionTemplates.status,
+  );
 
   useEffect(() => {
     const query = { id: interactionTemplateId };
@@ -46,6 +49,10 @@ export default function InteractionTemplate(): ReactElement {
   }
 
   if (!interactionTemplate) {
+    if (status === 'failed') {
+      return <div>{t('Interaction Template Not Found')}</div>;
+    }
+
     return (
       <Box sx={{ width: '100%', mt: 2 }}>
         <LinearProgress />

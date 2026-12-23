@@ -4,6 +4,7 @@ import {
   createAsyncThunk,
   createEntityAdapter,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import {
   DELETE_ONE_INTERACTION_TEMPLATE_CHANNEL,
@@ -23,6 +24,7 @@ import {
 } from '@shared/interfaces/InteractionTemplate';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 import { RootState } from '../../store';
 
 const interactionTemplatesAdapter = createEntityAdapter<InteractionTemplate>();
@@ -43,7 +45,7 @@ export const fetchInteractionTemplate = createAsyncThunk<
     params,
   });
 
-  return response;
+  return found(response);
 });
 
 export const fetchInteractionTemplates = createAsyncThunk<
@@ -70,7 +72,7 @@ export const saveNewInteractionTemplate = createAsyncThunk<
     exchangeTemplates,
     email,
   }) => {
-    return await IpcService.send<
+    const response = await IpcService.send<
       PostOneInteractionTemplateResponse,
       PostOneInteractionTemplateParams
     >(POST_ONE_INTERACTION_TEMPLATE_CHANNEL, {
@@ -84,6 +86,7 @@ export const saveNewInteractionTemplate = createAsyncThunk<
         email,
       },
     });
+    return found(response);
   },
 );
 
@@ -112,7 +115,7 @@ export const editInteractionTemplate = createAsyncThunk<
         params: { id, name, description },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -154,7 +157,13 @@ const interactionTemplatesSlice = createSlice({
       .addCase(editInteractionTemplate.fulfilled, (state, action) => {
         const interactionTemplate = action.payload;
         interactionTemplatesAdapter.setOne(state, interactionTemplate);
-      });
+      })
+      .addMatcher(
+        isRejected(fetchInteractionTemplates, fetchInteractionTemplate),
+        (state) => {
+          state.status = 'failed';
+        },
+      );
   },
 });
 

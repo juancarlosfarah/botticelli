@@ -47,12 +47,13 @@ export default function EditInteractionTemplate(): ReactElement {
     dispatch(fetchInteractionTemplate({ id: interactionTemplateId }));
   }, [interactionTemplateId]);
 
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (interactionTemplate) {
       setName(interactionTemplate.name);
       setDescription(interactionTemplate.description);
     }
-  }, [interactionTemplate]);
+  }, [interactionTemplate?.id]);
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     setName(event.target.value);
@@ -82,6 +83,10 @@ export default function EditInteractionTemplate(): ReactElement {
       log.error(error);
     }
   };
+
+  if (!interactionTemplate) {
+    return <div>{t('Interaction Template Not Found')}</div>;
+  }
 
   return (
     <>

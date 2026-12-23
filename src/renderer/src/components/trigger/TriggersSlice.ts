@@ -4,6 +4,7 @@ import {
   createAsyncThunk,
   createEntityAdapter,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import Trigger from '@shared/interfaces/Trigger';
 import { PatchOneTriggerParams } from '@shared/interfaces/Trigger';
@@ -17,6 +18,7 @@ import {
 } from '../../../../shared/channels';
 import Agent from '../../../../shared/interfaces/Agent';
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 
 const triggersAdapter = createEntityAdapter<Trigger>();
 
@@ -28,12 +30,12 @@ const initialState = triggersAdapter.getInitialState({
 export const fetchTrigger = createAsyncThunk(
   'triggers/fetchTrigger',
   async ({ id }: { id: string }) => {
-    const response = await IpcService.send<{ trigger: Trigger }>(
+    const response = await IpcService.send<Trigger, { id: string }>(
       GET_ONE_TRIGGER_CHANNEL,
       { params: { id } },
     );
 
-    return response;
+    return found(response);
   },
 );
 
@@ -72,7 +74,7 @@ export const saveNewTrigger = createAsyncThunk<
         },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -95,7 +97,7 @@ export const editTrigger = createAsyncThunk<Trigger, PatchOneTriggerParams>(
         params: { id, name, description },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -118,6 +120,9 @@ const triggersSlice = createSlice({
         triggersAdapter.setAll(state, filtered);
         state.status = 'idle';
       })
+      .addCase(fetchTrigger.fulfilled, (state, action) => {
+        triggersAdapter.setOne(state, action.payload);
+      })
       .addCase(saveNewTrigger.fulfilled, (state, action) => {
         const trigger = action.payload;
         triggersAdapter.upsertOne(state, trigger);
@@ -126,6 +131,9 @@ const triggersSlice = createSlice({
       .addCase(editTrigger.fulfilled, (state, action) => {
         const trigger = action.payload;
         triggersAdapter.setOne(state, trigger);
+      })
+      .addMatcher(isRejected(fetchTriggers), (state) => {
+        state.status = 'failed';
       });
   },
 });

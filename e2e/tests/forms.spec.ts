@@ -11,6 +11,7 @@ import { make } from '../app/make';
 import {
   KINDS,
   type Kind,
+  choose,
   field,
   fromRowMenu,
   idFromAddress,
@@ -135,7 +136,49 @@ test(
     const [stored, ...others] = await sessionsInDatabase(app.database);
     expect(others).toEqual([]);
     expectSession(protocol, participant, held, stored);
-    await app.takeErrors();
+    expect(await app.takeErrors()).toEqual([]);
+  },
+);
+
+test(
+  'right after a start, the forms offer everything there is',
+  {
+    annotation: covers(
+      'screens/experiments-new/choices',
+      'screens/simulations-new/choices',
+      'screens/interaction-templates-new/choices',
+      'screens/exchange-templates-new/choices',
+      'screens/triggers-new/choices',
+    ),
+  },
+  async ({ app }) => {
+    await make.assistant(app, 'Interviewer');
+    await make.evaluator(app, 'Judge');
+    await make.trigger(app, 'Criterion');
+    await make.exchangeTemplate(app, 'Topic');
+    await make.interactionTemplate(app, 'Interview');
+    await make.participant(app, 'Robin');
+    await make.artificialParticipant(app, 'Sam');
+    await signIn(app);
+    for (const [route, lists] of Object.entries({
+      '/experiments/new': { Interactions: 'Interview', Participants: 'Robin' },
+      '/simulations/new': { Interactions: 'Interview', Participants: 'Sam' },
+      '/interactions/templates/new': { 'Exchange Templates': 'Topic' },
+      '/exchanges/templates/new': {
+        Interviewer: 'Interviewer',
+        'When a language model judges these criteria met': 'Criterion',
+      },
+      '/triggers/new': { Evaluator: 'Judge' },
+    })) {
+      // the interface forgets what it knew, as when the app is started
+      await app.page.reload();
+      await signIn(app);
+      await goTo(app, route);
+      for (const [label, option] of Object.entries(lists)) {
+        await choose(app, label, option);
+      }
+    }
+    expect(await app.takeErrors()).toEqual([]);
   },
 );
 

@@ -75,8 +75,8 @@ const NewExchangeTemplate = (): ReactElement => {
   useEffect(() => {
     if (currentUser) {
       dispatch(fetchAgents({ email: currentUser }));
+      dispatch(fetchTriggers({ email: currentUser }));
     }
-    dispatch(fetchTriggers());
   }, []);
 
   const handleNewExchangeTemplate = async (): Promise<void> => {
