@@ -9,6 +9,7 @@ import log from 'electron-log/main';
 import { AppDataSource } from '../../data-source';
 import { KeyPressEvent } from '../../entity/KeyPressEvent';
 import { Message } from '../../entity/Message';
+import { findOne } from '../../utils/findOne';
 import { PostManyChannel } from '../common/PostManyChannel';
 
 export class PostManyKeyPressEventsChannel extends PostManyChannel {
@@ -28,31 +29,27 @@ export class PostManyKeyPressEventsChannel extends PostManyChannel {
 
     const { messageId, keyPressEvents } = request.params;
 
-    const messageRepository = AppDataSource.getRepository(Message);
-
-    const savedMessage = await messageRepository.findOneBy({ id: messageId });
-
-    if (savedMessage) {
-      const newKeyPressEvents = keyPressEvents.map((keyPressEvent) => {
-        const newKeyPressEvent = new KeyPressEvent();
-        newKeyPressEvent.key = keyPressEvent.key;
-        newKeyPressEvent.timestamp = keyPressEvent.timestamp;
-        newKeyPressEvent.timeOrigin =
-          typeof keyPressEvent.timeOrigin === 'number'
-            ? keyPressEvent.timeOrigin
-            : null;
-        newKeyPressEvent.message = savedMessage;
-        return newKeyPressEvent;
-      });
-
-      await AppDataSource.manager.save(newKeyPressEvents);
-      event.sender.send(
-        request.responseChannel,
-        instanceToPlain(newKeyPressEvents),
-      );
-    } else {
-      // todo: handle error
-      event.sender.send(request.responseChannel);
+    const message = await findOne(Message, { id: messageId });
+    if (!message) {
+      throw new Error('Message not found');
     }
+
+    const newKeyPressEvents = keyPressEvents.map((keyPressEvent) => {
+      const newKeyPressEvent = new KeyPressEvent();
+      newKeyPressEvent.key = keyPressEvent.key;
+      newKeyPressEvent.timestamp = keyPressEvent.timestamp;
+      newKeyPressEvent.timeOrigin =
+        typeof keyPressEvent.timeOrigin === 'number'
+          ? keyPressEvent.timeOrigin
+          : null;
+      newKeyPressEvent.message = message;
+      return newKeyPressEvent;
+    });
+
+    await AppDataSource.manager.save(newKeyPressEvents);
+    event.sender.send(
+      request.responseChannel,
+      instanceToPlain(newKeyPressEvents),
+    );
   }
 }

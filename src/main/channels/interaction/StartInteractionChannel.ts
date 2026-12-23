@@ -8,6 +8,7 @@ import log from 'electron-log/main';
 import { START_INTERACTION_CHANNEL } from '../../../shared/channels';
 import { AppDataSource } from '../../data-source';
 import { Interaction } from '../../entity/Interaction';
+import { findOne } from '../../utils/findOne';
 import { StartChannel } from '../common/StartChannel';
 
 export class StartInteractionChannel extends StartChannel<Interaction> {
@@ -28,15 +29,8 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
       request.responseChannel = `${this.getName()}:response`;
     }
 
-    // todo: error handling
-    if (!request.params) {
-      return;
-    }
-
-    const { id } = request.params;
-
     const interactionRepository = AppDataSource.getRepository(Interaction);
-    const interaction = await interactionRepository.findOneBy({ id });
+    const interaction = await findOne(Interaction, { id: request.params?.id });
 
     // a second request does not move the time
     if (interaction && !interaction.started) {
@@ -49,8 +43,6 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
       }
       await interactionRepository.save(interaction);
     }
-
-    // todo: error handling
 
     event.sender.send(request.responseChannel, instanceToPlain(interaction));
   }

@@ -10,6 +10,7 @@ import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
 import { Interaction } from '../../entity/Interaction';
 import { goOn } from '../../quiet/progress';
+import { findOne } from '../../utils/findOne';
 import { DismissChannel } from '../common/DismissChannel';
 
 export class DismissExchangeChannel extends DismissChannel<Exchange> {
@@ -30,25 +31,12 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
       request.responseChannel = `${this.getName()}:response`;
     }
 
-    // todo: error handling
-    if (!request.params) {
-      return;
-    }
-
-    const { id } = request.params;
-
-    const query = { id };
-
     const repository = AppDataSource.getRepository(Exchange);
-    const instances = await repository.find({
-      where: {
-        ...query,
-      },
-      relations: { triggers: true, interaction: true },
-      take: 1,
-    });
-
-    const exchange = instances?.length ? instances[0] : null;
+    const exchange = await findOne(
+      Exchange,
+      { id: request.params?.id },
+      { triggers: true, interaction: true },
+    );
 
     if (exchange) {
       // a second request, as after a double click, does not move the time
@@ -68,8 +56,6 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
         await goOn(interaction, exchange);
       }
     }
-
-    // todo: error handling
 
     event.sender.send(request.responseChannel, instanceToPlain(exchange));
   }

@@ -9,6 +9,7 @@ import log from 'electron-log/main';
 
 import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
+import { findOne } from '../../utils/findOne';
 import { CompleteChannel } from '../common/CompleteChannel';
 
 export class CompleteExchangeChannel extends CompleteChannel<Exchange> {
@@ -29,25 +30,12 @@ export class CompleteExchangeChannel extends CompleteChannel<Exchange> {
       request.responseChannel = `${this.getName()}:response`;
     }
 
-    // todo: error handling
-    if (!request.params) {
-      return;
-    }
-
-    const { id } = request.params;
-
-    const query = { id };
-
-    const repository = AppDataSource.getRepository(this.entity);
-    const instances = await repository.find({
-      where: {
-        ...query,
-      },
-      relations: { triggers: true, interaction: true },
-      take: 1,
-    });
-
-    const exchange = instances?.length ? instances[0] : null;
+    const repository = AppDataSource.getRepository(Exchange);
+    const exchange = await findOne(
+      Exchange,
+      { id: request.params?.id },
+      { triggers: true, interaction: true },
+    );
 
     if (exchange && !exchange.completed) {
       exchange.completed = true;
@@ -55,8 +43,6 @@ export class CompleteExchangeChannel extends CompleteChannel<Exchange> {
       exchange.completedBy = TriggerKind.Manual;
       await repository.save(exchange);
     }
-
-    // todo: error handling
 
     event.sender.send(request.responseChannel, instanceToPlain(exchange));
   }
