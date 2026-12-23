@@ -114,7 +114,7 @@ export type FileKeystroke = {
   key: string;
   /** The key event's DOM timeStamp: milliseconds since the page loaded. */
   timestamp: number;
-  /** performance.timeOrigin of that page, in ms since 1970, when recorded. */
+  /** When that page's clock stood at zero, in ms since 1970, if recorded. */
   timeOrigin: number | null;
   /** When the key press was saved (after the message was sent). */
   createdAt: string | null;
