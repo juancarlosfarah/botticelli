@@ -69,6 +69,11 @@ function chatCompletions(compatible: boolean): ProviderAdapter {
       if (!choice) {
         throw new ProviderError('The provider returned no answer.');
       }
+      if (!content && choice.finish_reason === 'length') {
+        throw new ProviderError(
+          'The response reached the maximum number of tokens before any text; raise Max tokens.',
+        );
+      }
       return {
         content,
         responseModel: response.model,
