@@ -15,8 +15,9 @@ privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## Setting up
 
-You need Git and Node.js 18 or later (CI uses 20). Corepack, which comes with
-Node.js, provides the version of Yarn the project uses.
+You need Git and Node.js 22.12 or later; CI uses 24, the version inside
+Electron 45. Corepack, which comes with Node.js 22 and 24, provides the
+version of Yarn the project uses.
 
 The repository's history holds Yarn's packages, about 400 MB, which the
 repository no longer keeps: `yarn install` downloads them. With
