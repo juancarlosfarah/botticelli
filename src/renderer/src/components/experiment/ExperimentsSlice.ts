@@ -4,6 +4,7 @@ import {
   createAsyncThunk,
   createEntityAdapter,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import {
   DELETE_ONE_EXPERIMENT_CHANNEL,
@@ -19,6 +20,7 @@ import {
 } from '@shared/interfaces/Experiment';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 
 const experimentsAdapter = createEntityAdapter<Experiment>();
 
@@ -36,7 +38,7 @@ export const fetchExperiment = createAsyncThunk(
         params: { query: { id } },
       },
     );
-    return response;
+    return found(response);
   },
 );
 
@@ -80,7 +82,7 @@ export const saveNewExperiment = createAsyncThunk<
       },
     });
 
-    return response.experiment;
+    return found(response).experiment;
   },
 );
 
@@ -106,7 +108,7 @@ export const editExperiment = createAsyncThunk<
     >(PATCH_ONE_EXPERIMENT_CHANNEL, {
       params: { id, name, description, modelInstructions },
     });
-    return response;
+    return found(response);
   },
 );
 
@@ -145,6 +147,9 @@ const experimentsSlice = createSlice({
       .addCase(editExperiment.fulfilled, (state, action) => {
         const experiment = action.payload;
         experimentsAdapter.setOne(state, experiment);
+      })
+      .addMatcher(isRejected(fetchExperiments, fetchExperiment), (state) => {
+        state.status = 'failed';
       });
   },
 });

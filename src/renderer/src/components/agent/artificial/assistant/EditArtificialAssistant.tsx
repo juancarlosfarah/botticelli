@@ -53,14 +53,14 @@ const EditArtificialAssistant = (): ReactElement => {
     dispatch(fetchAgent(query));
   }, [agentId]);
 
-  // update state when agent changes
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (agent) {
       setName(agent.name);
       setDescription(agent.description);
       setModel(modelSettingsOf(agent));
     }
-  }, [agent]);
+  }, [agent?.id]);
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     const value = event.target.value;
@@ -96,6 +96,10 @@ const EditArtificialAssistant = (): ReactElement => {
       // Handle the error in the UI
     }
   };
+
+  if (!agent) {
+    return <div>{t('Agent Not Found')}</div>;
+  }
 
   return (
     <>

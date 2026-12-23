@@ -585,6 +585,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
@@ -629,6 +630,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
@@ -673,6 +675,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
@@ -719,6 +722,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
@@ -764,6 +768,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
@@ -812,6 +817,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "choices": "Another provider replaces the model, the address and the parameters of the one before.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
@@ -861,6 +867,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "choices": "Another provider replaces the model, the address and the parameters of the one before.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
@@ -905,6 +912,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
@@ -947,6 +955,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
@@ -990,6 +999,7 @@
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
             "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },

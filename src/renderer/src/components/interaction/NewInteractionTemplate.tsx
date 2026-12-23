@@ -57,7 +57,9 @@ const NewInteractionTemplate = (): ReactElement => {
   const [exchangeTemplates, setExchangeTemplates] = useState<string[]>([]);
 
   useEffect(() => {
-    dispatch(fetchExchangeTemplates());
+    if (currentUser) {
+      dispatch(fetchExchangeTemplates({ email: currentUser }));
+    }
   }, []);
 
   const handleNewInteractionTemplate = async (): Promise<void> => {

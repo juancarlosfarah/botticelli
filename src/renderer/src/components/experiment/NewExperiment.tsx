@@ -66,8 +66,8 @@ const NewExperiment = (): ReactElement => {
   useEffect(() => {
     if (currentUser) {
       dispatch(fetchAgents({ email: currentUser }));
+      dispatch(fetchInteractionTemplates({ email: currentUser }));
     }
-    dispatch(fetchInteractionTemplates());
   }, []);
   const handleNewExperiment = async (): Promise<void> => {
     if (!currentUser) {

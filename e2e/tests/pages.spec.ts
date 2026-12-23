@@ -67,13 +67,18 @@ async function expectPage(
   }
 }
 
-/** Kinds with the bug `error-when-not-found`. */
-const THROWN_BY = [
-  'experiments',
-  'simulations',
-  'interaction-templates',
-  'exchange-templates',
-];
+const makers: Record<string, (typeof make)['experiment']> = {
+  experiments: make.experiment,
+  simulations: make.simulation,
+  'interaction-templates': make.interactionTemplate,
+  'exchange-templates': make.exchangeTemplate,
+  triggers: make.trigger,
+  'artificial-assistants': make.assistant,
+  'artificial-evaluators': make.evaluator,
+  'artificial-participants': make.artificialParticipant,
+  'human-assistants': make.humanAssistant,
+  'human-participants': make.participant,
+};
 
 for (const kind of KINDS) {
   test(
@@ -188,32 +193,14 @@ for (const kind of KINDS) {
     async ({ app }) => {
       await signIn(app);
       const nothing = '00000000-0000-4000-8000-000000000000';
-      const expectNotFound = (): Promise<void> =>
-        expect(main(app)).toHaveText(kind.notFound, { timeout: 2_000 });
-
       await goTo(app, `${kind.path}/${nothing}`);
-      if (kind.id === 'interaction-templates') {
-        await knownBug('not-found-keeps-loading', expectNotFound);
-      } else {
-        await expectNotFound();
-      }
-      const errors = await app.takeErrors();
-      if (THROWN_BY.includes(kind.id)) {
-        await knownBug('error-when-not-found', () =>
-          expect(errors).toEqual([]),
-        );
-      } else {
-        expect(errors).toEqual([]);
-      }
-
+      await expect(main(app)).toHaveText(kind.notFound);
       // a page with another text in between
       await goTo(app, '/support');
       await expect(main(app)).toHaveText(/support/);
       await goTo(app, `${kind.path}/${nothing}/edit`);
-      if (kind.id === 'exchange-templates') await expectNotFound();
-      else await knownBug('empty-form-for-nothing', expectNotFound);
-      // the same error again, from the same request
-      if (THROWN_BY.includes(kind.id)) await app.takeErrors();
+      await expect(main(app)).toHaveText(kind.notFound);
+      expect(await app.takeErrors()).toEqual([]);
     },
   );
 }
@@ -227,18 +214,6 @@ test(
   },
   async ({ app }) => {
     const other = { email: 'someone.else@example.org' };
-    const makers = {
-      experiments: make.experiment,
-      simulations: make.simulation,
-      'interaction-templates': make.interactionTemplate,
-      'exchange-templates': make.exchangeTemplate,
-      triggers: make.trigger,
-      'artificial-assistants': make.assistant,
-      'artificial-evaluators': make.evaluator,
-      'artificial-participants': make.artificialParticipant,
-      'human-assistants': make.humanAssistant,
-      'human-participants': make.participant,
-    };
     for (const [id, maker] of Object.entries(makers)) {
       await maker(app, `Mine ${id}`);
       await maker(app, `Theirs ${id}`, other);
@@ -248,6 +223,60 @@ test(
       await goTo(app, path);
       await expect(listRow(app, cut(`Mine ${id}`, cutAt))).toBeVisible();
       await expect(main(app).locator('tbody > tr')).toHaveCount(1);
+    }
+  },
+);
+
+/** Keeps back what the interface asks for about one entry, until `act` ends. */
+async function withLateAnswers(
+  app: App,
+  act: () => Promise<void>,
+): Promise<void> {
+  type Listener = (...args: unknown[]) => void;
+  await app.electron.evaluate(({ ipcMain }) => {
+    const late: (() => void)[] = [];
+    const answerNow = ipcMain
+      .eventNames()
+      .map(String)
+      .filter((name) => /^agent:get$|:get:one$/.test(name))
+      .map((name) => {
+        const [answer] = ipcMain.listeners(name) as Listener[];
+        ipcMain.removeAllListeners(name);
+        ipcMain.on(name, (...args) => late.push(() => answer(...args)));
+        return (): void => {
+          ipcMain.removeAllListeners(name);
+          ipcMain.on(name, answer);
+        };
+      });
+    Object.assign(globalThis, {
+      answerNow: () => [...answerNow, ...late].forEach((go) => go()),
+    });
+  });
+  await act();
+  await app.electron.evaluate(() =>
+    (globalThis as unknown as { answerNow: () => void }).answerNow(),
+  );
+  await app.settle();
+}
+
+test(
+  'what somebody types while the stored values are on their way stays',
+  {
+    annotation: covers(
+      ...KINDS.map(({ id }) => `screens/${id}-edit/typed-early`),
+    ),
+  },
+  async ({ app }) => {
+    for (const maker of Object.values(makers)) await maker(app, 'As stored');
+    await signIn(app);
+    for (const { id, path } of KINDS) {
+      await goTo(app, path);
+      await withLateAnswers(app, async () => {
+        await fromRowMenu(app, 'As stored', 'Edit');
+        await expect(field(app, 'Name')).toHaveValue('As stored');
+        await field(app, 'Name').fill('Typed early');
+      });
+      await expect(field(app, 'Name'), id).toHaveValue('Typed early');
     }
   },
 );

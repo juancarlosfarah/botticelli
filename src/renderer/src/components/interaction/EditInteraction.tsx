@@ -47,12 +47,13 @@ export default function EditInteraction(): ReactElement {
     dispatch(fetchInteraction({ id: interactionId }));
   }, [interactionId]);
 
+  // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (interaction) {
       setName(interaction.name);
       setDescription(interaction.description);
     }
-  }, [interaction]);
+  }, [interaction?.id]);
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
     setName(event.target.value);
@@ -76,6 +77,10 @@ export default function EditInteraction(): ReactElement {
       log.error(error);
     }
   };
+
+  if (!interaction) {
+    return <div>{t('Interaction Not Found')}</div>;
+  }
 
   return (
     <>

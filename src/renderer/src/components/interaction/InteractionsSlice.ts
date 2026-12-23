@@ -4,6 +4,7 @@ import {
   createAsyncThunk,
   createEntityAdapter,
   createSlice,
+  isRejected,
 } from '@reduxjs/toolkit';
 import { RootState } from '@renderer/store';
 import {
@@ -22,6 +23,7 @@ import { SetCurrentExchangeParams } from '@shared/interfaces/Interaction';
 import log from 'electron-log/renderer';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 
 const interactionsAdapter = createEntityAdapter<Interaction>();
 
@@ -48,7 +50,7 @@ export const fetchInteraction = createAsyncThunk<
     // debugging
     log.debug(`fetchInteraction response`);
 
-    return response;
+    return found(response);
   },
 );
 
@@ -91,7 +93,7 @@ export const saveNewInteraction = createAsyncThunk<
         email,
       },
     });
-    return response;
+    return found(response);
   },
 );
 
@@ -105,7 +107,7 @@ export const startInteraction = createAsyncThunk<Interaction, string>(
       },
     );
     log.debug(`startInteraction response`);
-    return response;
+    return found(response);
   },
 );
 
@@ -122,7 +124,7 @@ export const setCurrentExchange = createAsyncThunk<
       params: { currentExchangeId, interactionId },
     });
     log.debug(`setCurrentExchange response`);
-    return response;
+    return found(response);
   },
 );
 
@@ -150,7 +152,7 @@ export const editInteraction = createAsyncThunk<
       params: { id, name, description },
     },
   );
-  return response;
+  return found(response);
 });
 
 const interactionsSlice = createSlice({
@@ -214,7 +216,13 @@ const interactionsSlice = createSlice({
         state.status = 'failed';
         const id = action.meta.arg.id;
         state.statusById[id] = 'failed';
-      });
+      })
+      .addMatcher(
+        isRejected(fetchInteractions, startInteraction, setCurrentExchange),
+        (state) => {
+          state.status = 'failed';
+        },
+      );
   },
 });
 
