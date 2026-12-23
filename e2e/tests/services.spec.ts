@@ -667,6 +667,8 @@ test(
       await ask(app, 'audio:delete:one', { audioId: gone.id });
       expect(fs.existsSync(gone.blobPath)).toBe(false);
       expect(fs.existsSync(stays.blobPath)).toBe(true);
+      expect(await rowOf(app, 'audio', gone.id)).toBeUndefined();
+      expect(await rowOf(app, 'audio', stays.id)).toBeDefined();
     },
     'no-parameters': refuses('audio:delete:one'),
     'no-id': refuses('audio:delete:one', {}),

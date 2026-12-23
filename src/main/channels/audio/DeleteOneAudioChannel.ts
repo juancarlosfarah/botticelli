@@ -1,22 +1,16 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IpcChannel } from '@main/interfaces/IpcChannel';
-import { getUserAudioPath, isFileId } from '@main/utils/path';
+import { isFileId } from '@main/utils/path';
+import { deleteRecordingFiles } from '@main/utils/recordings';
 import { DELETE_ONE_AUDIO_CHANNEL } from '@shared/channels';
 import { DeleteOneAudioParams } from '@shared/interfaces/Audio';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
-import fs from 'fs';
 
-function deleteAudio(filePath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    fs.unlink(filePath, (err) => {
-      if (err) return reject(err);
-      resolve(filePath);
-    });
-  });
-}
+import { AppDataSource } from '../../data-source';
+import { Audio } from '../../entity/Audio';
 
 export class DeleteOneAudioChannel implements IpcChannel {
   getName(): string {
@@ -45,33 +39,13 @@ export class DeleteOneAudioChannel implements IpcChannel {
       log.warn(`[${this.getName()}] refused an invalid recording id`);
       event.sender.send(request.responseChannel, {
         deleted: [],
-        failed: [],
         error: 'Invalid recording id.',
       });
       return;
     }
 
-    const filesToDelete = [
-      getUserAudioPath(`${audioId}.webm`),
-      getUserAudioPath(`${audioId}_resampled.wav`),
-      getUserAudioPath(`${audioId}_resampled.wav.txt`),
-    ];
-
-    const deleted: string[] = [];
-    const failed: { file: string; error: string }[] = [];
-
-    for (const file of filesToDelete) {
-      try {
-        await deleteAudio(file);
-        log.debug(`Deleted: ${file}`);
-        deleted.push(file);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        log.warn(`Failed to delete ${file}:`, message);
-        failed.push({ file, error: message });
-      }
-    }
-
-    event.sender.send(request.responseChannel, { deleted, failed });
+    const deleted = await deleteRecordingFiles(audioId);
+    await AppDataSource.manager.delete(Audio, { id: audioId });
+    event.sender.send(request.responseChannel, { deleted });
   }
 }

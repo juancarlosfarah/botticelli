@@ -1,7 +1,0 @@
-{
-  "id": "recordings-outlive-interviews",
-  "title": "Recordings stay on the disk when their interview is deleted",
-  "cases": ["voice/replies/deleted"],
-  "effect": "Deleting an Experiment or an interview deletes its rows. The recordings of the participants' voices, and text files with what was understood, stay in the folder `saved_audios`.",
-  "fix": "Delete the files of every recording that goes with the interview."
-}
