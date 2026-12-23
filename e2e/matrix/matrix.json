@@ -2144,6 +2144,14 @@
             "others": "The interface can neither send nor listen on any other channel.",
             "other-pages": "Only the page of the app is answered, whatever else is ever shown in a window."
           }
+        },
+        {
+          "id": "language-signal",
+          "name": "languageSignal",
+          "source": "src/shared/channels.ts",
+          "cases": {
+            "normal": "The main process tells the interface which language was chosen in the menu."
+          }
         }
       ]
     },
@@ -2157,6 +2165,97 @@
           "source": "src/renderer/src/components/ColorSchemeToggle.tsx",
           "cases": {
             "normal": "The button changes between light and dark, and the app remembers it."
+          }
+        },
+        {
+          "id": "page",
+          "name": "The settings page",
+          "source": "src/renderer/src/components/settings/Setting.tsx",
+          "cases": {
+            "normal": "It shows who is signed in and the model that new agents start with."
+          }
+        },
+        {
+          "id": "edit",
+          "name": "Changing settings",
+          "source": "src/renderer/src/components/settings/EditSettings.tsx",
+          "cases": {
+            "normal": "The model that new Interviewers and evaluators start with is stored with its parameters, and fills in their forms.",
+            "reset": "\"Reset to Default Settings\" takes it back.",
+            "own": "Each researcher has settings of their own.",
+            "wrong-address": "An address that is no web address is refused, and the page says so."
+          }
+        },
+        {
+          "id": "language",
+          "name": "The language of the interface",
+          "source": "src/renderer/src/App.tsx",
+          "cases": {
+            "page": "A language that is chosen on the settings page shows at once.",
+            "saved": "A language that is saved with the other settings shows at once.",
+            "restart": "It is still there after a restart.",
+            "offered": "Only languages that the interface has can be chosen.",
+            "interview": "Participants read their screens in the chosen language.",
+            "afterwards": "After an interview, the language is still the one that was chosen.",
+            "meanwhile": "A language that is chosen in the menu during an interview shows at once.",
+            "translated": "Every text of the interface exists in every language."
+          }
+        },
+        {
+          "id": "keys",
+          "name": "API keys",
+          "source": "src/renderer/src/components/llm/LanguageModelProviders.tsx",
+          "cases": {
+            "normal": "The page shows which providers have a key. A new one is saved, encrypted.",
+            "replaced": "A new key replaces the old one. If the field is left empty, the old one stays.",
+            "removed": "A key is removed once the question whether to do so has been answered with yes.",
+            "never-shown": "No key can be read anywhere: not on the screen, in the database, in the log or in any other file.",
+            "own-servers": "Each server of one's own has a key of its own, or none.",
+            "no-secure-storage": "If the system cannot encrypt keys, none is saved, and the app says why.",
+            "damaged": "If the file with the keys is damaged, the app says so, and does not overwrite it.",
+            "other-computer": "If the keys were encrypted on another computer, the app says that it cannot read them, and takes new ones.",
+            "environment": "A copy that runs from source takes keys from the environment as well.",
+            "environment-installed": "An installed copy does not."
+          }
+        },
+        {
+          "id": "model",
+          "name": "Setting up a language model",
+          "source": "src/renderer/src/components/llm/SetUpLanguageModel.tsx",
+          "cases": {
+            "normal": "The key is tested and saved. The model chosen with it is what new agents start with.",
+            "failed": "If the test fails, the page shows what the provider said, without the key.",
+            "suggestions": "After a test, the models of the provider are suggested.",
+            "no-key": "Without a key, a hosted provider is not asked anything.",
+            "not-now": "\"Not now\" leads back, and nothing is saved."
+          }
+        },
+        {
+          "id": "setup",
+          "name": "The set-up page",
+          "source": "src/renderer/src/components/setup/SetUp.tsx",
+          "cases": {
+            "keys": "It says which providers have a key.",
+            "no-programs": "If this copy lacks the programs for voice input, it says which.",
+            "download": "The model for voice input is downloaded when somebody asks for it. The page says how far it is, and why it failed.",
+            "ready": "Once everything is there, it says that voice input is ready.",
+            "from-source": "A copy that runs from source says that it does not look for updates, and does not."
+          }
+        },
+        {
+          "id": "updates",
+          "name": "Updates",
+          "source": "src/renderer/src/components/setup/UpdateNotice.tsx",
+          "cases": {
+            "asked": "\"Check now\" says whether there is a newer version.",
+            "failed": "If the check fails, the page says why.",
+            "switch": "Whether to check at the start can be chosen, and is remembered.",
+            "on-start": "If it is turned on, the home page tells researchers about a new version.",
+            "turned-off": "If it is turned off, the app asks nobody.",
+            "damaged-preferences": "If the file with this choice is damaged, the app checks, as at first.",
+            "participants": "Participants never see anything about updates.",
+            "download-page": "Where the app cannot install updates, it opens the download page.",
+            "install": "Where it can, it downloads and installs the update when somebody asks for it, and not before."
           }
         }
       ]
@@ -2189,6 +2288,49 @@
             "program": "If a recording cannot be turned into text, the participant is told, and can send it again.",
             "no-programs": "The same if the programs or their model are not there.",
             "no-microphone": "If there is no microphone, or no permission to use it, the participant is told."
+          }
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "The window and its menu",
+      "rows": [
+        {
+          "id": "frame",
+          "name": "The window",
+          "source": "src/main/index.ts",
+          "cases": {
+            "closed": "On a Mac, closing the window hides it, and the interview is there as it was when it is shown again. Elsewhere it ends the app.",
+            "second-copy": "If the app is started twice, the second one shows the window of the first, and ends.",
+            "crash": "If the page crashes, it is loaded again, and the interview goes on."
+          }
+        },
+        {
+          "id": "menu",
+          "name": "The menu",
+          "source": "src/main/menu.ts",
+          "cases": {
+            "normal": "The entries for editing, viewing and the window do what they say.",
+            "quit": "The entry that is called \"Quit\" or \"Exit\" quits the app.",
+            "help": "The help is that of Botticelli.",
+            "developer-tools": "The entry for the developer tools opens them, or is not there.",
+            "zoom": "The page can be made larger, smaller and normal again.",
+            "language": "A language that is chosen in the menu changes the menu and the interface.",
+            "language-again": "The menu follows a language that is chosen on the settings page, and can change it again.",
+            "translated": "Every entry exists in every language."
+          }
+        },
+        {
+          "id": "security",
+          "name": "What is kept out of the window",
+          "source": "src/main/security.ts",
+          "cases": {
+            "new-windows": "No page can open a window. Links to web pages open in the browser, all others nowhere.",
+            "other-pages": "No other page can take the place of the app.",
+            "frames": "No other page can be shown inside the app.",
+            "permissions": "The page may use the microphone, and nothing else: no camera, no location, no notifications.",
+            "system": "The page has no access to the computer, nor to other web pages."
           }
         }
       ]

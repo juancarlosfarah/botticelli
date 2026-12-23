@@ -179,7 +179,7 @@ app.on('session-created', (created) => {
     { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
     ({ url }, callback) => {
       const { hostname } = new URL(url);
-      if (!isLocal(hostname)) {
+      if (!isLocal(hostname) && !settings.expectedHosts?.includes(hostname)) {
         note('refused', hostname);
       }
       callback({ cancel: !isLocal(hostname) });
@@ -187,20 +187,19 @@ app.on('session-created', (created) => {
   );
 });
 
-// the app gives a provider five minutes to answer; tests give it less
-if (settings.providerTimeoutMs) {
-  const FIVE_MINUTES = 300_000;
-  const realSetTimeout = globalThis.setTimeout;
-  globalThis.setTimeout = Object.assign(
-    (callback, ms, ...args) =>
-      realSetTimeout(
-        callback,
-        ms === FIVE_MINUTES ? settings.providerTimeoutMs : ms,
-        ...args,
-      ),
-    realSetTimeout,
-  );
-}
+// What takes the app long goes faster if a test asks for it: a provider has
+// five minutes to answer, and updates are looked for ten seconds after the
+// start.
+const shorter = {
+  300_000: settings.providerTimeoutMs,
+  10_000: settings.updateCheckMs,
+};
+const realSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = Object.assign(
+  (callback, ms, ...args) =>
+    realSetTimeout(callback, shorter[ms] ?? ms, ...args),
+  realSetTimeout,
+);
 
 // ------------------------------------------------- what a person would answer
 
