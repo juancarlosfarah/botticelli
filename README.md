@@ -50,7 +50,7 @@ page is about working on Botticelli itself.
 
 ### Prerequisites
 
-- **Node.js** (v18 or higher)
+- **Node.js** (v22.12 or higher)
 - **Yarn** (v4.1.1 or higher)
 - **Git**
 
