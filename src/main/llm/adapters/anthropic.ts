@@ -5,9 +5,9 @@ import { ProviderError, requestJson } from '../http';
 import { toTurns } from './turns';
 import type { AdapterResult, ProviderAdapter } from './types';
 
-// The Anthropic TypeScript SDK needs Node.js 20 or later, and the Electron
-// version this app ships runs Node.js 18, so the Messages API is called
-// directly. Switch to `@anthropic-ai/sdk` once Electron is upgraded.
+// The Messages API is called directly: the Anthropic TypeScript SDK needs
+// Node.js 20 or later, and the app ran Node.js 18 until Electron 45. It could
+// now switch to `@anthropic-ai/sdk`.
 const API_VERSION = '2023-06-01';
 const DEFAULT_MAX_TOKENS = 16000;
 
