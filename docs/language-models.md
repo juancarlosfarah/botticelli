@@ -99,5 +99,6 @@ where an API requires it, and records each adaptation in `notes`:
 - **Output length.** Anthropic requires a maximum number of output tokens; when
   none is set, Botticelli sends 16,000.
 - **Failures.** Rate limits, timeouts and server errors are retried twice with
-  back-off; other errors (an invalid key, an unknown model, a refusal) are
-  shown as they are. Botticelli never switches to another model on its own.
+  back-off; other errors (an invalid key, an unknown model, a refusal, an
+  answer without text) are shown as they are. Botticelli never switches to
+  another model on its own.
