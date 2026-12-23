@@ -193,9 +193,10 @@ jobs:
             export CSC_LINK="$SECRET_MAC_CSC_LINK" CSC_KEY_PASSWORD="$SECRET_MAC_CSC_KEY_PASSWORD"
             export CSC_IDENTITY_AUTO_DISCOVERY=true
             args+=(-c.extraMetadata.botticelliBuild.macSigned=true)
+            # electron-builder notarizes the app when these three are set
             if [ -n "$SECRET_APPLE_ID" ] && [ -n "$SECRET_APPLE_TEAM_ID" ]; then
               export APPLE_ID="$SECRET_APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$SECRET_APPLE_APP_SPECIFIC_PASSWORD"
-              args+=("-c.mac.notarize.teamId=$SECRET_APPLE_TEAM_ID")
+              export APPLE_TEAM_ID="$SECRET_APPLE_TEAM_ID"
             fi
           fi
           if [ "${{ matrix.os }}" = win ] && [ -n "$SECRET_WIN_CSC_LINK" ]; then
