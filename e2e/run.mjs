@@ -1,0 +1,177 @@
+// SPDX-FileCopyrightText: 2026 the authors
+// SPDX-License-Identifier: AGPL-3.0-only
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { report } from './dashboard/report.mjs';
+
+/**
+ * Runs the whole suite and writes the dashboard:
+ *
+ *     yarn test:e2e
+ *
+ * `--parts` runs some of its parts (build, unit, e2e, report), which is how
+ * CI spreads them over several computers. Everything else goes to Playwright,
+ * for example `-g "Brief"` for the tests with that name.
+ */
+const PARTS = ['build', 'unit', 'e2e', 'report'];
+
+const e2e = path.dirname(fileURLToPath(import.meta.url));
+const root = path.dirname(e2e);
+const results = path.join(e2e, '.results');
+const build = path.join(e2e, '.build');
+// the measured files are named relative to the repository's root folder
+process.chdir(root);
+
+const chosen = process.argv.slice(2);
+const option = chosen.findIndex((argument) => argument.startsWith('--parts='));
+const parts =
+  option < 0 ? PARTS : chosen.splice(option, 1)[0].slice(8).split(',');
+const unknown = parts.filter((part) => !PARTS.includes(part));
+if (unknown.length) {
+  throw new Error(`there is no part "${unknown}"; choose from ${PARTS}`);
+}
+
+/** Runs one of the installed command-line tools; resolves to its exit code. */
+function run(name, script, args, { env = {}, log } = {}) {
+  const started = Date.now();
+  const output = log ? fs.openSync(path.join(results, log), 'w') : 'inherit';
+  return new Promise((resolve) => {
+    spawn(
+      process.execPath,
+      [path.join(root, 'node_modules', script), ...args],
+      {
+        cwd: root,
+        env: { ...process.env, ...env },
+        stdio: ['ignore', output, output],
+      },
+    ).on('exit', (code) => {
+      const seconds = Math.round((Date.now() - started) / 1000);
+      console.log(`${name}: ${code ? 'failed' : 'done'} after ${seconds} s`);
+      if (code && log) {
+        console.log(
+          fs.readFileSync(path.join(results, log), 'utf8').slice(-5000),
+        );
+      }
+      resolve(code ?? 1);
+    });
+  });
+}
+
+/** Changes with anything that the build is made of. */
+function sourceHash() {
+  const hash = createHash('sha256');
+  const files = fs
+    .readdirSync(path.join(root, 'src'), {
+      recursive: true,
+      withFileTypes: true,
+    })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.path, entry.name))
+    .sort();
+  const settings = [
+    'package.json',
+    'yarn.lock',
+    'electron.vite.config.ts',
+    'e2e/coverage/instrument.mjs',
+    'e2e/coverage/electron.vite.config.ts',
+  ];
+  for (const file of [...files, ...settings]) {
+    hash.update(path.relative(root, path.resolve(file)));
+    hash.update(fs.readFileSync(file));
+  }
+  return hash.digest('hex');
+}
+
+/** Builds the app with counters, unless nothing has changed since last time. */
+async function buildApp() {
+  const stamp = path.join(build, 'hash');
+  const hash = sourceHash();
+  if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === hash) {
+    console.log('build: nothing has changed since the last one');
+    return 0;
+  }
+  fs.rmSync(stamp, { force: true });
+  const codes = await Promise.all(
+    ['main', 'renderer'].map((part) =>
+      run(
+        `build (${part})`,
+        'electron-vite/bin/electron-vite.js',
+        [
+          'build',
+          '--config',
+          'e2e/coverage/electron.vite.config.ts',
+          '--outDir',
+          'e2e/.build/out',
+        ],
+        { env: { E2E_BUILD: part }, log: `build-${part}.log` },
+      ),
+    ),
+  );
+  const code = Math.max(...codes);
+  if (!code) fs.writeFileSync(stamp, hash);
+  return code;
+}
+
+const git = (...args) =>
+  execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+
+if (!parts.every((part) => part === 'report')) {
+  fs.rmSync(results, { recursive: true, force: true });
+  fs.mkdirSync(path.join(results, 'coverage'), { recursive: true });
+  fs.writeFileSync(
+    path.join(results, 'run.json'),
+    JSON.stringify({
+      startedAt: new Date().toISOString(),
+      commit: git('rev-parse', 'HEAD'),
+      branch: process.env.GITHUB_HEAD_REF || git('branch', '--show-current'),
+      changed: Boolean(git('status', '--porcelain', '--', 'src', 'e2e')),
+      platform: process.platform,
+      arch: process.arch,
+      // tests chosen by name: the run says nothing about the others
+      partial: chosen.some((argument) => !argument.startsWith('--shard')),
+    }),
+  );
+}
+
+let failed = 0;
+if (parts.includes('build')) {
+  failed = await buildApp();
+  if (failed) process.exit(failed);
+}
+
+const codes = await Promise.all([
+  parts.includes('unit') &&
+    run(
+      'unit tests',
+      'vitest/vitest.mjs',
+      [
+        'run',
+        '--config',
+        'e2e/coverage/vitest.config.ts',
+        '--reporter=default',
+        '--reporter=json',
+        '--outputFile.json=e2e/.results/unit.json',
+      ],
+      { log: 'unit.log' },
+    ),
+  parts.includes('e2e') &&
+    run('end-to-end tests', '@playwright/test/cli.js', [
+      'test',
+      '--config',
+      'e2e/playwright.config.ts',
+      ...chosen,
+    ]),
+]);
+failed = Math.max(...codes.map(Number));
+
+if (parts.includes('report')) {
+  const { problems, dashboard } = report(results);
+  console.log(`\nDashboard: ${dashboard}`);
+  for (const problem of problems) console.log(`- ${problem}`);
+  failed ||= Number(problems.length > 0);
+}
+process.exit(failed);
