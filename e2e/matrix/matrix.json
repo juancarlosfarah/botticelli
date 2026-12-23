@@ -364,7 +364,8 @@
             "many": "Thousands of key presses in one reply are stored, each with its time.",
             "pasted": "The keys that paste are stored, but not the text as if it had been typed. Pasting with the mouse leaves no key press.",
             "other-keyboards": "Letters of other keyboards are stored as they were pressed.",
-            "input-method": "Text from an input method is in the reply, and its steps are not stored as other letters."
+            "input-method": "Text from an input method is in the reply, and its steps are not stored as other letters.",
+            "after-sleep": "After the computer has slept, key presses are stored with the right time."
           }
         },
         {
@@ -381,6 +382,39 @@
           "source": "src/main/entity/Exchange.ts",
           "cases": {
             "normal": "Each Exchange and Interaction is stored with when it started and ended, and with what completed it."
+          }
+        },
+        {
+          "id": "upgrade",
+          "name": "Databases of earlier versions",
+          "source": "src/main/data-source.ts",
+          "cases": {
+            "july-2024": "A database of July 2024, the version that the study used, opens, and every row keeps its values. What was not recorded then is empty.",
+            "june-2025": "So does one of June 2025. Its settings lose only the API key and the model, which are kept elsewhere now.",
+            "second-start": "The tables change once: the next start leaves everything as it is.",
+            "old-key": "An API key that an earlier version kept in plain text is gone from the database file and from what the interface has saved.",
+            "old-interview": "An interview of an earlier version is shown and exported as it was recorded.",
+            "halfway": "An interview that began before the upgrade can be finished after it.",
+            "before-accounts": "What was made before there were accounts is still listed after signing in."
+          }
+        },
+        {
+          "id": "failures",
+          "name": "When storing fails",
+          "source": "src/main/data-source.ts",
+          "cases": {
+            "open": "If the database cannot be opened, the app says so and ends.",
+            "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost."
+          }
+        },
+        {
+          "id": "deleting",
+          "name": "Deleting",
+          "source": "src/main/entity",
+          "cases": {
+            "experiment": "An Experiment is deleted with its interviews and all that belongs to them. Its participants, its components and other Experiments stay as they are.",
+            "simulation": "A Simulation is deleted with its Interactions, and nothing else is.",
+            "erased": "What was deleted can no longer be read in the database file."
           }
         }
       ]
@@ -1839,6 +1873,38 @@
       ]
     },
     {
+      "id": "voice",
+      "name": "Voice input",
+      "rows": [
+        {
+          "id": "replies",
+          "name": "Replies by voice",
+          "source": "src/renderer/src/components/Messages/VoiceInput.tsx",
+          "cases": {
+            "normal": "A recording is turned into text by the two programs. The text is the reply: it is stored, sent to the model and answered like one that was typed.",
+            "several": "Several recordings are one reply, in the order in which they were made. The next reply holds only its own.",
+            "removed": "A recording that is deleted before it is sent is gone, from the disk and from the database too.",
+            "empty": "A recording without words is a reply that says so.",
+            "limit": "A recording ends by itself after 30 seconds.",
+            "linked": "The database says which reply each recording belongs to, and what was understood.",
+            "done": "After the last reply, \"Done\" ends the Exchange.",
+            "coming-back": "After leaving and coming back, the chat shows what was understood, as text.",
+            "deleted": "When an interview is deleted, its recordings are deleted from the disk as well."
+          }
+        },
+        {
+          "id": "failures",
+          "name": "When voice input fails",
+          "source": "src/renderer/src/components/Messages/VoiceInput.tsx",
+          "cases": {
+            "program": "If a recording cannot be turned into text, the participant is told, and can send it again.",
+            "no-programs": "The same if the programs or their model are not there.",
+            "no-microphone": "If there is no microphone, or no permission to use it, the participant is told."
+          }
+        }
+      ]
+    },
+    {
       "id": "privacy",
       "name": "Privacy",
       "rows": [
@@ -1847,7 +1913,8 @@
           "name": "The log",
           "source": "src/main/logging.ts",
           "cases": {
-            "normal": "The log of an installed copy holds no message, no participant's name and no key."
+            "normal": "The log of an installed copy holds no message, no participant's name and no key.",
+            "failures": "If something cannot be stored, the log says why, but not what the participant wrote."
           }
         }
       ]

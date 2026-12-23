@@ -1,0 +1,7 @@
+{
+  "id": "no-database-no-word",
+  "title": "Without its database, the app does nothing at all",
+  "cases": ["storage/failures/open"],
+  "effect": "If the database is damaged, or cannot be opened for another reason, the app logs an error. It opens no window, says nothing, and keeps running.",
+  "fix": "Show an error message with the path of the database and the reason, and quit."
+}

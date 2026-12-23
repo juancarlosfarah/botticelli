@@ -13,6 +13,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { Files } from '../model/files';
 import { SimulatedModel } from '../model/simulatedModel';
 import { deleteFolder } from './cleanUp';
 import { Database } from './database';
@@ -34,6 +35,13 @@ export type AppOptions = {
   installed?: boolean;
   /** Files to put in the user data folder before the app starts. */
   userData?: Record<string, string | Buffer>;
+  /**
+   * What voice input needs: its two programs, played by `voiceTools.cjs`, and
+   * the model. Nothing is there if this is left out, as in a new copy.
+   */
+  voice?: { programs?: boolean; model?: boolean };
+  /** Entries of the app's `package.json`, such as how it was built. */
+  manifest?: Record<string, unknown>;
   /** Settings of the bootstrap, which are described there. */
   settings?: {
     /** How long a provider may take, instead of five minutes. */
@@ -67,8 +75,22 @@ type WithState = { __botticelliE2E: E2EState };
 type Noted = {
   refused: string[];
   opened: string[];
-  dialogs: { kind: 'save' | 'open'; options: Record<string, unknown> }[];
+  dialogs: {
+    kind: 'save' | 'open' | 'message' | 'error';
+    options: Record<string, unknown>;
+  }[];
   uncaught: string[];
+};
+
+/** How a program for voice input was called, and with which recording. */
+type VoiceCall = {
+  program: 'ffmpeg' | 'whisper-cli';
+  args: string[];
+  input: string;
+  bytes: number;
+  /** The first four bytes, which tell the kind of file. */
+  begins: string;
+  hash: string;
 };
 
 /** Environment variables that the app under test may see. */
@@ -105,21 +127,12 @@ export function makeTestFolder(): string {
     fs.mkdtempSync(path.join(process.env.E2E_FOLDERS ?? os.tmpdir(), 'test-')),
   );
   fs.writeFileSync(path.join(root, 'botticelli-e2e.marker'), '');
-  for (const folder of ['home', 'work', 'shell', 'user-data']) {
+  for (const folder of ['home', 'work', 'shell', 'user-data', 'resources']) {
     fs.mkdirSync(path.join(root, folder));
   }
-  const { version } = JSON.parse(
-    fs.readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'),
-  );
-  fs.writeFileSync(
-    path.join(root, 'shell', 'package.json'),
-    // not the app's own name, which also names folders and the keychain item
-    JSON.stringify({ name: 'botticelli-e2e', version, main: 'bootstrap.cjs' }),
-  );
-  fs.copyFileSync(
-    path.join(__dirname, 'bootstrap.cjs'),
-    path.join(root, 'shell', 'bootstrap.cjs'),
-  );
+  for (const file of ['bootstrap.cjs', 'voiceTools.cjs']) {
+    fs.copyFileSync(path.join(__dirname, file), path.join(root, 'shell', file));
+  }
   return root;
 }
 
@@ -142,26 +155,65 @@ export class App {
   private constructor(
     readonly root: string,
     readonly model: SimulatedModel,
+    /** What the app can download. */
+    readonly files: Files,
     private readonly options: AppOptions,
   ) {}
 
   /** The app with its folder and its model, not running yet. */
   private static async prepare(options: AppOptions): Promise<App> {
+    const { userData, voice = {}, manifest } = options;
     const root = makeTestFolder();
-    for (const [name, content] of Object.entries({
-      // no test waits for the check for updates
-      'preferences.json': '{"checkForUpdates":false}',
-      ...options.userData,
-    })) {
-      fs.writeFileSync(path.join(root, 'user-data', name), content);
+    const files = await Files.start();
+    const { version } = JSON.parse(
+      fs.readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'),
+    );
+    const write = (
+      file: string,
+      content: string | Buffer,
+      mode = 0o644,
+    ): void => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), content, { mode });
+    };
+    write(
+      'shell/package.json',
+      JSON.stringify({
+        // not the app's own name, which also names folders and the keychain item
+        name: 'botticelli-e2e',
+        version,
+        main: 'bootstrap.cjs',
+        ...manifest,
+      }),
+    );
+    write(
+      'resources/app-update.yml',
+      `provider: generic\nurl: ${files.url}/updates\n`,
+    );
+    if (voice.programs) {
+      const extension = process.platform === 'win32' ? '.exe' : '';
+      for (const program of ['ffmpeg', 'whisper-cli']) {
+        write(`resources/bin/${program}${extension}`, '', 0o755);
+      }
     }
-    return new App(root, await SimulatedModel.start(), options);
+    if (voice.model) write('user-data/models/ggml-base.bin', '');
+    // no test waits for the check for updates
+    write('user-data/preferences.json', '{"checkForUpdates":false}');
+    for (const [name, content] of Object.entries(userData ?? {})) {
+      write(`user-data/${name}`, content);
+    }
+    return new App(root, await SimulatedModel.start(), files, options);
   }
 
-  static async start(options: AppOptions = {}): Promise<App> {
+  static async start(
+    options: AppOptions = {},
+    /** What to wait for, if no window is expected. */
+    until: 'window' | 'process' = 'window',
+  ): Promise<App> {
     const app = await App.prepare(options);
     try {
-      await app.open();
+      if (until === 'window') await app.open();
+      else await app.launch();
     } catch (error) {
       await app.dispose();
       throw error;
@@ -203,7 +255,12 @@ export class App {
   } {
     const { installed = true, args = [], env = {}, settings } = this.options;
     return {
-      args: [path.join(this.root, 'shell'), ...args],
+      args: [
+        path.join(this.root, 'shell'),
+        // never the real microphone
+        '--use-fake-device-for-media-stream',
+        ...args,
+      ],
       cwd: path.join(this.root, 'work'),
       env: environment(this.root, {
         ...(installed ? { ELECTRON_FORCE_IS_PACKAGED: 'true' } : {}),
@@ -212,6 +269,7 @@ export class App {
           root: this.root,
           main: BUILD,
           model: this.model.url,
+          files: this.files.url,
           coverage: COVERAGE,
           show: process.env.E2E_SHOW === '1',
           ...settings,
@@ -220,14 +278,9 @@ export class App {
     };
   }
 
-  /** Starts the app on the test's folder. */
+  /** Starts the app on the test's folder, and waits for its window. */
   async open(): Promise<void> {
-    fs.mkdirSync(COVERAGE, { recursive: true });
-    this.electron = await _electron.launch(this.command());
-    this.process = this.electron.process();
-    this.pid = this.process.pid as number;
-    // on Windows, that is a shell which has started the app
-    this.pid = await this.electron.evaluate(() => process.pid);
+    await this.launch();
     this.page = await this.electron.firstWindow();
     this.page.on('pageerror', (error) =>
       this.pageErrors.push(error.stack ?? String(error)),
@@ -235,6 +288,15 @@ export class App {
     await this.page.waitForFunction(
       () => document.getElementById('root')?.childElementCount,
     );
+  }
+
+  private async launch(): Promise<void> {
+    fs.mkdirSync(COVERAGE, { recursive: true });
+    this.electron = await _electron.launch(this.command());
+    this.process = this.electron.process();
+    this.pid = this.process.pid as number;
+    // on Windows, that is a shell which has started the app
+    this.pid = await this.electron.evaluate(() => process.pid);
   }
 
   /** Quits the app as a person would, and waits until it has ended. */
@@ -266,6 +328,7 @@ export class App {
       if (this.isRunning) await this.kill();
     } finally {
       await this.model.stop();
+      await this.files.stop();
       deleteFolder(this.root);
     }
   }
@@ -389,6 +452,26 @@ export class App {
     const inMainProcess = this.noted().uncaught.slice(this.errorsTaken);
     this.errorsTaken += inMainProcess.length;
     return [...this.pageErrors.splice(0), ...inMainProcess];
+  }
+
+  /** Sets what the next recordings say, or why they cannot be understood. */
+  transcripts(...next: (string | { error: string })[]): void {
+    fs.writeFileSync(
+      path.join(this.root, 'transcripts.json'),
+      JSON.stringify(next),
+    );
+  }
+
+  /** How the programs for voice input were called, in turn. */
+  get voiceCalls(): VoiceCall[] {
+    const file = path.join(this.root, 'voice.jsonl');
+    return fs.existsSync(file)
+      ? fs
+          .readFileSync(file, 'utf8')
+          .trim()
+          .split('\n')
+          .map((line) => JSON.parse(line))
+      : [];
   }
 
   /** Chooses the file of the next save or open dialog. */
