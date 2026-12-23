@@ -34,7 +34,7 @@ function take(
     for (let n = 0; n < all; n += 1) {
       taken.replies.push(
         persona
-          .reply(random)
+          .reply(random, taken.replies.length)
           .flatMap((action) => (action.do === 'type' ? action.keys : []))
           // letting go of a key is not recorded
           .filter(({ hold }) => hold !== 'up'),

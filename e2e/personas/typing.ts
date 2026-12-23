@@ -73,9 +73,9 @@ export function type(text: string, rhythm: Rhythm, random: Random): KeyPress[] {
   return keys;
 }
 
-/** The text that these key presses leave in an empty text field. */
-export function typed(keys: readonly KeyPress[]): string {
-  const characters: string[] = [];
+/** What these key presses make of the text in a text field. */
+export function typed(keys: readonly KeyPress[], text = ''): string {
+  const characters = [...text];
   let shift = false;
   for (const { key, hold } of keys) {
     if (key === 'Shift') shift = hold === 'down';
