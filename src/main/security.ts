@@ -78,8 +78,9 @@ export function isAllowedPermission(
 
 /** Whether an IPC message comes from the app's page. */
 export function isTrustedSender(event: IpcMainEvent, appUrl: string): boolean {
+  // null when read after the page has changed (Electron 33 and later)
   const frame = event.senderFrame;
-  return Boolean(frame) && isAppUrl(frame.url, appUrl);
+  return frame ? isAppUrl(frame.url, appUrl) : false;
 }
 
 const protocolOf = (url: string): string => {
@@ -134,7 +135,7 @@ export function setUpSecurity(appUrl: string): void {
   ses.setPermissionRequestHandler((contents, permission, callback, details) => {
     const allowed = isAllowedPermission(
       permission,
-      details.mediaTypes,
+      'mediaTypes' in details ? details.mediaTypes : undefined,
       details.requestingUrl || contents.getURL(),
       appUrl,
     );
