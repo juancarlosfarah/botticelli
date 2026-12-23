@@ -1,7 +1,0 @@
-{
-  "id": "shown-before-stored",
-  "title": "A Question can be on the screen and get lost",
-  "cases": ["storage/failures/slow-disk", "storage/failures/key-presses"],
-  "effect": "The app stores the key presses of a reply and the Question that answers it at the same time, and the database takes both for one change. The Question is on the screen before that change is complete. If the app crashes at that moment, or if the key presses cannot be stored, the Question is lost, although the participant has read it. The same goes for all else that is stored in the meantime, such as the end of the Interaction. This needs a quick answer, a slow disk, or a very long reply.",
-  "fix": "Store one thing after the other, and show a Question once it is stored."
-}

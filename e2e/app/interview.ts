@@ -82,63 +82,12 @@ const plain = (markdown: string): string =>
 const shownText = async ({ page }: App): Promise<string> =>
   (await page.locator('body').innerText()).replace(/\s+/g, ' ');
 
-/**
- * Waits until what is on the screen has been stored, which on a slow disk is
- * a moment later. Tests of their own check what gets lost until then.
- */
-async function untilStored(
-  { database }: App,
-  { participant, interaction, exchange, sent }: Place,
-): Promise<void> {
-  const messages = messagesOf({ sent }).length + (exchange.cue ? 1 : 0);
-  await expect
-    .poll(() =>
-      database.all(
-        `SELECT exchange.started, COUNT(message.id) AS messages FROM exchange
-           JOIN interaction ON interaction.id = exchange.interactionId
-           JOIN agent ON agent.id = interaction.participantId
-           LEFT JOIN message ON message.exchangeId = exchange.id
-          WHERE agent.name = ? AND interaction.name = ? AND exchange.name = ?
-          GROUP BY exchange.id`,
-        participant.name,
-        interaction.name,
-        exchange.name,
-      ),
-    )
-    .toEqual([{ started: 1, messages }]);
-}
-
-/**
- * Waits until the app has stored that the Interaction is over. Because of the
- * known bug `shown-before-stored`, it is on the screen before that, and a
- * busy computer takes seconds to store the key presses of a long reply.
- */
-const untilOver = (
-  { database }: App,
-  participant: Participant,
-  interaction: ProtocolInteraction,
-): Promise<void> =>
-  expect
-    .poll(
-      () =>
-        database.all(
-          `SELECT interaction.completed FROM interaction
-             JOIN agent ON agent.id = interaction.participantId
-            WHERE agent.name = ? AND interaction.name = ?`,
-          participant.name,
-          interaction.name,
-        ),
-      { timeout: 30_000 },
-    )
-    .toEqual([{ completed: 1 }]);
-
 /** Goes away from the interview and comes back to it. */
 async function leave(
   app: App,
   how: Extract<Action, { do: 'leave' }>['how'],
-  place: Place,
+  { participant, interaction }: Place,
 ): Promise<void> {
-  const { participant, interaction } = place;
   const before = await chat(app);
   const [, experiment] = /experiments\/([^/]+)/.exec(app.page.url()) ?? [];
   if (how === 'reload') {
@@ -147,7 +96,6 @@ async function leave(
     if (how === 'back') {
       await app.page.getByRole('link', { name: 'Back' }).click();
     } else {
-      await untilStored(app, place);
       await (how === 'quit' ? app.close() : app.kill());
       await app.open();
       await signIn(app);
@@ -377,7 +325,6 @@ export async function holdInteraction(
     .poll(() => shownText(app))
     .toContain(plain(interaction.participantInstructionsOnComplete));
   await app.page.getByRole('link', { name: 'Back' }).click();
-  await untilOver(app, participant, interaction);
   // every request belongs to a reply; a rating leads to none
   const calls = exchanges.flatMap(({ sent }) =>
     sent.flatMap((item) => item.calls),

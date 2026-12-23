@@ -28,6 +28,7 @@ import { Setting } from './entity/Setting';
 import { Simulation } from './entity/Simulation';
 import { SimulationInteractionTemplate } from './entity/SimulationInteractionTemplate';
 import { Trigger } from './entity/Trigger';
+import { writeInTurn } from './utils/writeInTurn';
 
 const dbPath = app.isPackaged
   ? path.join(app.getPath('userData'), 'database.sqlite')
@@ -66,3 +67,4 @@ export const AppDataSource = new DataSource({
   migrations: [],
   subscribers: [],
 });
+writeInTurn(AppDataSource.manager);

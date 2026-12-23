@@ -228,10 +228,7 @@ test.describe('on a slow disk', () => {
       await messageBox(app).pressSequentially(seen);
       await app.page.keyboard.press('Enter');
       await expect(app.page.getByText(question)).toBeVisible();
-      const atThatMoment = await stored(app);
-      await knownBug('shown-before-stored', () =>
-        expect(atThatMoment).toEqual([cue, seen, question]),
-      );
+      expect(await stored(app)).toEqual([cue, seen, question]);
     },
   );
 
@@ -251,8 +248,9 @@ test.describe('on a slow disk', () => {
       await page.keyboard.press('Enter');
       await doneButton(app).click();
       await expect(page.getByText('Thank you for the talk.')).toBeVisible();
-      const [{ completed }] = await storedInteractions(app);
-      await knownBug('shown-before-stored', () => expect(completed).toBe(true));
+      expect(await storedInteractions(app)).toMatchObject([
+        { completed: true },
+      ]);
     },
   );
 
@@ -272,10 +270,7 @@ test.describe('on a slow disk', () => {
         .poll(() => [app.log, ...app.noted().uncaught].join())
         .toContain(reason);
       await app.takeErrors();
-      const inTheEnd = await stored(app);
-      await knownBug('shown-before-stored', () =>
-        expect(inTheEnd).toEqual([cue, seen, question]),
-      );
+      expect(await stored(app)).toEqual([cue, seen, question]);
     },
   );
 });
