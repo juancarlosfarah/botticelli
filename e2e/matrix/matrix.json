@@ -2206,6 +2206,14 @@
           }
         },
         {
+          "id": "messages:changed",
+          "name": "News: a new Question",
+          "source": "src/main/channels/response/GenerateResponseChannel.ts",
+          "cases": {
+            "normal": "The interface hears of each Question that was stored, also if the page was loaded again since it asked for it."
+          }
+        },
+        {
           "id": "languageSignal",
           "name": "News: the language chosen in the menu",
           "source": "src/shared/channels.ts",

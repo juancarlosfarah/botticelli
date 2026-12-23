@@ -16,9 +16,6 @@ import {
   GENERATE_RESPONSE_CHANNEL,
   POST_MANY_KEY_PRESS_EVENTS_CHANNEL,
 } from '@shared/channels';
-import { GET_MANY_AUDIOS_CHANNEL } from '@shared/channels';
-import InputType from '@shared/enums/InputType';
-import { GetManyAudiosParams } from '@shared/interfaces/Audio';
 import {
   PostManyKeyPressEventsHandleResponse,
   PostManyKeyPressEventsParams,
@@ -34,6 +31,7 @@ import {
   GetManyMessagesParams,
   GetManyMessagesResponse,
   Message,
+  MessagesChanged,
   PostOneMessageHandlerParams,
   PostOneMessageParams,
 } from '@shared/interfaces/Message';
@@ -41,10 +39,9 @@ import log from 'electron-log/renderer';
 import delay from 'lodash.delay';
 
 import { IpcService } from '../../services/IpcService';
-import { RootState } from '../../store';
+import { AppDispatch, RootState } from '../../store';
 import {
   checkExchangeTriggers,
-  dismissExchange,
   fetchExchange,
 } from '../exchange/ExchangesSlice';
 import { fetchInteraction } from '../interaction/InteractionsSlice';
@@ -72,13 +69,35 @@ export type Problem = {
   detail?: string;
 };
 
-const initialState = messagesAdapter.getInitialState<{
+type Details = {
+  /** The Exchange that these messages belong to: the one on the screen. */
+  exchangeId?: string;
+  /** The Exchange of each request that has not been answered yet. */
   status: string[];
   problem: Problem | null;
-}>({
+};
+
+const initialState = messagesAdapter.getInitialState<Details>({
   status: [],
   problem: null,
 });
+
+type ExchangeRequest = { meta: { arg: { exchangeId: string } } };
+
+const begin = (state: Details, { meta }: ExchangeRequest): void => {
+  state.status.push(meta.arg.exchangeId);
+};
+
+const end = (state: Details, { meta }: ExchangeRequest): void => {
+  const nth = state.status.indexOf(meta.arg.exchangeId);
+  if (nth !== -1) {
+    state.status.splice(nth, 1);
+  }
+};
+
+/** Whether a request was about the Exchange that is on the screen now. */
+const isOnScreen = (state: Details, { meta }: ExchangeRequest): boolean =>
+  meta.arg.exchangeId === state.exchangeId;
 
 /** The main process answers `{ error }` to a request that has failed. */
 const checked = <T extends object>(response: T | { error: string }): T => {
@@ -191,6 +210,22 @@ export const generateResponse = createAsyncThunk<
   },
 );
 
+/**
+ * Loads the messages again if the main process has stored one for the
+ * Exchange on the screen that is not there: a Question that was asked for
+ * before the page was loaded again.
+ */
+export const messagesChanged =
+  ({ exchangeId, messageId }: MessagesChanged) =>
+  (dispatch: AppDispatch, getState: () => RootState): void => {
+    const { messages } = getState();
+    if (messages.exchangeId === exchangeId && !messages.entities[messageId]) {
+      dispatch(fetchMessages({ exchangeId }));
+      // it can have completed the Exchange
+      dispatch(fetchExchange({ id: exchangeId }));
+    }
+  };
+
 export const deleteMessage = createAsyncThunk<
   DeleteOneMessageResponse,
   DeleteOneMessageHandlerParams
@@ -233,53 +268,57 @@ const messagesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchMessages.pending, (state) => {
-        // adds a '1' to the loading queue
-        state.status = [...state.status, '1'];
+      .addCase(fetchMessages.pending, (state, action) => {
+        begin(state, action);
+        if (!isOnScreen(state, action)) {
+          messagesAdapter.removeAll(state);
+          state.exchangeId = action.meta.arg.exchangeId;
+        }
       })
       .addCase(fetchMessages.fulfilled, (state, action) => {
+        end(state, action);
         // debug
         log.debug(
           `fetchMessages.fulfilled: ${action.payload?.length} messages`,
         );
-        messagesAdapter.setAll(state, action.payload);
-        // removes the last element from the loading queue
-        state.status = state.status.slice(0, -1);
+        if (isOnScreen(state, action)) {
+          messagesAdapter.setAll(state, action.payload);
+        }
       })
-      .addCase(saveNewMessage.pending, (state) => {
-        // adds a '1' to the loading queue
-        state.status = [...state.status, '1'];
+      .addCase(saveNewMessage.pending, (state, action) => {
+        begin(state, action);
         state.problem = null;
       })
       .addCase(saveNewMessage.fulfilled, (state, action) => {
-        messagesAdapter.addOne(state, action.payload);
-        state.status = state.status.slice(0, -1);
+        end(state, action);
+        if (isOnScreen(state, action)) {
+          messagesAdapter.addOne(state, action.payload);
+        }
         scrollToBottom();
       })
       .addCase(saveNewMessage.rejected, (state, action) => {
-        // removes the last element from the loading queue
-        state.status = state.status.slice(0, -1);
+        end(state, action);
         state.problem = {
           exchangeId: action.meta.arg.exchangeId,
           kind: 'not-saved',
         };
         scrollToBottom();
       })
-      .addCase(generateResponse.pending, (state) => {
-        // adds a '1' to the loading queue
-        state.status = [...state.status, '1'];
+      .addCase(generateResponse.pending, (state, action) => {
+        begin(state, action);
         state.problem = null;
         scrollToBottom();
       })
       .addCase(generateResponse.fulfilled, (state, action) => {
-        messagesAdapter.addOne(state, action.payload);
-        // removes the last element from the loading queue
-        state.status = state.status.slice(0, -1);
+        end(state, action);
+        // the participant may have gone on to the next Exchange
+        if (isOnScreen(state, action)) {
+          messagesAdapter.addOne(state, action.payload);
+        }
         scrollToBottom();
       })
       .addCase(generateResponse.rejected, (state, action) => {
-        // removes the last element from the loading queue
-        state.status = state.status.slice(0, -1);
+        end(state, action);
         state.problem = {
           exchangeId: action.meta.arg.exchangeId,
           kind: 'no-answer',

@@ -1,7 +1,0 @@
-{
-  "id": "question-after-a-reload",
-  "title": "A Question that comes after a reload is not shown",
-  "cases": ["interview/leaving/while-waiting-reload"],
-  "effect": "If the page is reloaded while the Interviewer is answering, the Question is stored but not shown. The participant sees nothing until they leave and come back.",
-  "fix": "Tell the page about every new message of its Exchange, or let it ask again as long as the last message is a reply."
-}

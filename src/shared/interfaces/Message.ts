@@ -65,4 +65,10 @@ export type GetManyMessagesResponse = Message[];
 
 export type GenerateResponseResponse = Message;
 
+// what the main process says after it has stored a Question
+export type MessagesChanged = {
+  exchangeId: string;
+  messageId: string;
+};
+
 export type MessageType = Message;

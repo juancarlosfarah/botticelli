@@ -84,9 +84,7 @@ test(
     expect(first.messages[4].content).toBe('How big was the boat?');
     expect(second.messages).toMatchObject([{ content: cue }]);
     await app.settle();
-    await expectCase('interview/done/late-question', async () =>
-      expect(await texts(app)).toEqual([cue]),
-    );
+    expect(await texts(app)).toEqual([cue]);
 
     // nor does the next Question build on it
     await say(app, 'I crossed the bridge.');
@@ -394,6 +392,7 @@ test(
     annotation: covers(
       'interview/leaving/while-waiting',
       'interview/leaving/while-waiting-reload',
+      'channels/messages:changed/normal',
     ),
   },
   async ({ app }) => {
@@ -419,9 +418,7 @@ test(
     await expect
       .poll(async () => (await storedExchanges(app))[0].messages)
       .toHaveLength(5);
-    await expectCase('interview/leaving/while-waiting-reload', () =>
-      expect.poll(() => chat(app), SOON).toHaveLength(5),
-    );
+    await expect.poll(() => chat(app)).toHaveLength(5);
   },
 );
 

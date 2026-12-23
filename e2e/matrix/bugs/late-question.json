@@ -1,7 +1,0 @@
-{
-  "id": "late-question",
-  "title": "A late Question appears in the next Exchange",
-  "cases": ["interview/done/late-question"],
-  "effect": "A participant may write once more after the Trigger has fired, and press \"Done\" while the Interviewer is still answering. The Question then appears in the next Exchange, where the participant may answer it. It is stored in the right place.",
-  "fix": "Add a Question to the chat only if its Exchange is the one on the screen."
-}
