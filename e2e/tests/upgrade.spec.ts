@@ -18,7 +18,7 @@ import {
   sessionsInDatabase,
   sessionsInFile,
 } from '../checks/sessions';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 
 /**
  * Databases of earlier versions. The app has no migrations: TypeORM changes
@@ -390,25 +390,16 @@ test(
   'the app says so if it cannot open its database',
   { annotation: covers('storage/failures/open') },
   async () => {
-    const app = await App.start(
-      { userData: { 'database.sqlite': 'This is not a database.' } },
-      'process',
+    const { exitCode, said, noted } = await App.refused({
+      userData: { 'database.sqlite': 'This is not a database.' },
+    });
+    expect(said).toContain('SQLITE_NOTADB: file is not a database');
+    expect(noted.dialogs).toHaveLength(1);
+    const [{ kind, options }] = noted.dialogs;
+    expect(kind).toBe('error');
+    expect(options.content).toMatch(
+      /file is not a database\s+Its database is .+user-data.database\.sqlite$/,
     );
-    try {
-      await expect
-        .poll(() => app.log)
-        .toContain('SQLITE_NOTADB: file is not a database');
-      await knownBug('no-database-no-word', async () => {
-        await expect
-          .poll(() => app.noted().dialogs, { timeout: 3_000 })
-          .toHaveLength(1);
-        const [{ kind, options }] = app.noted().dialogs;
-        expect(kind).toBe('error');
-        expect(options.content).toContain('database.sqlite');
-        await expect.poll(() => app.isRunning).toBe(false);
-      });
-    } finally {
-      await app.dispose();
-    }
+    expect(exitCode).toBe(1);
   },
 );

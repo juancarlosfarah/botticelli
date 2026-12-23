@@ -258,15 +258,10 @@ export class App {
     return new App(root, await SimulatedModel.start(), files, options);
   }
 
-  static async start(
-    options: AppOptions = {},
-    /** What to wait for, if no window is expected. */
-    until: 'window' | 'process' = 'window',
-  ): Promise<App> {
+  static async start(options: AppOptions = {}): Promise<App> {
     const app = await App.prepare(options);
     try {
-      if (until === 'window') await app.open();
-      else await app.launch();
+      await app.open();
     } catch (error) {
       await app.dispose();
       throw error;
@@ -281,7 +276,7 @@ export class App {
    */
   static async refused(
     options: AppOptions = {},
-  ): Promise<{ exitCode: number | null; said: string }> {
+  ): Promise<{ exitCode: number | null; said: string; noted: Noted }> {
     const app = await App.prepare(options);
     try {
       const child = app.startOnItsOwn();
@@ -290,7 +285,7 @@ export class App {
       const [exitCode] = await once(child, 'close', {
         signal: AbortSignal.timeout(30_000),
       });
-      return { exitCode, said };
+      return { exitCode, said, noted: app.noted() };
     } finally {
       await app.dispose();
     }

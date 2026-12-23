@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
 import { app } from 'electron';
-import { BrowserWindow, ipcMain } from 'electron';
+import { BrowserWindow, dialog, ipcMain } from 'electron';
 import { systemPreferences } from 'electron';
 import installExtension, {
   REACT_DEVELOPER_TOOLS,
@@ -119,7 +119,12 @@ import { GetManyTriggersChannel } from './channels/trigger/GetManyTriggersChanne
 import { GetOneTriggerChannel } from './channels/trigger/GetOneTriggerChannel';
 import { PatchOneTriggerChannel } from './channels/trigger/PatchOneTriggerChannel';
 import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel';
-import { AppDataSource, closeDatabase, openDatabase } from './data-source';
+import {
+  AppDataSource,
+  closeDatabase,
+  databasePath,
+  openDatabase,
+} from './data-source';
 import { APP_ID } from './identity';
 import { IpcChannel } from './interfaces/IpcChannel';
 import { configureLog } from './logging';
@@ -226,7 +231,18 @@ class Main {
 
         this.registerIpcChannels(ipcChannels);
       })
-      .catch((error) => log.error(error));
+      .catch((error) => this.giveUp(error));
+  }
+
+  /** Without its database, the app can only say why it does not start. */
+  private async giveUp(error: Error): Promise<void> {
+    log.error(error);
+    await app.whenReady();
+    dialog.showErrorBox(
+      `${app.name} cannot start`,
+      `${error.message}\n\nIts database is ${databasePath}`,
+    );
+    app.exit(1);
   }
 
   /**
