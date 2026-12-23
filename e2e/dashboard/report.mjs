@@ -266,6 +266,10 @@ export function report(results) {
   };
 
   if (!partial) {
+    const met = new Set(tests.flatMap((test) => test.bugs));
+    for (const { id } of bugs) {
+      if (!met.has(id)) problems.push(`No test met the known bug "${id}".`);
+    }
     const minimum = data('minimum.json');
     for (const [measure, least] of Object.entries(minimum)) {
       const value = measures[measure];

@@ -162,7 +162,7 @@ test(
       'window/menu/language',
       'window/menu/language-again',
       'window/menu/translated',
-      'channels/language-signal/normal',
+      'channels/languageSignal/normal',
     ),
   },
   async ({ app }) => {
