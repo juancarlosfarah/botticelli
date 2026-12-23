@@ -224,7 +224,8 @@ const onDisk = (app: App): string[] =>
   fs
     .readdirSync(app.root, { recursive: true })
     .map((file) => path.join(app.root, String(file)))
-    .filter((file) => fs.statSync(file).isFile())
+    // leaves out Chromium's links that lead nowhere
+    .filter((file) => fs.lstatSync(file).isFile())
     .map((file) => {
       try {
         return fs.readFileSync(file, 'latin1');

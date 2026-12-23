@@ -201,16 +201,9 @@ class Main {
           );
           checkForUpdatesOnStart();
 
-          app.on('activate', () => {
-            // re-create a window in the app when the
-            // dock icon is clicked and there are no other windows open.
-            if (!this.mainWindow || this.mainWindow.isDestroyed()) {
-              this.createWindow();
-            } else {
-              this.mainWindow.show();
-              this.mainWindow.focus();
-            }
-          });
+          // when the dock icon is clicked, or somebody starts the app again
+          app.on('activate', () => this.createWindow());
+          app.on('second-instance', () => this.createWindow());
 
           if (is.dev) {
             installExtension([REDUX_DEVTOOLS, REACT_DEVELOPER_TOOLS])
@@ -273,18 +266,6 @@ class Main {
     );
   }
 
-  private onActivate(): void {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) {
-      this.createWindow();
-    }
-    // alternative code
-    // if (!this.mainWindow) {
-    //   this.createWindow();
-    // }
-  }
-
   private registerIpcChannels(ipcChannels: IpcChannel[]): void {
     ipcChannels.forEach((channel) => {
       const name = channel.getName();
@@ -305,8 +286,10 @@ class Main {
     });
   }
 
+  /** Opens the window, or shows the one that there is. */
   private createWindow(): void {
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+      if (this.mainWindow.isMinimized()) this.mainWindow.restore();
       this.mainWindow.show();
       this.mainWindow.focus();
       return;
@@ -420,8 +403,7 @@ class Main {
   }
 }
 
-// Here we go!
-new Main().init([
+const ipcChannels: IpcChannel[] = [
   // exchanges
   new PostOneExchangeTemplateChannel(),
   new GetManyExchangeTemplatesChannel(),
@@ -533,4 +515,13 @@ new Main().init([
   new PostManyAudiosChannel(),
   new GetManyAudioChannel(),
   new DeleteOneAudioChannel(),
-]);
+];
+
+// a second copy would write to the same database, so it shows the window of
+// the first one instead (from source, each folder has its own database)
+if (is.dev || app.requestSingleInstanceLock()) {
+  new Main().init(ipcChannels);
+} else {
+  log.info('[main] Botticelli is running already');
+  app.quit();
+}

@@ -367,12 +367,25 @@ test(
   { annotation: covers('window/frame/second-copy') },
   async ({ app }) => {
     await signIn(app);
+    await app.electron.evaluate(({ BrowserWindow }) => {
+      const [window] = BrowserWindow.getAllWindows();
+      window.hide();
+      // as if it was: not every computer can really do it in a test
+      window.isMinimized = (): boolean => true;
+      window.restore = (): void => window.setTitle('Restored');
+    });
     const second = app.startOnItsOwn();
     const ended = new Promise((go) => second.once('close', go));
     try {
-      await knownBug('two-copies', async () => {
-        await expect.poll(() => second.exitCode, { timeout: 5_000 }).toBe(0);
-      });
+      await expect.poll(() => second.exitCode).toBe(0);
+      expect(
+        await app.electron.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows().map((window) => ({
+            title: window.getTitle(),
+            isVisible: window.isVisible(),
+          })),
+        ),
+      ).toEqual([{ title: 'Restored', isVisible: true }]);
     } finally {
       second.kill('SIGKILL');
       await ended;
