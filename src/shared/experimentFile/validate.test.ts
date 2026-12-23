@@ -217,6 +217,10 @@ describe('parseExperimentFile', () => {
       errors: ['The file is not valid JSON.'],
     });
     expect(parseExperimentFile(JSON.stringify(minimal())).ok).toBe(true);
+    // as some editors on Windows save it
+    expect(parseExperimentFile(`\uFEFF${JSON.stringify(minimal())}`).ok).toBe(
+      true,
+    );
   });
 });
 
