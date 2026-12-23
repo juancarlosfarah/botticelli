@@ -9,6 +9,8 @@
   "Copy": "Copier",
   "Paste": "Coller",
   "Delete": "Effacer",
+  "Not deleted": "Non effacé",
+  "This cannot be deleted because it is still in use.": "Cet élément ne peut pas être effacé, car il est encore utilisé.",
   "Save": "Sauvegarder",
   "Select All": "Tout sélectionner",
   "Rename": "Renommer",

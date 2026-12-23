@@ -12,6 +12,7 @@ import {
   KINDS,
   type Kind,
   field,
+  fromRowMenu,
   idFromAddress,
   listRow,
   main,
@@ -470,29 +471,20 @@ test(
     })) {
       const kind = KINDS.find(({ id }) => id === kindId) as Kind;
       const before = await app.database.all(`SELECT * FROM ${kind.table}`);
-      const expectStillThere = async (): Promise<void> => {
-        await expect(listRow(app, name)).toBeVisible({ timeout: 1_000 });
-        expect(
-          await app.database.all(`SELECT * FROM ${kind.table}`),
-          `${kindId} after asking to delete one`,
-        ).toEqual(before);
-      };
       await goTo(app, kind.path);
-      await listRow(app, name).getByRole('button').last().click();
-      await app.page
-        .getByRole('menuitem', { name: 'Delete', exact: true })
-        .click();
-      await knownBug('deleting-what-is-in-use', () =>
-        expect(app.page.getByText(/in use/i)).toBeVisible({ timeout: 1_000 }),
+      await fromRowMenu(app, name, 'Delete');
+      const message = app.page.getByRole('alertdialog');
+      await expect(message).toContainText(
+        'This cannot be deleted because it is still in use.',
       );
-      // a criterion vanishes from every Exchange that waits for it
-      if (kindId === 'triggers') {
-        await knownBug('deleting-what-is-in-use', expectStillThere);
-      } else {
-        await expectStillThere();
-      }
+      await message.getByRole('button', { name: 'Close' }).click();
+      await expect(message).toBeHidden();
+      await expect(listRow(app, name)).toBeVisible();
+      expect(
+        await app.database.all(`SELECT * FROM ${kind.table}`),
+        `${kindId} after asking to delete one`,
+      ).toEqual(before);
     }
-    const errors = await app.takeErrors();
-    await knownBug('deleting-what-is-in-use', () => expect(errors).toEqual([]));
+    expect(await app.takeErrors()).toEqual([]);
   },
 );
