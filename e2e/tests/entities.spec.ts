@@ -14,7 +14,7 @@ import { expect, test } from '../app/test';
 import { record, send } from '../app/voice';
 import { ENTITIES, everyEntity, rowsOf } from '../checks/entities';
 import type { ExperimentPlan } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 
 /**
  * Columns that stay empty, and why. One table holds all agents, so it has
@@ -121,11 +121,7 @@ test(
         ),
       );
       const names = unused.map(({ name }) => name).sort();
-      const allUsed = (): void =>
-        expect(names, id).toEqual([...(UNUSED[id] ?? [])].sort());
-      if (id === 'audio')
-        await knownBug('recordings-lose-their-reply', allUsed);
-      else allUsed();
+      expect(names, id).toEqual([...(UNUSED[id] ?? [])].sort());
     }
 
     // Everything can be deleted, once nothing uses it any more. Only what

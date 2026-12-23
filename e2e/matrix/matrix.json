@@ -2105,7 +2105,7 @@
           "name": "Keep recordings with their reply",
           "source": "src/main/channels/audio/PostAudiosMessageChannel.ts",
           "cases": {
-            "normal": "The recordings go into a folder of the reply.",
+            "normal": "The recordings go into a folder of the reply, and the database says so.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "unknown-recording": "With a recording that does not exist: nothing changes.",
             "unknown-message": "With a reply that does not exist: nothing changes."
@@ -2128,7 +2128,7 @@
           "name": "Turn a recording into text",
           "source": "src/main/channels/audio/GenerateAudiosTranscriptionChannel.ts",
           "cases": {
-            "normal": "It answers with what was said.",
+            "normal": "It answers with what was said, and stores it with the recording.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without a recording: it answers, and does nothing.",
             "outside": "Files outside the folder for recordings are not read.",
