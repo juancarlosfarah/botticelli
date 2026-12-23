@@ -25,9 +25,11 @@ release
 *.sln
 *.sw?
 
-build/
+build/*
 !build/entitlements.mac.plist.xml
 !build/Info.plist.xml
+!build/icon.png
+!build/icon.svg
 tmp/
 temp/
 out

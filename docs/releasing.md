@@ -152,6 +152,12 @@ Never change them:
   it, and so is the install folder on Windows;
 - the macOS signing identity, once builds are signed.
 
+The icon can change in any release. It is drawn in `build/icon.svg`, and
+`npx electron scripts/render-icons.cjs` draws the PNG files from it:
+`build/icon.png`, from which electron-builder makes the installers' icons,
+`resources/icon.png`, the window's icon on Linux, and the site's
+`site/assets/icon.png`.
+
 ## Voice input
 
 Voice input needs two programs and a model, all checked against checksums in
