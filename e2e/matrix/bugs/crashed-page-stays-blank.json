@@ -1,7 +1,0 @@
-{
-  "id": "crashed-page-stays-blank",
-  "title": "If the page crashes, the window stays blank",
-  "cases": ["window/frame/crash"],
-  "effect": "When the process that draws the page ends, for example because the computer has no memory left, a white window remains, and nothing says what to do. Everything sent so far is stored.",
-  "fix": "Load the page again when its process has ended."
-}

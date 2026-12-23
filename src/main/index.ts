@@ -349,6 +349,16 @@ class Main {
       },
     );
 
+    // everything that was sent is stored, so the page can start again
+    let lastCrash = 0;
+    mainWindow.webContents.on('render-process-gone', (_event, { reason }) => {
+      log.error(`[WINDOW] the page has ended: ${reason}`);
+      // one that crashes as soon as it is loaded would do so for ever
+      const isLoop = Date.now() - lastCrash < 10_000;
+      lastCrash = Date.now();
+      if (!isLoop) mainWindow.webContents.reload();
+    });
+
     mainWindow.once('ready-to-show', () => {
       log.info('[WINDOW] ready-to-show');
       mainWindow.show();
