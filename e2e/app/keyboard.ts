@@ -134,11 +134,14 @@ export async function paste(
   ];
 }
 
-/** Writes with an input method: each step replaces the one before. */
+/**
+ * Writes with an input method: each step replaces the one before, and `text`
+ * the last one. Without it, the last step waits for a key that confirms it.
+ */
 export const compose = (
   page: Page,
   steps: readonly string[],
-  text: string,
+  text: string | null,
 ): Promise<void> =>
   withBrowser(page, async (session) => {
     for (const step of steps) {
@@ -149,5 +152,5 @@ export const compose = (
         selectionEnd: length,
       });
     }
-    await session.send('Input.insertText', { text });
+    if (text !== null) await session.send('Input.insertText', { text });
   });
