@@ -11,6 +11,7 @@ import { AppDataSource } from '../../data-source';
 import { ExchangeTemplate } from '../../entity/ExchangeTemplate';
 import { InteractionTemplate } from '../../entity/InteractionTemplate';
 import { InteractionTemplateExchangeTemplate } from '../../entity/InteractionTemplateExchangeTemplate';
+import { findOne } from '../../utils/findOne';
 import { PostOneChannel } from '../common/PostOneChannel';
 
 export class PostOneInteractionTemplateChannel extends PostOneChannel {
@@ -73,8 +74,6 @@ export class PostOneInteractionTemplateChannel extends PostOneChannel {
 
     const interactionTemplateRepository =
       AppDataSource.getRepository(InteractionTemplate);
-    const exchangeTemplateRepository =
-      AppDataSource.getRepository(ExchangeTemplate);
     const interactionTemplateExchangeTemplateRepository =
       AppDataSource.getRepository(InteractionTemplateExchangeTemplate);
 
@@ -86,23 +85,20 @@ export class PostOneInteractionTemplateChannel extends PostOneChannel {
     const interactionTemplateExchangeTemplates: InteractionTemplateExchangeTemplate[] =
       [];
 
-    let index = 0;
-    for (const exchangeTemplateId of exchangeTemplates) {
+    for (const id of exchangeTemplates) {
+      const exchangeTemplate = await findOne(ExchangeTemplate, { id });
+      // one that has been deleted in the meantime
+      if (!exchangeTemplate) continue;
       const interactionTemplateExchangeTemplate =
         new InteractionTemplateExchangeTemplate();
-      interactionTemplateExchangeTemplate.order = index;
-      const exchangeTemplate = await exchangeTemplateRepository.findOneBy({
-        id: exchangeTemplateId,
-      });
-      if (exchangeTemplate) {
-        interactionTemplateExchangeTemplate.exchangeTemplate = exchangeTemplate;
-      }
+      interactionTemplateExchangeTemplate.order =
+        interactionTemplateExchangeTemplates.length;
+      interactionTemplateExchangeTemplate.exchangeTemplate = exchangeTemplate;
       interactionTemplateExchangeTemplate.interactionTemplate =
         savedInteractionTemplate;
       interactionTemplateExchangeTemplates.push(
         interactionTemplateExchangeTemplate,
       );
-      index++;
     }
     await interactionTemplateExchangeTemplateRepository.save(
       interactionTemplateExchangeTemplates,
