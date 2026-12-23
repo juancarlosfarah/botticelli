@@ -17,6 +17,7 @@ import { Files } from '../model/files';
 import { SimulatedModel } from '../model/simulatedModel';
 import { deleteFolder } from './cleanUp';
 import { Database } from './database';
+import { giveMicrophone } from './microphone';
 
 const REPOSITORY = path.resolve(__dirname, '..', '..');
 /** The instrumented build that `run.mjs` makes. */
@@ -303,7 +304,7 @@ export class App {
       ...(copy && { executablePath: copy.program }),
       args: [
         ...(copy ? [] : [path.join(this.root, 'shell')]),
-        // never the real microphone
+        // never the real microphone, even if a page gets past ours
         '--use-fake-device-for-media-stream',
         ...args,
       ],
@@ -339,6 +340,7 @@ export class App {
     await this.page.waitForFunction(
       () => document.getElementById('root')?.childElementCount,
     );
+    await giveMicrophone(this.page);
   }
 
   private async launch(): Promise<void> {
