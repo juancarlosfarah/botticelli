@@ -13,7 +13,8 @@
  *    it opens a database anywhere else.
  * 2. No network. Requests to a provider go to the simulated model server on
  *    this computer, and downloads to a server for files. Every other address
- *    is refused and noted.
+ *    is refused and noted. Only `live/live.spec.ts`, which the suite never
+ *    runs, lets the app reach one provider.
  * 3. Answers to what would wait for a person: file dialogs, messages, the
  *    microphone permission, links that open in the browser.
  */
@@ -124,6 +125,8 @@ globalThis.__botticelliE2E = state;
 
 const isLocal = (host) =>
   ['127.0.0.1', '::1', '[::1]', 'localhost'].includes(host);
+/** For Node.js: the interface never asks a provider anything itself. */
+const isAllowed = (host) => isLocal(host) || host === settings.live;
 
 /** The hosts of the hosted providers, played by the simulated model server. */
 const PROVIDER_HOSTS = [
@@ -133,8 +136,9 @@ const PROVIDER_HOSTS = [
 ];
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
-  const host = PROVIDER_HOSTS.find((name) =>
-    String(input).startsWith(`https://${name}/`),
+  const host = PROVIDER_HOSTS.find(
+    (name) =>
+      name !== settings.live && String(input).startsWith(`https://${name}/`),
   );
   return realFetch(
     host && settings.model
@@ -162,7 +166,7 @@ net.Socket.prototype.connect = function connect(...args) {
   const options =
     typeof first === 'object' ? first : { port: first, host: args[1] };
   const host = options.host || 'localhost';
-  if (options.path || isLocal(host)) {
+  if (options.path || isAllowed(host)) {
     return realConnect.apply(this, args);
   }
   note('refused', host);
@@ -228,9 +232,11 @@ if (process.platform === 'darwin') {
 
 // the test's own folder instead of Electron's: it says where updates are, and
 // may hold the programs for voice input
-Object.defineProperty(process, 'resourcesPath', {
-  value: path.join(root, 'resources'),
-});
+if (!settings.packed) {
+  Object.defineProperty(process, 'resourcesPath', {
+    value: path.join(root, 'resources'),
+  });
+}
 
 const realExecFile = childProcess.execFile;
 childProcess.execFile = (file, args, options, callback) => {
@@ -250,7 +256,7 @@ childProcess.execFile = (file, args, options, callback) => {
 
 // Keys are encrypted by the system, with Chromium's mock keychain on macOS.
 // Test computers with Linux have no keyring, and the app rightly refuses to
-// save keys there: except in the test of that refusal, say that there is one,
+// save keys there: except in the tests of that refusal, say that there is one,
 // and let Electron encrypt with a password that is built into it. Electron
 // has two sets of functions for this, and the later versions of the app use
 // the asynchronous ones.
@@ -258,7 +264,7 @@ app.commandLine.appendSwitch('use-mock-keychain');
 if (settings.secureStorage === false) {
   safeStorage.isEncryptionAvailable = () => false;
   safeStorage.isAsyncEncryptionAvailable = async () => false;
-} else if (process.platform === 'linux') {
+} else if (process.platform === 'linux' && settings.secureStorage !== 'none') {
   safeStorage.setUsePlainTextEncryption(true);
   safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
   const { encryptStringAsync, decryptStringAsync } = safeStorage;

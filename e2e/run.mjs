@@ -13,11 +13,11 @@ import { report } from './dashboard/report.mjs';
  *
  *     yarn test:e2e
  *
- * `--parts` runs some of its parts (build, unit, e2e, report), which is how
- * CI spreads them over several computers. Everything else goes to Playwright,
- * for example `-g "Brief"` for the tests with that name.
+ * `--parts` runs some of its parts (build, pack, unit, e2e, report), which is
+ * how CI spreads them over several computers. Everything else goes to
+ * Playwright, for example `-g "Brief"` for the tests with that name.
  */
-const PARTS = ['build', 'unit', 'e2e', 'report'];
+const PARTS = ['build', 'pack', 'unit', 'e2e', 'report'];
 
 const e2e = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(e2e);
@@ -61,8 +61,8 @@ function run(name, script, args, { env = {}, log } = {}) {
   });
 }
 
-/** Changes with anything that the build is made of. */
-function sourceHash() {
+/** Changes with the app's code, and with the other files that are named. */
+function sourceHash(...others) {
   const hash = createHash('sha256');
   const files = ['src', 'examples']
     .flatMap((folder) =>
@@ -74,49 +74,79 @@ function sourceHash() {
     .filter((entry) => entry.isFile())
     .map((entry) => path.join(entry.parentPath, entry.name))
     .sort();
-  const settings = [
-    'package.json',
-    'yarn.lock',
-    'electron.vite.config.ts',
-    'e2e/coverage/instrument.mjs',
-    'e2e/coverage/electron.vite.config.ts',
-  ];
-  for (const file of [...files, ...settings]) {
+  const settings = ['package.json', 'yarn.lock', 'electron.vite.config.ts'];
+  for (const file of [...files, ...settings, ...others]) {
     hash.update(path.relative(root, path.resolve(file)));
     hash.update(fs.readFileSync(file));
   }
   return hash.digest('hex');
 }
 
-/** Builds the app with counters, unless nothing has changed since last time. */
-async function buildApp() {
-  const stamp = path.join(build, 'hash');
-  const hash = sourceHash();
+/** Makes something of the app, unless nothing has changed since last time. */
+async function unlessDone(name, others, make) {
+  const stamp = path.join(build, `${name}.hash`);
+  const hash = sourceHash(...others);
   if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === hash) {
-    console.log('build: nothing has changed since the last one');
+    console.log(`${name}: nothing has changed since the last one`);
     return 0;
   }
   fs.rmSync(stamp, { force: true });
-  const codes = await Promise.all(
-    ['main', 'renderer'].map((part) =>
-      run(
-        `build (${part})`,
-        'electron-vite/bin/electron-vite.js',
-        [
-          'build',
-          '--config',
-          'e2e/coverage/electron.vite.config.ts',
-          '--outDir',
-          'e2e/.build/out',
-        ],
-        { env: { E2E_BUILD: part }, log: `build-${part}.log` },
-      ),
-    ),
-  );
-  const code = Math.max(...codes);
+  const code = await make();
   if (!code) fs.writeFileSync(stamp, hash);
   return code;
 }
+
+const VITE = 'electron-vite/bin/electron-vite.js';
+
+/** Builds the app with counters. */
+const buildApp = () =>
+  unlessDone(
+    'build',
+    ['e2e/coverage/instrument.mjs', 'e2e/coverage/electron.vite.config.ts'],
+    async () => {
+      const codes = await Promise.all(
+        ['main', 'renderer'].map((part) =>
+          run(
+            `build (${part})`,
+            VITE,
+            [
+              'build',
+              '--config',
+              'e2e/coverage/electron.vite.config.ts',
+              '--outDir',
+              'e2e/.build/out',
+            ],
+            { env: { E2E_BUILD: part }, log: `build-${part}.log` },
+          ),
+        ),
+      );
+      return Math.max(...codes);
+    },
+  );
+
+/**
+ * Builds the app as for a release, into `out/`, and packs it. Needs no
+ * certificate, and does not look for one.
+ */
+const packApp = () =>
+  unlessDone(
+    'pack',
+    [
+      'electron-builder.yml',
+      'e2e/packed/electron-builder.cjs',
+      'e2e/app/bootstrap.cjs',
+    ],
+    async () =>
+      (await run('release build', VITE, ['build'], {
+        log: 'build-release.log',
+      })) ||
+      run(
+        'pack',
+        'electron-builder/cli.js',
+        ['--dir', '--config', 'e2e/packed/electron-builder.cjs'],
+        { env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }, log: 'pack.log' },
+      ),
+  );
 
 const git = (...args) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -163,11 +193,13 @@ function stayAwake() {
   }, 1000).unref();
 }
 
-let failed = 0;
-if (parts.includes('build')) {
-  failed = await buildApp();
-  if (failed) process.exit(failed);
-}
+let failed = Math.max(
+  ...(await Promise.all([
+    parts.includes('build') ? buildApp() : 0,
+    parts.includes('pack') ? packApp() : 0,
+  ])),
+);
+if (failed) process.exit(failed);
 
 const codes = await Promise.all([
   parts.includes('unit') &&

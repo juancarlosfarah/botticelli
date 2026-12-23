@@ -12,7 +12,8 @@ yarn test:e2e
 ```
 
 Open `e2e/.results/dashboard.html` afterwards. The suite needs no network, no API key and no other setup
-than `yarn install`. On Linux it needs a display, for example `xvfb-run -a yarn test:e2e`.
+than `yarn install`. On Linux it needs a display, for example `xvfb-run -a yarn test:e2e`. The first run also
+builds and packs the app, which takes a few minutes. Later ones do so only if its code has changed.
 
 Everything after the command goes to [Playwright](https://playwright.dev/docs/test-cli):
 
@@ -21,6 +22,8 @@ yarn test:e2e -g "Brief"     # only the tests with this name
 E2E_SHOW=1 yarn test:e2e     # show the app's windows, which are invisible otherwise
 E2E_WORKERS=1 yarn test:e2e  # one app at a time, on a busy computer
 ```
+
+`node e2e/run.mjs --parts=e2e` runs one part alone: `build`, `pack`, `unit`, `e2e` or `report`.
 
 ## Your data is safe
 
@@ -31,16 +34,20 @@ uses any other. It also keeps the app off the network and out of the system's ke
 
 ## What is where
 
-| Folder       | What it holds                                                                             |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| `app/`       | Starts the app and uses its screens as a researcher or a participant would                |
-| `model/`     | The simulated model, a local server that plays every provider and can fail on demand      |
-| `personas/`  | Who takes part: how they type, what they say and what they do                             |
-| `checks/`    | Compares requests, database and exports with what should be there, without the app's code |
-| `matrix/`    | What has to work, the known bugs, and what the suite does not test                        |
-| `tests/`     | The tests                                                                                 |
-| `coverage/`  | Counts which code runs, in the app and in the unit tests alike                            |
-| `dashboard/` | Turns the result files into one HTML page                                                 |
+| Folder         | What it holds                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `app/`         | Starts the app and uses its screens as a researcher or a participant would                |
+| `model/`       | The simulated model, a local server that plays every provider and can fail on demand      |
+| `personas/`    | Who takes part: how they type, what they say and what they do                             |
+| `experiments/` | The Experiments that they take part in                                                    |
+| `databases/`   | Databases as two earlier versions of the app left them, with invented interviews          |
+| `checks/`      | Compares requests, database and exports with what should be there, without the app's code |
+| `matrix/`      | What has to work, the known bugs, and what the suite does not test                        |
+| `tests/`       | The tests                                                                                 |
+| `packed/`      | Packs the app as its installers hold it, with the guard inside                            |
+| `coverage/`    | Counts which code runs, in the app and in the unit tests alike                            |
+| `dashboard/`   | Turns the result files into one HTML page                                                 |
+| `live/`        | Checks with real providers, which the suite never runs                                    |
 
 ## Personas
 
@@ -49,6 +56,10 @@ their interviews are as long, in rounded ranges that each hold at least five par
 and how often they pause and correct themselves, is invented, because the study's article does not report it.
 All numbers are in [`personas/ranges.json`](personas/ranges.json). What the personas say was written for the
 tests, about a walk around a lake.
+
+The others do what the study's participants did not, at least not that we know: they send nothing, write
+hundreds of words, paste, use other scripts, do not wait for answers, try to give the Interviewer another task,
+or leave again and again.
 
 Every persona presses its keys one by one, with the same rhythm in every run and all waits shortened by the
 same factor, so that the recording of key presses is tested as well.
@@ -62,9 +73,12 @@ row. A test names the cases whose outcome it checks:
 test('…', { annotation: covers('triggers/replies/normal') }, async ({ app }) => { … });
 ```
 
-When a test finds a bug, it stays as it is. The bug goes into a file of its own in [`matrix/bugs`](matrix/bugs) with the
-cases that it breaks, and `knownBug` marks the one expectation that fails, until a pull request of its own
-fixes the bug.
+[`tests/matrix.spec.ts`](tests/matrix.spec.ts) compares the matrix with the source. It fails if the app has a
+screen, a request, a table, a provider, a prompt layer or a condition of a Trigger without a row.
+
+When a test finds a bug, the test stays as it is. The bug goes into a file of its own in
+[`matrix/bugs`](matrix/bugs) with the cases that it breaks, and `knownBug` marks the one expectation that
+fails, until a pull request of its own fixes the bug.
 
 ## Everything has to stay covered
 
@@ -72,3 +86,13 @@ A run fails if a test fails or passes only when tried again, or if one of the me
 `minimum.json`. Raise those numbers when the measures go up. Code that cannot be covered is listed with its
 reason in `coverage/gaps.json`, and shown on the dashboard. Comments that hide code from the count are not
 used.
+
+## Real providers
+
+[`live/live.spec.ts`](live/live.spec.ts) asks a real provider for one Question. This costs a little money and
+sends the text of the test to the provider, so it only happens if you name the provider and give its key:
+
+```bash
+node e2e/run.mjs --parts=build
+E2E_LIVE=openai OPENAI_API_KEY=… yarn playwright test --config e2e/live
+```
