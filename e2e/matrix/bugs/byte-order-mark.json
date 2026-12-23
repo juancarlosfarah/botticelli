@@ -1,7 +1,0 @@
-{
-  "id": "byte-order-mark",
-  "title": "A file with a byte order mark is refused",
-  "cases": ["files/import/byte-order-mark"],
-  "effect": "Some Windows editors begin UTF-8 files with an invisible mark. The app then says that the file is not valid JSON.",
-  "fix": "Remove the mark before parsing: `text.replace(/^\\uFEFF/, \"\")`."
-}
