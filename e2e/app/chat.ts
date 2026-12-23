@@ -65,11 +65,14 @@ export const chat = ({ page }: App): Promise<Bubble[]> =>
       })),
   );
 
-/** Sends a reply with the Enter key. */
+/** Sends a reply with the Enter key. After the last one, the box may be gone. */
 export async function say(app: App, text: string): Promise<void> {
-  await messageBox(app).fill(text);
-  await app.page.keyboard.press('Enter');
-  await expect(messageBox(app)).toHaveValue('');
+  const { page } = app;
+  const box = messageBox(app);
+  await box.fill(text);
+  await page.keyboard.press('Enter');
+  const withText = page.locator(':not(:placeholder-shown)');
+  await expect(box.and(withText)).toBeHidden();
 }
 
 /** Sends a reply, waits for the next Question and returns it. */
@@ -80,6 +83,18 @@ export async function reply(app: App, text: string): Promise<string> {
   const last = (await chat(app))[length + 1];
   expect(last.from).toBe('bot');
   return last.text;
+}
+
+/** Something that should not come may come late, so this waits a moment. */
+export async function staysHidden(
+  locator: Locator,
+  forMs = 1_000,
+): Promise<void> {
+  const came = await locator.waitFor({ timeout: forMs }).then(
+    () => true,
+    () => false,
+  );
+  expect(came, `${locator} is there`).toBe(false);
 }
 
 /** Gives a rating. */

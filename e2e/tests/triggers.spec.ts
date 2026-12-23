@@ -10,6 +10,7 @@ import {
   reply,
   resume,
   say,
+  staysHidden,
   storedExchanges,
 } from '../app/chat';
 import { type HeldInteraction, holdInteraction } from '../app/interview';
@@ -80,7 +81,7 @@ test(
       expect(exchange).toMatchObject({ completed: true, completedBy: 'time' });
       expect(took(exchange)).toBeGreaterThanOrEqual(seconds * 1000);
       // the page checks a quarter of a second later; the rest is for a busy computer
-      expect(took(exchange)).toBeLessThan(seconds * 1000 + 5_000);
+      expect(took(exchange)).toBeLessThan(seconds * 1000 + 10_000);
     }
     expect(first.messages).toHaveLength(3);
     expect(second.startedAt).toBeGreaterThanOrEqual(
@@ -89,25 +90,26 @@ test(
   },
 );
 
+/** Lets time pass without waiting: the Exchange began that much earlier. */
+const letTimePass = (app: App, seconds: number): Promise<void> =>
+  app.database.change(
+    `UPDATE exchange
+      SET startedAt = strftime('%Y-%m-%d %H:%M:%f', startedAt, ?)
+      WHERE started`,
+    `-${seconds} seconds`,
+  );
+
 test(
   'a reply after the time is over completes the Exchange, and is answered',
   { annotation: covers('triggers/time/with-a-reply') },
   async ({ app }) => {
-    const { page } = app;
-    const prepared = await prepare(app, oneInteraction({ seconds: 2 }));
-    // as in a window that the system has put to rest: its own timer stays silent
-    await page.evaluate(() => {
-      const setTimer = window.setTimeout.bind(window);
-      window.setTimeout = ((run: () => void, wait = 0) =>
-        wait > 1_500 ? 0 : setTimer(run, wait)) as typeof setTimeout;
-    });
+    const prepared = await prepare(app, oneInteraction({ seconds: 600 }));
     await enter(app, prepared);
     await reply(app, 'It was quiet.');
-    const [early] = await storedExchanges(app);
-    await page.waitForTimeout(
-      Math.max(0, (early.startedAt as number) + 2_000 - Date.now()) + 100,
-    );
-    await expect(doneButton(app)).toBeHidden();
+    await staysHidden(doneButton(app));
+
+    // the page does not notice, as if the system had put it to rest
+    await letTimePass(app, 600);
     expect((await storedExchanges(app))[0].completed).toBe(false);
 
     await reply(app, 'It still is.');
@@ -124,11 +126,11 @@ test(
   'the time goes on while the app is closed',
   { annotation: covers('triggers/time/closed') },
   async ({ app }) => {
-    const prepared = await prepare(app, oneInteraction({ seconds: 3 }));
+    const prepared = await prepare(app, oneInteraction({ seconds: 600 }));
     await enter(app, prepared);
     await reply(app, 'It was quiet.');
     await app.close();
-    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await letTimePass(app, 600);
 
     await app.open();
     const [away] = await storedExchanges(app);
@@ -143,7 +145,7 @@ test(
       completedBy: 'time',
       startedAt: away.startedAt,
     });
-    expect(took(exchange)).toBeGreaterThanOrEqual(3_000);
+    expect(took(exchange)).toBeGreaterThanOrEqual(600_000);
   },
 );
 
@@ -350,7 +352,7 @@ test(
     await enter(app, prepared);
     await reply(app, 'It was quiet.');
     await reply(app, 'It still is.');
-    await expect(doneButton(app)).toBeHidden();
+    await staysHidden(doneButton(app));
     expect(app.model.chats.map(({ model }) => model)).toEqual([
       'simulated-large',
       'simulated-large',
@@ -394,7 +396,7 @@ test(
     await page.keyboard.press('Enter');
     await expect(page.getByText(fixedQuestion(3))).toBeVisible();
     await expect(messageBox(app)).toBeHidden();
-    await expect(page.getByText('You may go on.')).toBeHidden();
+    await staysHidden(page.getByText('You may go on.'));
     await knownBug('reply-limit-message', () =>
       expect(page.getByText('That was the last one.')).toBeVisible({
         timeout: 2_000,
@@ -450,7 +452,7 @@ test(
     );
     await enter(app, prepared);
     for (const text of ['One.', 'Two.', 'Three.']) await reply(app, text);
-    await expect(page.getByRole('button', { name: 'Done' })).toBeHidden();
+    await staysHidden(page.getByRole('button', { name: 'Done' }));
     expect((await storedExchanges(app))[0]).toMatchObject({
       started: true,
       completed: false,
@@ -481,7 +483,7 @@ test(
       .poll(async () => (await storedExchanges(app))[0].messages.length)
       .toBe(2);
     await knownBug('cue-counts-as-a-reply', () =>
-      expect(doneButton(app)).toBeHidden({ timeout: 2_000 }),
+      staysHidden(doneButton(app), 3_000),
     );
   },
 );

@@ -26,6 +26,31 @@ export async function signIn({ page }: App, email = RESEARCHER): Promise<void> {
   await expect(page.getByPlaceholder('Email')).toBeHidden();
 }
 
+/**
+ * Brings the sidebar in where it is not in view: in a narrow window, and on
+ * Windows from the start, as the frame there counts as part of the window.
+ */
+export async function openSidebar({ page }: App): Promise<void> {
+  const menu = page
+    .getByRole('button')
+    .filter({ has: page.getByTestId('MenuIcon') });
+  if (!(await menu.isVisible())) return;
+  const isOpen = (): Promise<string> =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue(
+        '--SideNavigation-slideIn',
+      ),
+    );
+  if (!(await isOpen())) await menu.click();
+}
+
+/** Signs out with the button at the end of the sidebar. */
+export async function signOut(app: App): Promise<void> {
+  await openSidebar(app);
+  await app.page.locator('.Sidebar').getByRole('button').last().click();
+  await expect(app.page.getByPlaceholder('Email')).toBeVisible();
+}
+
 /** Saves a provider's API key on the page that the first run offers. */
 export async function saveApiKey(
   app: App,

@@ -349,16 +349,18 @@ test(
   async ({ app }) => {
     await enter(app, await prepare(app, shortInterview()));
     await reply(app, 'It was quiet.');
+    const crashed = app.page.waitForEvent('crash');
     await app.electron.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer(),
     );
+    await crashed;
     const works = (): Promise<string> =>
       app.electron.evaluate(({ BrowserWindow }) =>
         Promise.race([
-          BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(
-            'document.body.innerText',
-          ),
-          new Promise((go) => setTimeout(() => go(''), 500)),
+          BrowserWindow.getAllWindows()[0]
+            .webContents.executeJavaScript('document.body.innerText')
+            .catch(() => ''),
+          new Promise<string>((go) => setTimeout(() => go(''), 500)),
         ]),
       );
     await knownBug('crashed-page-stays-blank', () =>

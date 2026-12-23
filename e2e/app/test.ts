@@ -21,17 +21,22 @@ type WorkerFixtures = { workerApp: App };
 /** Attaches what helps to understand a failure. */
 async function explain(app: App, testInfo: TestInfo): Promise<void> {
   if (testInfo.status === testInfo.expectedStatus) return;
+  const screenshot = app.isRunning
+    ? await app.page.screenshot().catch(() => null)
+    : null;
+  // how it ended, in case nobody asked it to
+  const { exitCode, signalCode } = app.process ?? {};
   await testInfo.attach('app log', {
-    body: app.log,
+    body: `${app.log}\nexit code: ${exitCode}, signal: ${signalCode}`,
     contentType: 'text/plain',
   });
   await testInfo.attach('model calls', {
     body: JSON.stringify(app.model.calls, null, 2),
     contentType: 'application/json',
   });
-  if (app.isRunning) {
+  if (screenshot) {
     await testInfo.attach('screenshot', {
-      body: await app.page.screenshot(),
+      body: screenshot,
       contentType: 'image/png',
     });
   }
