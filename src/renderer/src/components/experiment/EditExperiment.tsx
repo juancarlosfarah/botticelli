@@ -16,9 +16,9 @@ import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
-import log from 'electron-log/renderer';
 
 import {
   editExperiment,
@@ -72,23 +72,15 @@ export default function EditExperiment(): ReactElement {
   };
 
   const handleEditExperiment = async (): Promise<void> => {
-    if (!name?.trim()) {
-      log.error('Name is required');
-      return;
-    }
-    try {
-      await dispatch(
-        editExperiment({
-          id: experimentId,
-          name,
-          description,
-          modelInstructions,
-        }),
-      );
-      navigate(`/experiments/${experimentId}`);
-    } catch (error) {
-      log.error(error);
-    }
+    await dispatch(
+      editExperiment({
+        id: experimentId,
+        name,
+        description,
+        modelInstructions,
+      }),
+    ).unwrap();
+    navigate(`/experiments/${experimentId}`);
   };
 
   if (!experiment) {
@@ -129,7 +121,7 @@ export default function EditExperiment(): ReactElement {
         value={modelInstructions}
         onChange={setModelInstructions}
       />
-      <Button onClick={handleEditExperiment}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditExperiment} />
     </>
   );
 }

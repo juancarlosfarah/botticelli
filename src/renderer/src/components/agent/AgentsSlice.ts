@@ -30,7 +30,6 @@ import { IpcService } from '../../services/IpcService';
 import { found } from '../../services/answers';
 
 /** An agent, or the reason it could not be saved. */
-type AgentResponse = Agent & { error?: string };
 
 /** An Interviewer or Evaluator, with the language model it uses. */
 type NewModelAgentParams = {
@@ -85,18 +84,14 @@ export const fetchAgents = createAsyncThunk(
 
 export const saveNewArtificialAssistant = createAsyncThunk<
   Agent,
-  NewModelAgentParams,
-  { rejectValue: string }
->(
-  'agents/artificial/assistants/saveNew',
-  async (params, { rejectWithValue }) => {
-    const response = await IpcService.send<AgentResponse, NewModelAgentParams>(
-      POST_ONE_ARTIFICIAL_ASSISTANT_CHANNEL,
-      { params },
-    );
-    return response.error ? rejectWithValue(response.error) : response;
-  },
-);
+  NewModelAgentParams
+>('agents/artificial/assistants/saveNew', async (params) => {
+  const response = await IpcService.send<Agent, NewModelAgentParams>(
+    POST_ONE_ARTIFICIAL_ASSISTANT_CHANNEL,
+    { params },
+  );
+  return found(response);
+});
 
 export const saveNewArtificialParticipant = createAsyncThunk<
   Agent,
@@ -121,18 +116,14 @@ export const saveNewArtificialParticipant = createAsyncThunk<
 
 export const saveNewArtificialEvaluator = createAsyncThunk<
   Agent,
-  NewModelAgentParams,
-  { rejectValue: string }
->(
-  'agents/artificial/evaluator/saveNew',
-  async (params, { rejectWithValue }) => {
-    const response = await IpcService.send<AgentResponse, NewModelAgentParams>(
-      POST_ONE_ARTIFICIAL_EVALUATOR_CHANNEL,
-      { params },
-    );
-    return response.error ? rejectWithValue(response.error) : response;
-  },
-);
+  NewModelAgentParams
+>('agents/artificial/evaluator/saveNew', async (params) => {
+  const response = await IpcService.send<Agent, NewModelAgentParams>(
+    POST_ONE_ARTIFICIAL_EVALUATOR_CHANNEL,
+    { params },
+  );
+  return found(response);
+});
 
 export const saveNewHumanAssistant = createAsyncThunk<
   Agent,
@@ -184,27 +175,25 @@ export const deleteAgent = createAsyncThunk<string | number, string | number>(
 
 export const editArtificialAssistant = createAsyncThunk<
   Agent,
-  PatchOneAgentParams,
-  { rejectValue: string }
->('agents/editArtificialAssistant', async (params, { rejectWithValue }) => {
+  PatchOneAgentParams
+>('agents/editArtificialAssistant', async (params) => {
   log.debug(`editing interviewer ${params.id}`);
-  const response = await IpcService.send<AgentResponse, PatchOneAgentParams>(
+  const response = await IpcService.send<Agent, PatchOneAgentParams>(
     PATCH_ONE_ARTIFICIAL_ASSISTANT_CHANNEL,
     { params },
   );
-  return response.error ? rejectWithValue(response.error) : response;
+  return found(response);
 });
 export const editArtificialEvaluator = createAsyncThunk<
   Agent,
-  PatchOneAgentParams,
-  { rejectValue: string }
->('agents/editArtificialEvaluator', async (params, { rejectWithValue }) => {
+  PatchOneAgentParams
+>('agents/editArtificialEvaluator', async (params) => {
   log.debug(`editing evaluator ${params.id}`);
-  const response = await IpcService.send<AgentResponse, PatchOneAgentParams>(
+  const response = await IpcService.send<Agent, PatchOneAgentParams>(
     PATCH_ONE_ARTIFICIAL_EVALUATOR_CHANNEL,
     { params },
   );
-  return response.error ? rejectWithValue(response.error) : response;
+  return found(response);
 });
 
 export const editArtificialParticipant = createAsyncThunk<

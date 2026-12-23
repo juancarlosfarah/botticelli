@@ -3,6 +3,7 @@
 import type { Locator } from '@playwright/test';
 
 import type { App } from '../app/app';
+import { chooseNeeded, makeNeeded } from '../app/build';
 import type { Row } from '../app/database';
 import { make } from '../app/make';
 import {
@@ -98,6 +99,7 @@ for (const kind of KINDS) {
       const first = texts(kind.fields, 'First');
       const other = texts(kind.fields, 'Another');
       const changed = texts(kind.fields, 'Changed');
+      await makeNeeded(app, kind);
       await signIn(app);
 
       const make = async (values: Record<string, string>): Promise<string> => {
@@ -113,6 +115,7 @@ for (const kind of KINDS) {
         for (const { label, column } of kind.fields) {
           await field(app, label).fill(values[column]);
         }
+        await chooseNeeded(app, kind);
         await save(app);
         return idFromAddress(app, kind.path);
       };

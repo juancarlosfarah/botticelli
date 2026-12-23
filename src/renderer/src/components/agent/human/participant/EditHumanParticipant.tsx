@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
-import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -17,6 +16,7 @@ import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
@@ -72,17 +72,14 @@ const EditHumanParticipant = (): ReactElement => {
   };
 
   const handleEditAgent = async (): Promise<void> => {
-    const { type } = await dispatch(
+    await dispatch(
       editHumanParticipant({
         id: agentId,
-        description,
         name,
+        description,
         modelInstructions,
       }),
-    );
-    log.debug(type);
-
-    // navigate back to the view page
+    ).unwrap();
     navigate(`/agents/human/participants/${agentId}`);
   };
 
@@ -126,7 +123,7 @@ const EditHumanParticipant = (): ReactElement => {
         value={modelInstructions}
         onChange={setModelInstructions}
       />
-      <Button onClick={handleEditAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditAgent} />
     </>
   );
 };

@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
-  Alert,
   Button,
   FormControl,
   FormHelperText,
@@ -16,6 +15,7 @@ import {
 import Input from '@mui/joy/Input';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { ModelSettings } from '@shared/llm/providers';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
@@ -45,7 +45,6 @@ const EditArtificialAssistant = (): ReactElement => {
   const [name, setName] = useState(agent?.name || '');
   const [description, setDescription] = useState(agent?.description || '');
   const [model, setModel] = useState<ModelSettings>(modelSettingsOf(agent));
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const query = { id: agentId };
@@ -68,33 +67,15 @@ const EditArtificialAssistant = (): ReactElement => {
   };
 
   const handleEditAgent = async (): Promise<void> => {
-    if (!name?.trim()) {
-      // You could use a state variable to show an error message in the UI
-      log.error('Name is required');
-      return;
-    }
-
-    try {
-      const result = await dispatch(
-        editArtificialAssistant({
-          id: agentId,
-          description,
-          name,
-          ...model,
-        }),
-      );
-      log.debug(result.type);
-      if (editArtificialAssistant.rejected.match(result)) {
-        setError(result.payload ?? t('The agent could not be saved.'));
-        return;
-      }
-
-      // navigate back to the view page
-      navigate(`/agents/artificial/assistants/${agentId}`);
-    } catch (error) {
-      log.error(`Error editing artificial assistant: ${error}`);
-      // Handle the error in the UI
-    }
+    await dispatch(
+      editArtificialAssistant({
+        id: agentId,
+        name,
+        description,
+        ...model,
+      }),
+    ).unwrap();
+    navigate(`/agents/artificial/assistants/${agentId}`);
   };
 
   if (!agent) {
@@ -131,12 +112,7 @@ const EditArtificialAssistant = (): ReactElement => {
         onChange={setDescription}
       />
       <LanguageModelSection value={model} onChange={setModel} />
-      {error && (
-        <Alert color="danger" sx={{ mt: 1 }}>
-          {error}
-        </Alert>
-      )}
-      <Button onClick={handleEditAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditAgent} />
     </>
   );
 };

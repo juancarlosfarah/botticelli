@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
-import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -16,6 +15,7 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import log from 'electron-log/renderer';
 
@@ -66,16 +66,13 @@ const EditHumanAssistant = (): ReactElement => {
   };
 
   const handleEditAgent = async (): Promise<void> => {
-    const { type } = await dispatch(
+    await dispatch(
       editHumanAssistant({
         id: agentId,
-        description,
         name,
+        description,
       }),
-    );
-    log.debug(type);
-
-    // navigate back to the view page
+    ).unwrap();
     navigate(`/agents/human/assistants/${agentId}`);
   };
 
@@ -114,7 +111,7 @@ const EditHumanAssistant = (): ReactElement => {
           )}
         </FormHelperText>
       </FormControl>
-      <Button onClick={handleEditAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditAgent} />
     </>
   );
 };

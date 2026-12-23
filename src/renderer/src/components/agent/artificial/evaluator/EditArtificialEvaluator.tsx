@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
-  Alert,
   Button,
   FormControl,
   FormHelperText,
@@ -16,6 +15,7 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import { ModelSettings } from '@shared/llm/providers';
 import log from 'electron-log/renderer';
@@ -43,7 +43,6 @@ const EditArtificialEvaluator = (): ReactElement => {
   const [name, setName] = useState(agent?.name || '');
   const [description, setDescription] = useState(agent?.description || '');
   const [model, setModel] = useState<ModelSettings>(modelSettingsOf(agent));
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const query = { id: agentId };
@@ -73,21 +72,14 @@ const EditArtificialEvaluator = (): ReactElement => {
   };
 
   const handleEditAgent = async (): Promise<void> => {
-    const result = await dispatch(
+    await dispatch(
       editArtificialEvaluator({
         id: agentId,
-        description,
         name,
+        description,
         ...model,
       }),
-    );
-    log.debug(result.type);
-    if (editArtificialEvaluator.rejected.match(result)) {
-      setError(result.payload ?? t('The agent could not be saved.'));
-      return;
-    }
-
-    // navigate back to the view page
+    ).unwrap();
     navigate(`/agents/artificial/evaluators/${agentId}`);
   };
 
@@ -127,12 +119,7 @@ const EditArtificialEvaluator = (): ReactElement => {
         </FormHelperText>
       </FormControl>
       <LanguageModelSection value={model} onChange={setModel} />
-      {error && (
-        <Alert color="danger" sx={{ mt: 1 }}>
-          {error}
-        </Alert>
-      )}
-      <Button onClick={handleEditAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditAgent} />
     </>
   );
 };

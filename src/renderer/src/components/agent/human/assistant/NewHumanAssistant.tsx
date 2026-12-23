@@ -15,6 +15,7 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 
@@ -37,16 +38,14 @@ const NewHumanAssistant = (): ReactElement => {
   }, [currentUser, navigate]);
 
   const handleNewAgent = async (): Promise<void> => {
-    const { payload } = await dispatch(
+    const { id } = await dispatch(
       saveNewHumanAssistant({
-        description,
         name,
+        description,
         email: currentUser,
       }),
-    );
-    if (payload.id) {
-      navigate(`/agents/human/assistants/${payload.id}`);
-    }
+    ).unwrap();
+    navigate(`/agents/human/assistants/${id}`);
   };
 
   const handleChangeDescription = (
@@ -88,7 +87,7 @@ const NewHumanAssistant = (): ReactElement => {
           )}
         </FormHelperText>
       </FormControl>
-      <Button onClick={handleNewAgent}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewAgent} />
     </>
   );
 };

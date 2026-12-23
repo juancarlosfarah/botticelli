@@ -28,10 +28,10 @@ import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
+import SaveButton from '@renderer/components/common/SaveButton';
 import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
-import log from 'electron-log/renderer';
 
 import { fetchAgents, selectParticipants } from '../agent/AgentsSlice';
 import {
@@ -70,27 +70,17 @@ const NewExperiment = (): ReactElement => {
     }
   }, []);
   const handleNewExperiment = async (): Promise<void> => {
-    if (!currentUser) {
-      throw new Error('No user logged in');
-    }
-
-    try {
-      const { payload } = await dispatch(
-        saveNewExperiment({
-          name,
-          description,
-          modelInstructions,
-          interactionTemplates,
-          participants,
-          email: currentUser,
-        }),
-      );
-
-      navigate(`/experiments/${payload.id}`);
-    } catch (error) {
-      log.error('Failed to save experiment:', error);
-      window.alert(`Failed to save experiment: ${String(error)}`);
-    }
+    const { id } = await dispatch(
+      saveNewExperiment({
+        name,
+        description,
+        modelInstructions,
+        interactionTemplates,
+        participants,
+        email: currentUser,
+      }),
+    ).unwrap();
+    navigate(`/experiments/${id}`);
   };
 
   const handleChangeDescription = (
@@ -221,7 +211,7 @@ const NewExperiment = (): ReactElement => {
           ))}
         </Select>
       </FormControl>
-      <Button onClick={handleNewExperiment}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleNewExperiment} />
     </>
   );
 };

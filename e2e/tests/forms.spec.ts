@@ -1,7 +1,14 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { App } from '../app/app';
-import { PROVIDERS, buildInForms, fillModel, makeInForm } from '../app/build';
+import {
+  PROVIDERS,
+  buildInForms,
+  chooseNeeded,
+  fillModel,
+  makeInForm,
+  makeNeeded,
+} from '../app/build';
 import {
   type HeldInteraction,
   type Participant,
@@ -28,7 +35,7 @@ import { expectPrompts, expectSession } from '../checks/interview';
 import { sessionsInDatabase } from '../checks/sessions';
 import { NOT_MET } from '../checks/triggers';
 import type { ExperimentPlan, ModelPlan } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 import { fixedQuestion } from '../model/simulatedModel';
 import { STUDY_PERSONAS } from '../personas/personas';
 
@@ -378,9 +385,8 @@ test(
   },
 );
 
-/** Forms that say nothing when they refuse an empty name. */
 test(
-  'a criterion without an evaluator stays without one',
+  'a criterion needs somebody who judges it',
   { annotation: covers('screens/triggers-new/without-an-evaluator') },
   async ({ app }) => {
     // the first agent that there is must not become the judge
@@ -390,63 +396,84 @@ test(
     await openNewForm(app, triggers);
     await field(app, 'Name').fill('Goodbye');
     await field(app, 'Instructions').fill('The participant says goodbye.');
-    await main(app).getByRole('button', { name: 'Save' }).click();
-    // the form may also ask for one, and store nothing
-    await app.settle();
-    const evaluators = await app.database.all<{ name: string | null }>(
-      `SELECT agent.name AS name FROM trigger
-        LEFT JOIN agent ON agent.id = trigger.evaluatorId`,
+    await save(app);
+    await expect(main(app).getByRole('alert')).toHaveText(
+      'An evaluator is required.',
     );
-    await knownBug('first-agent-judges', () =>
-      expect(evaluators.filter(({ name }) => name)).toEqual([]),
-    );
+    await expect(field(app, 'Name')).toHaveValue('Goodbye');
+    expect(await app.database.all('SELECT * FROM trigger')).toEqual([]);
   },
 );
 
+const FULL = 'database or disk is full';
+
+/** Lets nothing be stored in a table while `act` runs. */
+async function onFullDisk(
+  app: App,
+  table: string,
+  act: () => Promise<void>,
+): Promise<void> {
+  const writes = ['INSERT', 'UPDATE'];
+  for (const write of writes) {
+    await app.database.change(
+      `CREATE TRIGGER no_${write} BEFORE ${write} ON "${table}"
+        BEGIN SELECT RAISE(ABORT, '${FULL}'); END`,
+    );
+  }
+  await act();
+  for (const write of writes) {
+    await app.database.change(`DROP TRIGGER no_${write}`);
+  }
+}
+
 for (const kind of KINDS) {
   test(
-    `${kind.link}: needs a name`,
+    `${kind.link}: says why it was not saved, and is saved once`,
     {
       annotation: covers(
         `screens/${kind.id}-new/no-name`,
+        `screens/${kind.id}-new/not-saved`,
+        `screens/${kind.id}-new/twice`,
         `screens/${kind.id}-edit/no-name`,
+        `screens/${kind.id}-edit/not-saved`,
       ),
     },
     async ({ app }) => {
+      await makeNeeded(app, kind);
       await signIn(app);
-      const rows = (): Promise<unknown[]> =>
+      const rows = (): Promise<{ id: string; name: string }[]> =>
         app.database.all(`SELECT * FROM ${kind.table}`);
-      const expectRefused = async (): Promise<void> => {
-        await expect(main(app).getByText(/name is required/i)).toBeVisible({
-          timeout: 1_000,
-        });
+      const expectRefused = async (reason: string): Promise<void> => {
+        const before = await rows();
+        await save(app);
+        await expect(main(app).getByRole('alert').last()).toContainText(reason);
+        expect(await rows()).toEqual(before);
       };
 
       await openNewForm(app, kind);
-      await save(app);
-      await knownBug('empty-names', expectRefused);
-      if (await rows().then(({ length }) => length)) {
-        await knownBug('empty-names', async () =>
-          expect(await rows()).toEqual([]),
-        );
-      }
+      await expectRefused('A name is required.');
+      await field(app, 'Name').fill('It stays');
+      await chooseNeeded(app, kind);
+      await onFullDisk(app, kind.table, () => expectRefused(FULL));
+      await expect(field(app, 'Name')).toHaveValue('It stays');
+      await main(app)
+        .getByRole('button', { name: 'Save', exact: true })
+        .dblclick();
+      const id = await idFromAddress(app, kind.path);
+      await app.settle();
+      expect(await rows()).toMatchObject([{ id, name: 'It stays' }]);
 
-      const id = await makeInForm(app, kind.id, { Name: 'It has a name' });
-      const before = await rows();
       await goTo(app, `${kind.path}/${id}/edit`);
-      await expect(field(app, 'Name')).toHaveValue('It has a name');
+      await expect(field(app, 'Name')).toHaveValue('It stays');
       await field(app, 'Name').fill('   ');
+      await expectRefused('A name is required.');
+      await field(app, 'Name').fill('It has changed');
+      await onFullDisk(app, kind.table, () => expectRefused(FULL));
+      await expect(field(app, 'Name')).toHaveValue('It has changed');
       await save(app);
-      await knownBug('empty-names', expectRefused);
-      const accepted = !/\/edit$/.test(app.page.url());
-      if (accepted) {
-        await knownBug('empty-names', async () =>
-          expect(await rows()).toEqual(before),
-        );
-      } else {
-        expect(await rows()).toEqual(before);
-      }
-      await app.takeErrors();
+      expect(await idFromAddress(app, kind.path)).toBe(id);
+      expect(await rows()).toMatchObject([{ id, name: 'It has changed' }]);
+      expect(await app.takeErrors()).toEqual([]);
     },
   );
 }

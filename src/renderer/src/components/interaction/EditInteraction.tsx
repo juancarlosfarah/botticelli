@@ -15,8 +15,8 @@ import {
 import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
+import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
-import log from 'electron-log/renderer';
 
 import {
   editInteraction,
@@ -66,16 +66,14 @@ export default function EditInteraction(): ReactElement {
   };
 
   const handleEditInteraction = async (): Promise<void> => {
-    if (!name?.trim()) {
-      log.error('Name is required');
-      return;
-    }
-    try {
-      await dispatch(editInteraction({ id: interactionId, name, description }));
-      navigate(`/interactions/${interactionId}`);
-    } catch (error) {
-      log.error(error);
-    }
+    await dispatch(
+      editInteraction({
+        id: interactionId,
+        name,
+        description,
+      }),
+    ).unwrap();
+    navigate(`/interactions/${interactionId}`);
   };
 
   if (!interaction) {
@@ -112,7 +110,7 @@ export default function EditInteraction(): ReactElement {
         </FormHelperText>
       </FormControl>
 
-      <Button onClick={handleEditInteraction}>{t('Save')}</Button>
+      <SaveButton name={name} onSave={handleEditInteraction} />
     </>
   );
 }

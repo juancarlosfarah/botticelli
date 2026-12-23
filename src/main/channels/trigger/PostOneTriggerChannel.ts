@@ -9,6 +9,7 @@ import log from 'electron-log/main';
 
 import { AppDataSource } from '../../data-source';
 import { Agent } from '../../entity/Agent';
+import { findOne } from '../../utils/findOne';
 import { PostOneChannel } from '../common/PostOneChannel';
 
 export class PostOneTriggerChannel extends PostOneChannel {
@@ -48,8 +49,7 @@ export class PostOneTriggerChannel extends PostOneChannel {
     trigger.criteria = criteria;
     trigger.email = email;
 
-    const agentRepository = AppDataSource.getRepository(Agent);
-    const savedEvaluator = await agentRepository.findOneBy({ id: evaluator });
+    const savedEvaluator = await findOne(Agent, { id: evaluator });
 
     if (savedEvaluator) {
       trigger.evaluator = savedEvaluator;
