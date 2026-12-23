@@ -17,6 +17,7 @@ import {
   sendButton,
   sent,
   unsent,
+  watchMicrophone,
 } from '../app/voice';
 import { oneInteraction } from '../experiments/plan';
 import { covers } from '../matrix/matrix';
@@ -165,6 +166,124 @@ test.describe('with everything that voice input needs', () => {
         'Only this.',
       );
       expect(await app.database.all('SELECT id FROM audio')).toEqual([stays]);
+    },
+  );
+
+  test(
+    'a recording that was not sent stays out of the next reply',
+    { annotation: covers('voice/replies/not-sent') },
+    async ({ app }) => {
+      const byVoice = { inputType: 'voice', replies: 1 } as const;
+      const prepared = await prepare(app, oneInteraction(byVoice, byVoice));
+      await enter(app, prepared);
+      await record(app);
+      await send(app, ' I heard a bell.\n');
+      await record(app);
+      // the button beside the recordings, not the one in the message
+      await app.page.getByRole('button', { name: 'Done' }).last().click();
+
+      const [, { cue }] = prepared.protocol.interactions[0].exchanges;
+      await expect(app.page.getByText(cue)).toBeVisible();
+      await expect(unsent(app)).toHaveCount(0);
+      await record(app);
+      await send(app, ' And a dog.\n');
+      await expect(sent(app)).toHaveCount(1);
+
+      const [first, second] = (await storedExchanges(app)).map(
+        ({ messages }) => messages.find(({ role }) => role === 'participant')!,
+      );
+      expect(
+        await app.database.all(
+          'SELECT messageId, transcription FROM audio ORDER BY rowid',
+        ),
+      ).toEqual([
+        { messageId: first.id, transcription: 'I heard a bell.' },
+        { messageId: null, transcription: '' },
+        { messageId: second.id, transcription: 'And a dog.' },
+      ]);
+    },
+  );
+
+  test(
+    'a recording that is made while another one is being sent stays',
+    { annotation: covers('voice/replies/meanwhile') },
+    async ({ app }) => {
+      await begin(app);
+      await record(app);
+      const release = app.holdTranscripts();
+      app.transcripts(' I heard a bell.\n');
+      await sendButton(app).click();
+      await expect(app.page.getByText('Wait a few seconds')).toBeVisible();
+      await recordButton(app).click();
+      await expect(app.page.getByText('Recording: 1s')).toBeVisible();
+      await recordButton(app).click();
+      await expect
+        .poll(() => app.database.all('SELECT id FROM audio'))
+        .toHaveLength(2);
+      release();
+      await expect(sent(app)).toHaveCount(1);
+      await expect(unsent(app)).toHaveCount(1);
+      await expect(app.page.getByText('Send 1 message')).toBeVisible();
+
+      await send(app, ' And a dog.\n');
+      const replies = (await storedExchanges(app))[0].messages.filter(
+        ({ role }) => role === 'participant',
+      );
+      expect(replies.map(({ content }) => content)).toEqual([
+        'I heard a bell.',
+        'And a dog.',
+      ]);
+      expect(
+        await app.database.all('SELECT messageId FROM audio ORDER BY rowid'),
+      ).toEqual(replies.map(({ id }) => ({ messageId: id })));
+    },
+  );
+
+  test(
+    'the microphone is off once the participant has left',
+    { annotation: covers('voice/replies/left') },
+    async ({ app }) => {
+      const prepared = await begin(app);
+      const leave = (): Promise<void> =>
+        app.page.getByRole('link', { name: 'Back' }).click();
+      const microphone = await watchMicrophone(app);
+      await recordButton(app).click();
+      await expect(app.page.getByText('Recording: 1s')).toBeVisible();
+      expect(await microphone.states()).toEqual(['live']);
+      await leave();
+      await expect.poll(microphone.states).toEqual(['ended']);
+
+      // the same if the app gets the microphone only after that
+      await resume(app, prepared);
+      const slow = await watchMicrophone(app, { hasToWait: true });
+      await recordButton(app).click();
+      await expect.poll(slow.states).toEqual(['live']);
+      await leave();
+      await slow.allow();
+      await expect.poll(slow.states).toEqual(['ended']);
+
+      // what was not sent is not kept, as with a reply that is typed
+      await resume(app, prepared);
+      await expect(app.page.getByText('Click to record')).toBeVisible();
+      await app.settle();
+      expect(await app.database.all('SELECT * FROM audio')).toEqual([]);
+      expect(recordings(app)).toEqual([]);
+    },
+  );
+
+  test(
+    'a double click on the microphone makes one recording',
+    { annotation: covers('voice/replies/twice') },
+    async ({ app }) => {
+      await begin(app);
+      const microphone = await watchMicrophone(app);
+      await recordButton(app).dblclick();
+      await expect(app.page.getByText('Recording: 1s')).toBeVisible();
+      expect(await microphone.states()).toEqual(['live']);
+      await recordButton(app).dblclick();
+      await expect(unsent(app)).toHaveCount(1);
+      await expect(app.page.getByText('Click to record')).toBeVisible();
+      expect(await microphone.states()).toEqual(['ended']);
     },
   );
 
@@ -332,6 +451,46 @@ test.describe('with everything that voice input needs', () => {
       await expect(alert).toBeHidden();
       expect((await storedExchanges(app))[0].messages[1].content).toBe(
         'I heard a bell.',
+      );
+    },
+  );
+
+  test(
+    'a reply is kept if its recording cannot be linked to it',
+    { annotation: covers('voice/failures/not-linked') },
+    async ({ app }) => {
+      await begin(app);
+      await record(app);
+      await app.database.change(
+        `CREATE TRIGGER full BEFORE UPDATE OF messageId ON audio
+           BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
+      );
+      await send(app, ' I heard a bell.\n');
+      await expect(sent(app)).toHaveCount(1);
+      await expect(app.page.getByRole('alert')).toBeHidden();
+      expect((await storedExchanges(app))[0].messages[1].content).toBe(
+        'I heard a bell.',
+      );
+      await expect.poll(() => app.log).toContain('database or disk is full');
+    },
+  );
+
+  test(
+    'what was said until the microphone was unplugged is kept',
+    { annotation: covers('voice/failures/unplugged') },
+    async ({ app }) => {
+      await begin(app);
+      const microphone = await watchMicrophone(app);
+      await recordButton(app).click();
+      await expect(app.page.getByText('Recording: 1s')).toBeVisible();
+      await microphone.unplug();
+      await expect(unsent(app)).toHaveCount(1);
+      await expect(app.page.getByText('Click to record')).toBeVisible();
+      // another one can be plugged in
+      await record(app);
+      await send(app, ' I heard a bell.\n', ' And a dog.\n');
+      expect((await storedExchanges(app))[0].messages[1].content).toBe(
+        'I heard a bell. And a dog.',
       );
     },
   );

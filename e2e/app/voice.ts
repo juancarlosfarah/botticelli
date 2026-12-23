@@ -16,7 +16,7 @@ export const unsent = ({ page }: App): Locator =>
   page.locator('ul').last().locator('audio');
 /** The players in the chat. */
 export const sent = ({ page }: App): Locator =>
-  page.locator('audio:has(source[type="audio/wav"])');
+  page.locator('audio:not(ul audio)');
 
 /** Records for a second. */
 export async function record(app: App): Promise<void> {
@@ -38,4 +38,51 @@ export async function send(app: App, ...transcripts: string[]): Promise<void> {
   await expect.poll(() => app.model.chats.length).toBe(length + 1);
   await expect(unsent(app)).toHaveCount(0);
   await app.settle();
+}
+
+type Watched = {
+  tracks: MediaStreamTrack[];
+  /** Lets the app have the microphone, if it has to wait for it. */
+  allow: () => void;
+};
+
+/**
+ * Watches the microphone. It is 'live' while the app uses it, and 'ended' after
+ * that; there is an entry for each time that the app has asked for it.
+ */
+export async function watchMicrophone(
+  { page }: App,
+  { hasToWait = false } = {},
+): Promise<{
+  states: () => Promise<string[]>;
+  allow: () => Promise<void>;
+  unplug: () => Promise<void>;
+}> {
+  await page.evaluate((waits) => {
+    const { mediaDevices } = navigator;
+    const getUserMedia = mediaDevices.getUserMedia.bind(mediaDevices);
+    const tracks: MediaStreamTrack[] = [];
+    let allow = (): void => undefined;
+    const allowed = new Promise<void>((resolve) => {
+      allow = resolve;
+    });
+    Object.assign(window, { watched: { tracks, allow } });
+    mediaDevices.getUserMedia = async (constraints): Promise<MediaStream> => {
+      const stream = await getUserMedia(constraints);
+      tracks.push(...stream.getTracks());
+      if (waits) await allowed;
+      return stream;
+    };
+  }, hasToWait);
+  const watched = <T>(act: (microphone: Watched) => T): Promise<T> =>
+    page
+      .evaluateHandle(() => (window as unknown as { watched: Watched }).watched)
+      .then((handle) => handle.evaluate(act));
+  return {
+    states: () =>
+      watched(({ tracks }) => tracks.map(({ readyState }) => readyState)),
+    allow: () => watched(({ allow }) => allow()),
+    unplug: () =>
+      watched(({ tracks }) => tracks.forEach((track) => track.stop())),
+  };
 }

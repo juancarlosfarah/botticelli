@@ -11,7 +11,7 @@ export type MessageProps = {
   content: string;
   timestamp: string;
   unread?: boolean;
-  audioBlobs?: Blob[];
+  recordings?: string[];
   sender: AgentProps;
   attachment?: {
     fileName: string;

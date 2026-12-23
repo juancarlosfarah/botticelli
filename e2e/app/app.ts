@@ -539,6 +539,13 @@ export class App {
     );
   }
 
+  /** Turning recordings into text takes until the answer is called. */
+  holdTranscripts(): () => void {
+    const file = path.join(this.root, 'transcribing');
+    fs.writeFileSync(file, '');
+    return () => fs.rmSync(file);
+  }
+
   /** How the programs for voice input were called, in turn. */
   get voiceCalls(): VoiceCall[] {
     const file = path.join(this.root, 'voice.jsonl');

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2024 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ReactElement, useRef, useState } from 'react';
+import { ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import DeleteForeverRoundedIcon from '@mui/icons-material/DeleteForeverRounded';
@@ -20,26 +20,19 @@ import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 
 import InputType from '@shared/enums/InputType';
-import { KeyPressData } from '@shared/interfaces/Event';
+import log from 'electron-log/renderer';
 
-import { AppDispatch, RootState } from '../../store';
+import { AppDispatch } from '../../store';
 import { dismissExchange } from '../exchange/ExchangesSlice';
 import {
-  deleteAudio,
-  deleteOneAudio,
-  resetAudioStatus,
-  saveNewAudio,
-  selectAudios,
-  sendAudios,
-  transcribeAudio,
-} from './AudiosSlice';
+  type Recording,
+  deleteRecording,
+  sendRecordings,
+  storeRecording,
+  transcribe,
+} from './recordings';
+import { useMicrophone } from './useMicrophone';
 
-interface AudioChunk {
-  url: string;
-  blob: Blob;
-  transcription?: string;
-  id: string;
-}
 export type VoiceInputProps = {
   exchangeId: string;
   interactionId: string;
@@ -56,239 +49,89 @@ export default function VoiceInput({
   inputType,
 }: VoiceInputProps): ReactElement {
   const { t } = useTranslation();
-  const [isRecording, setIsRecording] = useState(false);
+  const dispatch = useDispatch<AppDispatch>();
+  // those that wait to be sent
+  const [recordings, setRecordings] = useState<Recording[]>([]);
+  const [isSending, setIsSending] = useState(false);
   // what went wrong, told to the participant
   const [problem, setProblem] = useState<string | null>(null);
-  const [recordingDuration, setRecordingDuration] = useState(0);
-  const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const [audioChunks, setAudioChunks] = useState<AudioChunk[]>([]);
-  const [keypressData] = useState<KeyPressData[]>([]);
 
-  const audioChunksRef = useRef<Blob[]>([]);
-
-  const dispatch = useDispatch<AppDispatch>();
-  const handleDismiss = (): void => {
-    dispatch(dismissExchange(exchangeId));
-  };
-  const status = useSelector((state: RootState) => state.audios.status);
-  const audios = useSelector(selectAudios);
-
-  const sendMessage = async (): Promise<void> => {
-    console.log('[SEND] dispatching transcribeAudio...');
-    setProblem(null);
-    try {
-      let text = '';
-      let allSucceeded = true;
-
-      for (const chunk of audioChunks) {
-        const reduxAudio = audios.find((a) => a.id === chunk.id);
-        if (!reduxAudio?.blobPath) {
-          console.warn('Missing blobPath for chunk', chunk.id);
-          allSucceeded = false;
-          continue;
-        }
-
-        try {
-          let transcription = await dispatch(
-            transcribeAudio({
-              blobPath: reduxAudio.blobPath,
-              exchangeId,
-              participantId,
-              audioId: reduxAudio.id,
-            }),
-          ).unwrap();
-
-          if (!transcription.trim()) {
-            console.warn('Transcription is empty for chunk', chunk.id);
-            transcription = '[empty transcription]';
-          }
-
-          text += transcription + ' ';
-          setAudioChunks((prevChunks) =>
-            prevChunks.map((c) =>
-              c.id === chunk.id ? { ...c, transcription } : c,
-            ),
-          );
-        } catch (err) {
-          console.error('Transcription failed', err);
-          allSucceeded = false;
-        } finally {
-          dispatch(resetAudioStatus());
-        }
+  const microphone = useMicrophone({
+    onRecorded: async (blob) => {
+      try {
+        const recording = await storeRecording(exchangeId, blob);
+        setRecordings((others) => [...others, recording]);
+      } catch (error) {
+        log.error('a recording could not be stored:', error);
+        setProblem(t('Your recording could not be stored. Record it again.'));
       }
-
-      if (!allSucceeded) {
-        console.warn(
-          '[SEND] Not all audio chunks succeeded — aborting sendAudios',
-        );
-        // the recordings stay, so that they can be sent again
-        setProblem(
-          t(
-            'Your recording could not be turned into text. Send it again, or record it again.',
-          ),
-        );
-        dispatch(resetAudioStatus());
-        return;
-      }
-
-      await dispatch(
-        sendAudios({
-          interactionId,
-          exchangeId,
-          inputType,
-          keyPressEvents: keypressData,
-          content: text.trim(),
-          evaluate: true,
-          sender: {
-            id: participantId,
-            type: 'user',
-          },
-          participantId,
-          audios,
-          blobs: audioChunks.map((chunk) => chunk.blob),
-        }),
-      ).unwrap();
-
-      setAudioChunks([]);
-      dispatch(resetAudioStatus());
-    } catch (err) {
-      console.error('[SEND] sendAudios failed:', err);
-      setProblem(t('Your message could not be sent. Send it again.'));
-      // Ensure UI is not stuck
-      dispatch(resetAudioStatus());
-    }
-  };
-
-  const handleStartRecording = async (): Promise<void> => {
-    let stream: MediaStream;
-
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (err) {
-      console.error('Mic access failed:', err);
+    },
+    onRefused: (reason) => {
+      log.error('the microphone could not be used:', reason);
       setProblem(
         t(
           'The microphone could not be used. Ask the person running the study for help.',
         ),
       );
-      return;
-    }
+    },
+  });
 
-    const audioContext = new AudioContext({ sampleRate: 16000 });
-    const source = audioContext.createMediaStreamSource(stream);
-    const destination = audioContext.createMediaStreamDestination();
-
-    source.connect(destination);
-
-    mediaRecorderRef.current = new MediaRecorder(stream, {
-      mimeType: 'audio/webm',
-    });
-
-    mediaRecorderRef.current.ondataavailable = (event) => {
-      audioChunksRef.current.push(event.data);
-    };
-
-    mediaRecorderRef.current.start();
-
+  const handleRecord = (): void => {
     setProblem(null);
-    setIsRecording(true);
-    setRecordingDuration(0);
-    recordingIntervalRef.current = setInterval(() => {
-      setRecordingDuration((prev) => {
-        if (prev >= 30) {
-          handleStopRecording();
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, 1000);
+    microphone.toggle();
   };
 
-  const handleStopRecording = () => {
-    if (mediaRecorderRef.current) {
-      mediaRecorderRef.current.stop();
-      mediaRecorderRef.current.stream
-        .getTracks()
-        .forEach((track) => track.stop());
-      setIsRecording(false);
+  const handleDelete = (recording: Recording): void => {
+    setRecordings(recordings.filter(({ id }) => id !== recording.id));
+    // if this fails, the main process has written the reason into the log
+    deleteRecording(recording).catch(() => undefined);
+  };
 
-      if (recordingIntervalRef.current) {
-        clearInterval(recordingIntervalRef.current);
-        recordingIntervalRef.current = null;
+  const handleSend = async (): Promise<void> => {
+    setProblem(null);
+    setIsSending(true);
+    // the recordings stay if something fails, so that they can be sent again
+    let failure = t(
+      'Your recording could not be turned into text. Send it again, or record it again.',
+    );
+    try {
+      const texts: string[] = [];
+      for (const recording of recordings) {
+        const text = await transcribe(recording, { exchangeId, participantId });
+        texts.push(text || '[empty transcription]');
       }
-
-      mediaRecorderRef.current.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, {
-          type: 'audio/webm',
-        });
-
-        console.log('[DEBUG] audioBlob size:', audioBlob.size);
-        console.log('[DEBUG] audioBlob type:', audioBlob.type);
-
-        audioChunksRef.current = [];
-
-        console.log('front end saveNewAudio');
-        try {
-          const { id } = await dispatch(
-            saveNewAudio({
-              exchangeId,
-              blob: audioBlob,
-              interactionId,
-            }),
-          ).unwrap();
-          const url = URL.createObjectURL(audioBlob);
-          setAudioChunks((prev) => [...prev, { url, blob: audioBlob, id }]);
-        } catch (err) {
-          console.error('Storing the recording failed:', err);
-          setProblem(t('Your recording could not be stored. Record it again.'));
-        }
-      };
+      failure = t('Your message could not be sent. Send it again.');
+      await dispatch(
+        sendRecordings(recordings, {
+          interactionId,
+          exchangeId,
+          inputType,
+          content: texts.join(' '),
+          evaluate: true,
+          sender: { id: participantId, type: 'user' },
+        }),
+      );
+      // what has been recorded since then waits for the next reply
+      setRecordings((all) => all.filter((one) => !recordings.includes(one)));
+    } catch (error) {
+      log.error('a reply by voice was not sent:', error);
+      setProblem(failure);
     }
+    setIsSending(false);
   };
 
-  const toggleRecording = () => {
-    if (isRecording) {
-      handleStopRecording();
-    } else {
-      handleStartRecording();
-    }
+  const handleDismiss = (): void => {
+    dispatch(dismissExchange(exchangeId));
   };
 
-  const deleteAudioChunk = (index: number) => {
-    URL.revokeObjectURL(audioChunks[index].url);
-    const audioChunkToDelete = audioChunks[index];
-
-    // Delete the chunk from local state
-    setAudioChunks(audioChunks.filter((_, i) => i !== index));
-
-    // Find the corresponding Audio by ID and dispatch the delete action
-    const audioToDelete = audios.find(
-      (audio) => audio.id === audioChunkToDelete.id,
-    );
-    if (audioToDelete) {
-      dispatch(deleteAudio(audioToDelete.id));
-    }
+  const hint = (): string => {
+    if (isSending) return 'Wait a few seconds';
+    if (!recordings.length) return 'Record some messages';
+    return recordings.length === 1
+      ? 'Send 1 message'
+      : `Send ${recordings.length} messages`;
   };
 
-  const deleteStoredAudio = (index: number) => {
-    URL.revokeObjectURL(audioChunks[index].url);
-    const audioChunkToDelete = audioChunks[index];
-
-    // Delete the chunk from local state
-    setAudioChunks(audioChunks.filter((_, i) => i !== index));
-
-    // Find the corresponding Audio by ID and dispatch the delete action
-    const audioToDelete = audios.find(
-      (audio) => audio.id === audioChunkToDelete.id,
-    );
-    if (audioToDelete) {
-      dispatch(deleteAudio(audioToDelete.id));
-      dispatch(deleteOneAudio({ audioId: audioToDelete.id }));
-    }
-  };
-
-  // text Input pattern :
   return (
     <Box sx={{ px: 2, pb: 3 }}>
       {problem && (
@@ -313,24 +156,23 @@ export default function VoiceInput({
             spacing={1}
             sx={{ width: '25%', height: '100%' }}
           >
-            {isRecording && (
-              <Typography variant="body1" align="center" gutterBottom>
-                Recording: {recordingDuration}s
-              </Typography>
-            )}
-            {!isRecording && (
-              <Typography variant="body1" align="center" gutterBottom>
-                Click to record
-              </Typography>
-            )}
+            <Typography variant="body1" align="center" gutterBottom>
+              {microphone.isRecording
+                ? `Recording: ${microphone.seconds}s`
+                : 'Click to record'}
+            </Typography>
 
             <IconButton
               variant="solid"
-              color={isRecording ? 'danger' : 'primary'}
+              color={microphone.isRecording ? 'danger' : 'primary'}
               aria-label="recording"
-              onClick={toggleRecording}
+              onClick={handleRecord}
             >
-              {isRecording ? <StopCircleRoundedIcon /> : <MicRoundedIcon />}
+              {microphone.isRecording ? (
+                <StopCircleRoundedIcon />
+              ) : (
+                <MicRoundedIcon />
+              )}
             </IconButton>
 
             <Typography variant="caption" align="center" gutterBottom>
@@ -338,7 +180,7 @@ export default function VoiceInput({
             </Typography>
           </Stack>
 
-          {/* audio chunks display */}
+          {/* the recordings */}
           <Box
             sx={{
               flexGrow: 1,
@@ -349,30 +191,9 @@ export default function VoiceInput({
             }}
           >
             <List>
-              {audioChunks.length > 0 &&
-                status.toSend === 'idle' &&
-                audioChunks.map((chunk, index) => (
-                  <Box
-                    key={index}
-                    sx={{ display: 'flex', alignItems: 'center', gap: 2 }}
-                  >
-                    <div>{index + 1}</div>
-                    {/* status.status.recording === 'idle' &&  */}
-                    {<audio controls src={chunk.url} />}
-                    <Button
-                      size="sm"
-                      variant="outlined"
-                      color="danger"
-                      onClick={() => deleteStoredAudio(index)}
-                    >
-                      <DeleteForeverRoundedIcon />
-                    </Button>
-                  </Box>
-                ))}
-              {status.toSend == 'loading' && (
+              {isSending ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <div>{audioChunks.length + 1}</div>
-
+                  <div>{recordings.length + 1}</div>
                   <Skeleton
                     variant="rounded"
                     animation="wave"
@@ -381,6 +202,24 @@ export default function VoiceInput({
                   />
                   <Skeleton variant="rounded" width={35} height={35} />
                 </Box>
+              ) : (
+                recordings.map((recording, index) => (
+                  <Box
+                    key={recording.id}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 2 }}
+                  >
+                    <div>{index + 1}</div>
+                    <audio controls src={recording.url} />
+                    <Button
+                      size="sm"
+                      variant="outlined"
+                      color="danger"
+                      onClick={() => handleDelete(recording)}
+                    >
+                      <DeleteForeverRoundedIcon />
+                    </Button>
+                  </Box>
+                ))
               )}
             </List>
           </Box>
@@ -393,66 +232,39 @@ export default function VoiceInput({
             spacing={1}
             sx={{ width: '25%', height: '100%' }}
           >
-            {!completed && (
-              <div>
-                <br></br>
-              </div>
-            )}
-            {completed && (
-              <Typography variant="body1" align="center" gutterBottom>
-                Click `Done` to end this exchange...
-              </Typography>
-            )}
-            {completed && (
-              <Button
-                size="sm"
-                color="success"
-                endDecorator={<CheckIcon />}
-                sx={{ alignSelf: 'center', borderRadius: 'sm' }}
-                onClick={handleDismiss}
-              >
-                Done
-              </Button>
-            )}
-            {completed && (
-              <Typography variant="caption" align="center" gutterBottom>
-                ... or continue the conversation
-              </Typography>
+            {completed ? (
+              <>
+                <Typography variant="body1" align="center" gutterBottom>
+                  Click `Done` to end this exchange...
+                </Typography>
+                <Button
+                  size="sm"
+                  color="success"
+                  endDecorator={<CheckIcon />}
+                  sx={{ alignSelf: 'center', borderRadius: 'sm' }}
+                  onClick={handleDismiss}
+                >
+                  Done
+                </Button>
+                <Typography variant="caption" align="center" gutterBottom>
+                  ... or continue the conversation
+                </Typography>
+              </>
+            ) : (
+              <br />
             )}
             <IconButton
               variant="solid"
               aria-label="send"
               color="success"
-              disabled={audioChunks.length === 0 || status.toSend === 'loading'}
-              onClick={sendMessage}
+              disabled={!recordings.length || isSending}
+              onClick={handleSend}
             >
               <SendRoundedIcon />
             </IconButton>
-
-            {audioChunks.length === 1 &&
-              status.toSend === 'idle' &&
-              !completed && (
-                <Typography variant="caption" align="center" gutterBottom>
-                  Send 1 message
-                </Typography>
-              )}
-            {audioChunks.length > 1 &&
-              status.toSend === 'idle' &&
-              !completed && (
-                <Typography variant="caption" align="center" gutterBottom>
-                  Send {audioChunks.length} messages
-                </Typography>
-              )}
-            {audioChunks.length === 0 &&
-              status.toSend !== 'loading' &&
-              !completed && (
-                <Typography variant="caption" align="center" gutterBottom>
-                  Record some messages
-                </Typography>
-              )}
-            {status.toSend === 'loading' && !completed && (
+            {!completed && (
               <Typography variant="caption" align="center" gutterBottom>
-                Wait a few seconds
+                {hint()}
               </Typography>
             )}
           </Stack>
