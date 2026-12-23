@@ -7,6 +7,7 @@ import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { Simulation } from '../../entity/Simulation';
+import { madeBy } from '../../utils/madeBy';
 import { GetManyChannel } from '../common/GetManyChannel';
 
 export class GetManySimulationsChannel extends GetManyChannel {
@@ -33,7 +34,7 @@ export class GetManySimulationsChannel extends GetManyChannel {
       const simulationRepository = AppDataSource.getRepository(Simulation);
 
       const simulations = await simulationRepository.find({
-        where: { email },
+        where: { email: madeBy(email) },
       });
 
       event.sender.send(request.responseChannel, {

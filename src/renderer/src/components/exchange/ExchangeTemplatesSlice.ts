@@ -135,11 +135,7 @@ const exchangeTemplatesSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchExchangeTemplates.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.filter(
-          (template) => template.email === email,
-        );
-        exchangeTemplatesAdapter.setAll(state, filtered);
+        exchangeTemplatesAdapter.setAll(state, action.payload);
         state.status = 'idle';
       })
       .addCase(fetchExchangeTemplate.pending, (state) => {

@@ -7,6 +7,7 @@ import { GET_MANY_EXCHANGES_CHANNEL } from '../../../shared/channels';
 import { IpcRequest } from '../../../shared/interfaces/IpcRequest';
 import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
+import { madeBy } from '../../utils/madeBy';
 import { GetManyChannel } from '../common/GetManyChannel';
 
 export class GetManyExchangesChannel extends GetManyChannel {
@@ -33,7 +34,7 @@ export class GetManyExchangesChannel extends GetManyChannel {
       const exchangeRepository = AppDataSource.getRepository(Exchange);
 
       const exchanges = await exchangeRepository.find({
-        where: { email },
+        where: { email: madeBy(email) },
         relations: {
           assistant: true,
           interaction: { participant: true },
