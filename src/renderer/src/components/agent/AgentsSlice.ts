@@ -256,11 +256,7 @@ const agentsSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchAgents.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.agents.filter(
-          (agent) => agent.email === email,
-        );
-        agentsAdapter.setAll(state, filtered);
+        agentsAdapter.setAll(state, action.payload.agents);
         state.status = 'idle';
       })
       .addCase(fetchAgent.fulfilled, (state, action) => {

@@ -122,11 +122,7 @@ const simulationsSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchSimulations.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.simulations.filter(
-          (s) => s.email === email,
-        );
-        simulationsAdapter.setAll(state, filtered);
+        simulationsAdapter.setAll(state, action.payload.simulations);
         state.status = 'idle';
       })
 

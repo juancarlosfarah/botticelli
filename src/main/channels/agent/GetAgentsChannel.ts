@@ -9,6 +9,7 @@ import { IpcRequest } from '../../../shared/interfaces/IpcRequest';
 import { AppDataSource } from '../../data-source';
 import { Agent } from '../../entity/Agent';
 import { IpcChannel } from '../../interfaces/IpcChannel';
+import { madeBy } from '../../utils/madeBy';
 
 export class GetAgentsChannel implements IpcChannel {
   getName(): string {
@@ -32,7 +33,7 @@ export class GetAgentsChannel implements IpcChannel {
     const agentRepository = AppDataSource.getRepository(Agent);
 
     const agents = await agentRepository.find({
-      where: { email },
+      where: { email: madeBy(email) },
     });
 
     event.sender.send(request.responseChannel, {

@@ -7,7 +7,7 @@ import { App } from '../app/app';
 import { chat, doneButton, rate, reply } from '../app/chat';
 import type { EarlierVersion, Row } from '../app/database';
 import { earlier, idOf, on } from '../app/earlier';
-import { main } from '../app/pages';
+import { listRow, main } from '../app/pages';
 import { ask, saveKeys } from '../app/prepare';
 import { API_KEY, goTo, participantRow, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
@@ -27,6 +27,22 @@ import { covers, knownBug } from '../matrix/matrix';
  * The databases in `e2e/databases/` hold invented interviews.
  */
 
+/** Every list, and the rows that it is of. */
+const LISTS = {
+  '/experiments': 'experiment',
+  '/simulations': 'simulation',
+  '/interactions': 'interaction',
+  '/interactions/templates': 'interaction_template',
+  '/exchanges': 'exchange',
+  '/exchanges/templates': 'exchange_template',
+  '/triggers': `trigger`,
+  '/agents/artificial/assistants': `agent WHERE type = 'ArtificialAssistant'`,
+  '/agents/artificial/evaluators': `agent WHERE type = 'ArtificialEvaluator'`,
+  '/agents/artificial/participants': `agent
+    WHERE type = 'ArtificialParticipant'`,
+  '/agents/human/assistants': `agent WHERE type = 'HumanAssistant'`,
+  '/agents/human/participants': `agent WHERE type = 'HumanParticipant'`,
+};
 const EXPERIMENT = idOf(41);
 const KIM = idOf(4);
 const HALFWAY = idOf(200);
@@ -333,12 +349,14 @@ test.describe('on a database of July 2024', () => {
     { annotation: covers('storage/upgrade/before-accounts') },
     async ({ app }) => {
       await signIn(app);
-      await goTo(app, '/experiments');
-      await knownBug('made-before-accounts', () =>
-        expect(main(app).getByText('A walk around the lake')).toBeVisible({
-          timeout: 3_000,
-        }),
-      );
+      for (const [path, sql] of Object.entries(LISTS)) {
+        await goTo(app, path);
+        const rows = await app.database.all(`SELECT name FROM ${sql}`);
+        expect(rows).not.toEqual([]);
+        for (const { name } of rows) {
+          await expect(listRow(app, String(name))).not.toHaveCount(0);
+        }
+      }
     },
   );
 });
