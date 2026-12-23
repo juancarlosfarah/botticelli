@@ -642,6 +642,7 @@ test(
         exchangeId,
         blobPath,
         messageId: null,
+        transcription: '',
       });
     },
     'no-parameters': refuses('audio:post:one'),
