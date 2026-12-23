@@ -21,15 +21,17 @@ type Interview = { replies: KeyPress[][]; ratings: number[] };
 function take(
   persona: Persona,
   { key, exchanges }: (typeof interviews)[number],
+  extraReplies: number,
 ): Interview {
   const random = randomFor(persona, key);
   const taken: Interview = { replies: [], ratings: [] };
-  for (const { inputType, replies } of exchanges) {
+  for (const [index, { inputType, replies }] of exchanges.entries()) {
     if (inputType === 'scale') {
       taken.ratings.push(persona.rate(random).wait);
       continue;
     }
-    for (let n = 0; n < replies; n += 1) {
+    const all = replies + Number(index < extraReplies);
+    for (let n = 0; n < all; n += 1) {
       taken.replies.push(
         persona
           .reply(random)
@@ -55,7 +57,10 @@ const median = (values: number[]): number => {
 
 /** The measures of `ranges.json`, defined as they were for the participants. */
 function measure(persona: Persona): Record<string, number> {
-  const both = interviews.map((interview) => take(persona, interview));
+  // the first number of extra replies is for the familiarization
+  const both = interviews.map((interview, index) =>
+    take(persona, interview, persona.extraReplies[index + 1]),
+  );
   const all = both.flatMap(({ replies }) => replies);
   const keys = all.flat();
   const gaps = all.flatMap(([, ...rest]) => rest.map(({ wait }) => wait));

@@ -64,11 +64,13 @@ function run(name, script, args, { env = {}, log } = {}) {
 /** Changes with anything that the build is made of. */
 function sourceHash() {
   const hash = createHash('sha256');
-  const files = fs
-    .readdirSync(path.join(root, 'src'), {
-      recursive: true,
-      withFileTypes: true,
-    })
+  const files = ['src', 'examples']
+    .flatMap((folder) =>
+      fs.readdirSync(path.join(root, folder), {
+        recursive: true,
+        withFileTypes: true,
+      }),
+    )
     .filter((entry) => entry.isFile())
     .map((entry) => path.join(entry.path, entry.name))
     .sort();
@@ -119,22 +121,46 @@ async function buildApp() {
 const git = (...args) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
+const about = {
+  startedAt: new Date().toISOString(),
+  commit: git('rev-parse', 'HEAD'),
+  branch: process.env.GITHUB_HEAD_REF || git('branch', '--show-current'),
+  changed: Boolean(git('status', '--porcelain', '--', 'src', 'e2e')),
+  platform: process.platform,
+  arch: process.arch,
+  // tests chosen by name: the run says nothing about the others
+  partial: chosen.some((argument) => !argument.startsWith('--shard')),
+  asleep: 0,
+};
+const writeAbout = () =>
+  fs.writeFileSync(path.join(results, 'run.json'), JSON.stringify(about));
+
 if (!parts.every((part) => part === 'report')) {
   fs.rmSync(results, { recursive: true, force: true });
   fs.mkdirSync(path.join(results, 'coverage'), { recursive: true });
-  fs.writeFileSync(
-    path.join(results, 'run.json'),
-    JSON.stringify({
-      startedAt: new Date().toISOString(),
-      commit: git('rev-parse', 'HEAD'),
-      branch: process.env.GITHUB_HEAD_REF || git('branch', '--show-current'),
-      changed: Boolean(git('status', '--porcelain', '--', 'src', 'e2e')),
-      platform: process.platform,
-      arch: process.arch,
-      // tests chosen by name: the run says nothing about the others
-      partial: chosen.some((argument) => !argument.startsWith('--shard')),
-    }),
-  );
+  writeAbout();
+  stayAwake();
+}
+
+/**
+ * A laptop that goes to sleep stops the app in the middle of a test, which
+ * then fails. This asks macOS to stay awake, and notes for how many seconds
+ * the computer slept all the same, as when its lid was closed.
+ */
+function stayAwake() {
+  if (process.platform === 'darwin') {
+    spawn('caffeinate', ['-i', '-w', String(process.pid)], {
+      stdio: 'ignore',
+    }).unref();
+  }
+  let last = Date.now();
+  setInterval(() => {
+    const pause = (Date.now() - last) / 1000;
+    last = Date.now();
+    if (pause < 30) return;
+    about.asleep += Math.round(pause);
+    writeAbout();
+  }, 1000).unref();
 }
 
 let failed = 0;

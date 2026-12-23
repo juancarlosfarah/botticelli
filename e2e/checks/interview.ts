@@ -111,6 +111,12 @@ export function expectPrompts(
 }
 
 /**
+ * How far the clocks of the tests and of the app may be apart. On Windows,
+ * Chromium runs its own between two looks at the system's.
+ */
+const CLOCKS_MS = 50;
+
+/**
  * To a millionth of a millisecond. Browsers say when a key was pressed to a
  * tenth of a millisecond, followed by the noise of floating-point numbers. The
  * app writes numbers into its database as text, which SQLite turns back into
@@ -143,8 +149,10 @@ function expectKeys(sent: Sent, stored: StoredMessage): void {
 
   // absolute times: between the clock's before the first key and after sending
   const [first, last] = [sent.keys[0], sent.keys[sent.keys.length - 1]];
-  expect(first.timeOrigin + first.timestamp).toBeGreaterThan(sent.from - 50);
-  expect(last.timeOrigin + last.timestamp).toBeLessThan(sent.until + 50);
+  expect(first.timeOrigin + first.timestamp).toBeGreaterThan(
+    sent.from - CLOCKS_MS,
+  );
+  expect(last.timeOrigin + last.timestamp).toBeLessThan(sent.until + CLOCKS_MS);
 }
 
 function expectExchange(
@@ -174,7 +182,7 @@ function expectExchange(
       inputType: exchange.inputType,
       generation: null,
     });
-    expect(reply.createdAt).toBeGreaterThanOrEqual(item.from);
+    expect(reply.createdAt).toBeGreaterThanOrEqual(item.from - CLOCKS_MS);
     expectKeys(item, reply);
     position += 1;
     if (!item.call) continue;
@@ -197,9 +205,11 @@ function expectExchange(
       historyMessageIds: stored.messages.slice(0, position).map(({ id }) => id),
     });
     expect(Date.parse(requestedAt)).toBeGreaterThanOrEqual(reply.createdAt);
-    expect(Date.parse(requestedAt)).toBeLessThanOrEqual(item.call.receivedAt);
+    expect(Date.parse(requestedAt)).toBeLessThanOrEqual(
+      item.call.receivedAt + CLOCKS_MS,
+    );
     expect(Date.parse(respondedAt)).toBeGreaterThanOrEqual(
-      item.call.receivedAt,
+      item.call.receivedAt - CLOCKS_MS,
     );
     expect(question.createdAt).toBe(Date.parse(respondedAt));
     position += 1;
@@ -216,10 +226,10 @@ function expectExchange(
   const deciding = sent[exchange.replies - 1];
   const startedAt = stored.startedAt as number;
   const completedAt = stored.completedAt as number;
-  expect(startedAt).toBeLessThanOrEqual(sent[0].until);
-  expect(completedAt).toBeGreaterThanOrEqual(deciding.from);
+  expect(startedAt).toBeLessThanOrEqual(sent[0].until + CLOCKS_MS);
+  expect(completedAt).toBeGreaterThanOrEqual(deciding.from - CLOCKS_MS);
   const after = sent[exchange.replies];
-  if (after) expect(completedAt).toBeLessThanOrEqual(after.from);
+  if (after) expect(completedAt).toBeLessThanOrEqual(after.from + CLOCKS_MS);
   expect(stored.dismissedAt).toBeGreaterThanOrEqual(completedAt);
 }
 

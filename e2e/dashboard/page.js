@@ -6,11 +6,12 @@
   const filter = document.querySelector('[data-filter="state"]');
   filter?.addEventListener('change', () => {
     const open = filter.value === 'open';
-    for (const row of document.querySelectorAll('.cases tbody tr')) {
+    for (const row of document.querySelectorAll('.cases tr[data-state]')) {
       row.hidden = open && row.dataset.state !== 'open';
     }
-    for (const area of document.querySelectorAll('.area')) {
-      area.hidden = open && !area.querySelector('tr[data-state="open"]');
+    // an area or a part of it without any such case goes away as a whole
+    for (const part of document.querySelectorAll('.area, .cases tbody')) {
+      part.hidden = open && !part.querySelector('tr[data-state="open"]');
     }
   });
 

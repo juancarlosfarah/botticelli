@@ -293,6 +293,7 @@ export function report(results) {
       commit: first?.commit,
       branch: first?.branch,
       changed: parts.some(({ changed }) => changed),
+      asleep: Math.max(0, ...parts.map(({ asleep = 0 }) => asleep)),
       platforms: [
         ...new Set(parts.map((part) => `${platformOf(part)} (${part.arch})`)),
       ],
