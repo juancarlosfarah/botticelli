@@ -1,7 +1,0 @@
-{
-  "id": "deleted-recording-stays-listed",
-  "title": "A deleted recording stays in the database",
-  "cases": ["voice/replies/removed"],
-  "effect": "When a participant deletes a recording instead of sending it, the file is deleted, but its row stays in the database, with a path that leads nowhere.",
-  "fix": "Delete the row as well."
-}
