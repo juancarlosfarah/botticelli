@@ -62,7 +62,7 @@ export default function Trigger(): ReactElement {
       </Typography>
       <Typography>{trigger.name}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{trigger.description}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">

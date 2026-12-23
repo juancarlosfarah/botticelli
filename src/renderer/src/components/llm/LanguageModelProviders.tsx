@@ -21,7 +21,7 @@ const setupLink = (status: ProviderStatus): string => {
 
 /** Which providers have a saved API key, with actions to add or remove keys. */
 export default function LanguageModelProviders(): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [secureStorage, setSecureStorage] = useState(true);
@@ -98,9 +98,9 @@ export default function LanguageModelProviders(): ReactElement {
               <td>
                 {status.saved
                   ? t('Saved {{date}}', {
-                      date: new Date(
-                        status.updatedAt ?? '',
-                      ).toLocaleDateString(),
+                      date: new Date(status.updatedAt ?? '').toLocaleDateString(
+                        i18n.language,
+                      ),
                     })
                   : requiresApiKey(status.provider)
                     ? t('Not saved')

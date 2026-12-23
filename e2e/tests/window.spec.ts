@@ -183,19 +183,11 @@ test(
       'Aide',
     ]);
     const same = namesIn(french).filter((label) => english.includes(label));
-    const everything = (): void =>
-      expect(new Set(same)).toEqual(
-        // the app's own name, the names of the languages, and a word that is
-        // the same in both
-        new Set([
-          ...(ON_MAC ? [english[0]] : []),
-          'English',
-          'Français',
-          'Zoom',
-        ]),
-      );
-    if (ON_MAC) await knownBug('untranslated-texts', everything);
-    else everything();
+    expect(new Set(same)).toEqual(
+      // the app's own name, the names of the languages, and a word that is
+      // the same in both
+      new Set([...(ON_MAC ? [english[0]] : []), 'English', 'Français', 'Zoom']),
+    );
 
     // there is a second way to choose, and the two know of each other
     const select = main(app).getByRole('combobox');
@@ -230,10 +222,6 @@ test(
     const FR = translations('fr');
     const named = (role: 'button' | 'link', name: string): Locator =>
       page.getByRole(role, { name, exact: true });
-    const onlyInEnglish = (name: string): Promise<void> =>
-      knownBug('untranslated-texts', () =>
-        expect(named('button', name)).toBeHidden({ timeout: 500 }),
-      );
     await prepare(
       app,
       oneInteraction(
@@ -253,7 +241,8 @@ test(
     await expect(page.getByText('Vous', { exact: true })).toBeVisible();
     const done = page.getByRole('alert').getByRole('button', { name: FR.Done });
     await expect(done).toBeVisible();
-    await onlyInEnglish('Done');
+    // there is a second one next to the message box
+    await expect(named('button', FR.Done)).toHaveCount(2);
     await done.click();
     await expect(page.getByText('Et le retour ?')).toBeVisible();
     await say(app, 'Froid.');
@@ -262,7 +251,7 @@ test(
     await expect(page.getByText('Avez-vous eu froid ?')).toBeVisible();
     await expect(page.getByText(FR['Not At All'])).toBeVisible();
     await expect(page.getByText(FR['Very Strongly'])).toBeVisible();
-    await onlyInEnglish('Submit');
+    await expect(named('button', FR.Submit)).toBeVisible();
 
     // a language chosen in the menu now shows at once, too
     const other = async (name: string, cue: string): Promise<void> => {

@@ -51,14 +51,14 @@ export default function ArtificialEvaluator(): ReactElement {
         >
           {t('Back')}
         </Button>
-        <Typography level="h2">Agent</Typography>
+        <Typography level="h2">{t('Agent')}</Typography>
       </Box>
       <Typography sx={{}} level="title-md">
         {t('Name')}
       </Typography>
       <Typography>{agent.name}</Typography>
       <Typography sx={{ mt: 1 }} level="title-md">
-        Description
+        {t('Description')}
       </Typography>
       <Typography>{agent.description}</Typography>
       <LanguageModelSummary agent={agent} />

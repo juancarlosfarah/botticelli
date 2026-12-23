@@ -6,6 +6,7 @@ import path from 'path';
 
 import type { App } from '../app/app';
 import { PROVIDERS, fillModel } from '../app/build';
+import { make } from '../app/make';
 import { KINDS, choose, field, main, openNewForm } from '../app/pages';
 import { ask, prepare } from '../app/prepare';
 import {
@@ -25,9 +26,14 @@ import {
   pretendToUpdate,
   publish,
 } from '../app/updates';
-import { textsOf, translations } from '../checks/translations';
+import {
+  finder,
+  placesIn,
+  textsOf,
+  translations,
+} from '../checks/translations';
 import { shortInterview } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers, knownBug, routes } from '../matrix/matrix';
 import { SimulatedModel } from '../model/simulatedModel';
 
 /** The settings of a researcher and of the app, on their screens. */
@@ -202,15 +208,87 @@ test(
     const { looked, fixed } = textsOf(
       path.resolve(__dirname, '../../src/renderer/src'),
     );
-    const untranslated = looked.filter((text) => !(text in french));
-    // so that this test says how many there are, and which
-    test.info().annotations.push({
-      type: 'untranslated',
-      description: JSON.stringify({ untranslated, fixed }),
-    });
-    return knownBug('untranslated-texts', () =>
-      expect({ untranslated, fixed }).toEqual({ untranslated: [], fixed: [] }),
-    );
+    expect(looked.filter((text) => !(text in french))).toEqual([]);
+    expect(fixed).toEqual([]);
+    // with the same places for names, dates and numbers
+    for (const [text, translated] of Object.entries(french)) {
+      expect(placesIn(translated), text).toEqual(placesIn(text));
+    }
+  },
+);
+
+test(
+  'no page mixes the languages',
+  { annotation: covers('settings/language/pages') },
+  async ({ app }) => {
+    const { page } = app;
+    const english = finder(translations('fr'));
+    await prepare(app, shortInterview());
+    const evaluator = await make.evaluator(app, 'A');
+    const agents = {
+      'artificial/evaluators': evaluator,
+      'artificial/participants': await make.artificialParticipant(app, 'B'),
+      'artificial/assistants': await make.assistant(app, 'C'),
+      'human/assistants': await make.humanAssistant(app, 'D'),
+      'human/participants': await make.participant(app, 'E'),
+    };
+    await make.trigger(app, 'F', { evaluator });
+    await make.simulation(app, 'G');
+    await goTo(app, '/settings');
+    await main(app).getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Français' }).click();
+    await expect(heading(app)).toHaveText('Paramètres');
+
+    // the address of each page, with something that exists
+    let addresses = routes.join('\n');
+    for (const [kind, id] of Object.entries(agents)) {
+      addresses = addresses.replaceAll(`${kind}/:agentId`, `${kind}/${id}`);
+    }
+    for (const table of [
+      'experiment',
+      'simulation',
+      'interaction_template',
+      'interaction',
+      'exchange_template',
+      'exchange',
+      'trigger',
+    ]) {
+      const [{ id }] = await app.database.all(`SELECT id FROM ${table}`);
+      const name = table.replace(/_(.)/g, (_, letter) => letter.toUpperCase());
+      addresses = addresses.replaceAll(`:${name}Id`, String(id));
+    }
+    const mixed: Record<string, string[]> = {};
+    const look = async (route: string): Promise<void> => {
+      const texts = await page.evaluate(() => {
+        const found: string[] = [];
+        const texts = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_TEXT,
+        );
+        while (texts.nextNode()) found.push(texts.currentNode.nodeValue ?? '');
+        const names = ['aria-label', 'placeholder', 'title', 'alt'];
+        for (const element of document.querySelectorAll('*')) {
+          found.push(...names.map((name) => element.getAttribute(name) ?? ''));
+        }
+        return found.map((text) => text.trim()).filter(Boolean);
+      });
+      const inEnglish = [...new Set(texts)].filter(english);
+      if (inEnglish.length) mixed[route] = inEnglish;
+    };
+    const pages = addresses
+      .split('\n')
+      // the interview has a test of its own
+      .filter((address) => !address.includes(':participantId'));
+    expect(pages.filter((address) => address.includes(':'))).toEqual([]);
+    for (const address of pages) {
+      await goTo(app, address);
+      await app.settle();
+      // only the login page has no sidebar, and nothing that it is next to
+      const all = page.locator('#root');
+      await expect(address === '/login' ? all : main(app)).not.toBeEmpty();
+      await look(address);
+    }
+    expect(mixed).toEqual({});
   },
 );
 
