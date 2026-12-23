@@ -116,6 +116,7 @@ for (const provider of IDS) {
     {
       annotation: [
         ...covers(
+          'paper/i8/normal',
           `providers/${provider}/normal`,
           `providers/${provider}/parameters`,
         ),

@@ -38,6 +38,7 @@ test(
   'several participants: each has their own prompt, progress and conversation',
   {
     annotation: covers(
+      'paper/m11/normal',
       'screens/experiments-page/participants',
       'screens/experiments-page/progress',
       'interview/interaction/several-participants',

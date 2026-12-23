@@ -212,6 +212,10 @@ INSERT INTO "agent" ("id", "name", "description", "type", "createdAt", "updatedA
   VALUES ('00000000-0000-4000-8000-000000000003', 'Robin Example', 'Likes lakes.', 'HumanParticipant', '2024-07-08 08:00:00', '2024-07-08 08:00:00');
 INSERT INTO "agent" ("id", "name", "description", "type", "createdAt", "updatedAt")
   VALUES ('00000000-0000-4000-8000-000000000004', 'Kim Example', '', 'HumanParticipant', '2024-07-08 08:00:00', '2024-07-08 08:00:00');
+INSERT INTO "agent" ("id", "name", "description", "type", "createdAt", "updatedAt")
+  VALUES ('00000000-0000-4000-8000-000000000005', 'Sam Simulated', 'Knows every bird.', 'ArtificialParticipant', '2024-07-08 08:00:00', '2024-07-08 08:00:00');
+INSERT INTO "agent" ("id", "name", "description", "type", "createdAt", "updatedAt")
+  VALUES ('00000000-0000-4000-8000-000000000006', 'Alex Example', 'Opens the door.', 'HumanAssistant', '2024-07-08 08:00:00', '2024-07-08 08:00:00');
 INSERT INTO "trigger" ("id", "name", "description", "criteria", "evaluatorId", "createdAt", "updatedAt")
   VALUES ('00000000-0000-4000-8000-000000000011', 'A bird', '', 'The participant names a bird.', '00000000-0000-4000-8000-000000000002', '2024-07-08 08:00:00', '2024-07-08 08:00:00');
 INSERT INTO "exchange_template" ("id", "assistantId", "name", "description", "instructions", "cue", "inputType", "softLimit", "hardLimit", "participantInstructionsOnComplete", "participantInstructionsOnHardComplete", "createdAt", "updatedAt")
@@ -240,6 +244,8 @@ INSERT INTO "experiment_participants_agent" ("experimentId", "agentId")
   VALUES ('00000000-0000-4000-8000-000000000041', '00000000-0000-4000-8000-000000000004');
 INSERT INTO "simulation" ("id", "name", "description", "createdAt", "updatedAt")
   VALUES ('00000000-0000-4000-8000-000000000042', 'A trial run', 'Nobody took part.', '2024-07-08 08:00:00', '2024-07-08 08:00:00');
+INSERT INTO "simulation_participants_agent" ("simulationId", "agentId")
+  VALUES ('00000000-0000-4000-8000-000000000042', '00000000-0000-4000-8000-000000000005');
 INSERT INTO "simulation_interaction_template" ("id", "order", "simulationId", "interactionTemplateId", "createdAt", "updatedAt")
   VALUES ('00000000-0000-4000-8000-000000000071', 0, '00000000-0000-4000-8000-000000000042', '00000000-0000-4000-8000-000000000031', '2024-07-08 08:00:00', '2024-07-08 08:00:00');
 INSERT INTO "interaction" ("id", "name", "description", "modelInstructions", "participantInstructions", "participantInstructionsOnComplete", "started", "completed", "startedAt", "completedAt", "currentExchange", "updatedAt", "order", "participantId", "experimentId", "simulationId", "templateId", "createdAt")

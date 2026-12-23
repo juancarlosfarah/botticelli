@@ -109,6 +109,7 @@ test(
   'an import stores every setting of the file, in components of its own',
   {
     annotation: covers(
+      'paper/m13/normal',
       'files/import/normal',
       'files/import/twice',
       'files/export/configuration',

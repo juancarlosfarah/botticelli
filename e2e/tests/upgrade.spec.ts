@@ -11,6 +11,7 @@ import { main } from '../app/pages';
 import { ask, saveKeys } from '../app/prepare';
 import { API_KEY, goTo, participantRow, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
+import { ENTITIES, everyEntity, rowsOf } from '../checks/entities';
 import { expectedRequest } from '../checks/providers';
 import {
   type StoredSession,
@@ -90,10 +91,16 @@ for (const [name, { added, removed }] of Object.entries(VERSIONS)) {
       annotation: covers(
         `storage/upgrade/${version}`,
         'storage/upgrade/second-start',
+        ...(version === 'june-2025' ? everyEntity('upgraded') : []),
       ),
     },
     async () => {
       const { content, rows } = await earlier(version);
+      if (version === 'june-2025') {
+        for (const id of Object.keys(ENTITIES)) {
+          expect(rowsOf(rows, id), id).not.toEqual([]);
+        }
+      }
       const app = await App.start({ userData: { 'database.sqlite': content } });
       try {
         const upgraded = await app.database.everything();
