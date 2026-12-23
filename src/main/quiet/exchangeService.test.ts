@@ -167,6 +167,16 @@ describe('firedCountOrTime', () => {
     );
   });
 
+  it('fires with the last reply that the limit allows, whatever the Trigger says', () => {
+    for (const softLimit of [0, 5]) {
+      const exchange = makeExchange({ softLimit, hardLimit: 2 });
+      expect(firedCountOrTime(exchange, conversation(1))).toBe(null);
+      expect(firedCountOrTime(exchange, conversation(2))).toBe(
+        TriggerKind.Replies,
+      );
+    }
+  });
+
   it('never fires when every condition is off', () => {
     const exchange = makeExchange();
     const later = new Date('2030-01-01T00:00:00.000Z');

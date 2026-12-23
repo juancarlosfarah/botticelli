@@ -23,7 +23,7 @@ import type { StoredExchange } from '../checks/sessions';
 import { sessionsInDatabase } from '../checks/sessions';
 import { MET, NOT_MET } from '../checks/triggers';
 import { type ModelPlan, oneInteraction } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 import { type Answer, fixedQuestion } from '../model/simulatedModel';
 import { STUDY_PERSONAS } from '../personas/personas';
 
@@ -396,12 +396,8 @@ test(
     await page.keyboard.press('Enter');
     await expect(page.getByText(fixedQuestion(3))).toBeVisible();
     await expect(messageBox(app)).toBeHidden();
+    await expect(page.getByText('That was the last one.')).toBeVisible();
     await staysHidden(page.getByText('You may go on.'));
-    await knownBug('reply-limit-message', () =>
-      expect(page.getByText('That was the last one.')).toBeVisible({
-        timeout: 2_000,
-      }),
-    );
     await doneButton(app).click();
     await expect(page.getByText('The second cue.')).toBeVisible();
     const [exchange] = await storedExchanges(app);
@@ -430,13 +426,44 @@ for (const [kind, replies] of [
       await messageBox(app).fill('Two.');
       await app.page.keyboard.press('Enter');
       await expect(app.page.getByText(fixedQuestion(2))).toBeVisible();
-      await knownBug('reply-limit-needs-a-trigger', async () => {
-        await expect(messageBox(app)).toBeHidden({ timeout: 2_000 });
-        await expect(doneButton(app)).toBeVisible({ timeout: 2_000 });
-      });
+      await expect(messageBox(app)).toBeHidden();
+      await expect(doneButton(app)).toBeVisible();
     },
   );
 }
+
+test(
+  'the last reply ends the Exchange although the app was closed right after it',
+  { annotation: covers('triggers/reply-limit/interrupted') },
+  async ({ app }) => {
+    const prepared = await prepare(
+      app,
+      oneInteraction({ replyLimit: 1 }, { cue: 'The second cue.' }),
+    );
+    await enter(app, prepared);
+    await say(app, 'One.');
+    await expect(doneButton(app)).toBeVisible();
+    await app.close();
+    // the app had no time for more than the reply
+    await app.database.change(
+      'UPDATE exchange SET completed = 0, completedAt = NULL, completedBy = NULL',
+    );
+    await app.database.change(
+      'DELETE FROM message WHERE generation IS NOT NULL',
+    );
+
+    await app.open();
+    await signIn(app);
+    await goTo(app, `/experiments/${prepared.id}`);
+    await resume(app, prepared);
+    await expect(app.page.getByText('One.')).toBeVisible();
+    await expect(messageBox(app)).toBeHidden();
+    await doneButton(app).click();
+    await expect(app.page.getByText('The second cue.')).toBeVisible();
+    const [exchange] = await storedExchanges(app);
+    expect(exchange).toMatchObject({ completedBy: 'replies', dismissed: true });
+  },
+);
 
 test(
   'without a Trigger, an Exchange goes on until the researcher ends it',

@@ -127,12 +127,9 @@ for (const { id, name, plan, act } of [
         .poll(async () => (await storedExchanges(app))[0].completed)
         .toBe(true);
       const done = app.page.getByRole('button', { name: 'Done' });
-      await expectCase(`interview/done/${id}`, async () => {
-        await expect(done).toBeVisible(SOON);
-        await done.click();
-        const [, { cue }] = prepared.protocol.interactions[0].exchanges;
-        await expect.poll(() => texts(app)).toEqual([cue]);
-      });
+      await done.click();
+      const [, { cue }] = prepared.protocol.interactions[0].exchanges;
+      await expect.poll(() => texts(app)).toEqual([cue]);
     },
   );
 }

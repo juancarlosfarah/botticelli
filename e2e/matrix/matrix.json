@@ -205,7 +205,8 @@
             "normal": "With the last reply that the limit allows, the message box goes away. Until then the participant can go on after the Trigger has fired.",
             "message": "The participant then reads the message that the researcher wrote for it.",
             "alone": "A limit without a Trigger ends the Exchange.",
-            "below": "A limit below the number of replies that the Trigger needs ends the Exchange."
+            "below": "A limit below the number of replies that the Trigger needs ends the Exchange.",
+            "interrupted": "If the app is closed right after the last reply was stored, the participant can go on when it opens again."
           }
         },
         {

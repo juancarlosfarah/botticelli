@@ -7,6 +7,7 @@ import {
   TriggerKind,
   evaluateCountAndTime,
   parseCriterionVerdict,
+  reachedHardLimit,
 } from '../../shared/quiet/triggers';
 import { redactSecrets } from '../../shared/redact';
 import { AppDataSource } from '../data-source';
@@ -55,7 +56,10 @@ export async function completeExchange(
   exchange.completed = true;
 }
 
-/** Checks the reply-count and elapsed-time conditions of the Exchange's Trigger. */
+/**
+ * Checks the reply-count and elapsed-time conditions of the Exchange's
+ * Trigger, and its reply limit.
+ */
 export function firedCountOrTime(
   exchange: Exchange,
   messages: Message[],
@@ -65,13 +69,14 @@ export function firedCountOrTime(
   // as in the version of the app used in the case study
   const afterReplies =
     exchange.softLimit || (exchange.inputType === InputType.Scale ? 1 : 0);
+  const participantReplies = countParticipantReplies(messages);
+  // whatever the Trigger says, nothing can follow the last reply allowed
+  if (reachedHardLimit(exchange.hardLimit, participantReplies)) {
+    return TriggerKind.Replies;
+  }
   return evaluateCountAndTime(
     { afterReplies, afterSeconds: exchange.timeLimit },
-    {
-      participantReplies: countParticipantReplies(messages),
-      startedAt: exchange.startedAt,
-      now,
-    },
+    { participantReplies, startedAt: exchange.startedAt, now },
   );
 }
 

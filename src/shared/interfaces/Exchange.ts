@@ -13,6 +13,7 @@ type Exchange = {
   description: string;
   instructions: string;
   participantInstructionsOnComplete: string;
+  participantInstructionsOnHardComplete: string;
   cue: string;
   inputType: InputType;
   order: number;
