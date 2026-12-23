@@ -1067,10 +1067,12 @@
           "id": "interactions-edit",
           "name": "Change an Interaction",
           "source": "src/renderer/src/components/interaction/EditInteraction.tsx",
-          "route": "/interactions/:interactionTemplateId/edit",
+          "route": "/interactions/:interactionId/edit",
           "cases": {
             "normal": "The form starts with the stored values, saves the changed ones, and changes nothing else.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "typed-early": "What somebody types while the stored values are still on their way stays.",
+            "no-name": "A name is needed: without one, the form says so and changes nothing."
           }
         },
         {
