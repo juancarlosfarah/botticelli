@@ -1,7 +1,0 @@
-{
-  "id": "reply-limit-message",
-  "title": "The message for the reply limit is never shown",
-  "cases": ["triggers/reply-limit/message"],
-  "effect": "When a participant has used up all replies, the app shows a sentence of its own (\"This exchange has been marked as completed. Please click Done.\") instead of what the researcher wrote for this moment.",
-  "fix": "Show the message for the reply limit in `MessagesPane`, and the app's own sentence only if there is none."
-}
