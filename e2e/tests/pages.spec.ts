@@ -22,7 +22,7 @@ import {
 } from '../app/pages';
 import { goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 
 /**
  * The lists, forms and pages of everything that a researcher sets up. The ten
@@ -104,14 +104,7 @@ for (const kind of KINDS) {
 
       const make = async (values: Record<string, string>): Promise<string> => {
         await openNewForm(app, kind);
-        const wanted = kind.headings.new;
-        if (kind.id === 'artificial-participants') {
-          await knownBug('misspelled-heading', () =>
-            expect(heading(app)).toHaveText(wanted, { timeout: 1_000 }),
-          );
-        } else {
-          await expect(heading(app)).toHaveText(wanted);
-        }
+        await expect(heading(app)).toHaveText(kind.headings.new);
         for (const { label, column } of kind.fields) {
           await field(app, label).fill(values[column]);
         }
@@ -145,19 +138,6 @@ for (const kind of KINDS) {
         await expect(field(app, 'ID')).toBeDisabled();
         for (const { label, column, onlyNew } of kind.fields) {
           if (onlyNew) continue;
-          if (
-            kind.id === 'artificial-participants' &&
-            label === 'Description'
-          ) {
-            await knownBug('label-without-field', () =>
-              expect(field(app, label)).toBeVisible({ timeout: 1_000 }),
-            );
-            // the second of the form's three fields that can be changed
-            const input = main(app).getByRole('textbox').nth(2);
-            await expect(input).toHaveValue(first[column]);
-            await input.fill(changed[column]);
-            continue;
-          }
           await expect(field(app, label)).toHaveValue(first[column]);
           await field(app, label).fill(changed[column]);
         }

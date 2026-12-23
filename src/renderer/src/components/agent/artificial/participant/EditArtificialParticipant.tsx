@@ -109,13 +109,15 @@ const EditArtificialParticipant = (): ReactElement => {
         <Input value={name} onChange={handleChangeName} />
         <FormHelperText>{t("This is the agent's name.")}</FormHelperText>
       </FormControl>
-      <FormLabel>{t('Description')}</FormLabel>
-      <Textarea value={description} onChange={handleChangeDescription} />
-      <FormHelperText>
-        {t(
-          'An internal description of this participant. It is not sent to the language model: use the Participant prompt for that.',
-        )}
-      </FormHelperText>
+      <FormControl>
+        <FormLabel>{t('Description')}</FormLabel>
+        <Textarea value={description} onChange={handleChangeDescription} />
+        <FormHelperText>
+          {t(
+            'An internal description of this participant. It is not sent to the language model: use the Participant prompt for that.',
+          )}
+        </FormHelperText>
+      </FormControl>
       <PromptField
         layer={PromptLayer.Participant}
         value={modelInstructions}
