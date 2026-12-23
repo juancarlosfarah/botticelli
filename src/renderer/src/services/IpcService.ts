@@ -3,6 +3,7 @@
 import log from 'electron-log/renderer';
 
 import { IpcRequest } from '../../../shared/interfaces/IpcRequest';
+import { isRequestFailure } from '../../../shared/ipc';
 
 // the number of the last request: the time of the request, or one more than
 // the last number when two requests come in the same millisecond
@@ -31,14 +32,19 @@ export class IpcService {
       request.responseChannel = `${channel}:response:${nextRequestNumber()}`;
     }
 
-    // returns a promise which will be resolved when the response has arrived
-    return new Promise((resolve) => {
+    // returns a promise which will be resolved when the response has arrived,
+    // or rejected with the reason why the request could not be carried out
+    return new Promise((resolve, reject) => {
       const responseChannel = request.responseChannel;
 
       ipcRenderer.once(responseChannel, (response) => {
         // responses can hold participants' messages: log the channel only
         log.debug(`Received response on ${responseChannel}`);
-        resolve(response);
+        if (isRequestFailure(response)) {
+          reject(new Error(response.requestFailed));
+        } else {
+          resolve(response);
+        }
       });
 
       ipcRenderer.send(channel, request);

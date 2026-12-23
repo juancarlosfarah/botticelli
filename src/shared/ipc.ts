@@ -28,6 +28,12 @@ export const REQUEST_CHANNELS: ReadonlySet<string> = new Set(
 // number IpcService gives each request, to tell replies apart
 const RESPONSE_CHANNEL = /^(.+):response(?::\d+)?$/;
 
+/** The answer to a request that the main process could not carry out. */
+export type RequestFailure = { requestFailed: string };
+
+export const isRequestFailure = (answer: unknown): answer is RequestFailure =>
+  typeof answer === 'object' && answer !== null && 'requestFailed' in answer;
+
 /** Whether the interface may send a request on `channel`. */
 export const canSend = (channel: unknown): boolean =>
   typeof channel === 'string' && REQUEST_CHANNELS.has(channel);

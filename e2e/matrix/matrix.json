@@ -2178,8 +2178,19 @@
           "id": "all",
           "name": "All channels",
           "source": "src/shared/ipc.ts",
+          "unitTests": {
+            "failed": [
+              "src/main/channels/common/handleRequest.test.ts › handleRequest answers with the reason if the channel fails, now or later",
+              "src/main/channels/common/handleRequest.test.ts › handleRequest neither logs nor answers what was to be stored, or a key"
+            ],
+            "window-gone": [
+              "src/main/channels/common/handleRequest.test.ts › handleRequest says nothing if the window is gone"
+            ]
+          },
           "cases": {
             "answered": "Every channel that the interface may use is answered.",
+            "failed": "If a request fails, the interface hears why. Neither the answer nor the log holds what was to be stored.",
+            "window-gone": "If the window is closed before the answer comes, nothing goes wrong.",
             "others": "The interface can neither send nor listen on any other channel.",
             "other-pages": "Only the page of the app is answered, whatever else is ever shown in a window."
           }

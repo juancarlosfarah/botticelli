@@ -94,22 +94,6 @@ function filesOf({ userData }: App): Record<string, string> {
   return files;
 }
 
-/** Sends a request, and gives up once the app has answered later ones. */
-async function trySend(
-  app: App,
-  name: string,
-  params?: unknown,
-): Promise<{ answered: boolean; reply: unknown }> {
-  const late = async (): Promise<{ answered: boolean; reply: unknown }> => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    for (let n = 0; n < 5; n += 1) {
-      await app.request('trigger:get:one', byQuery(NOTHING));
-    }
-    return { answered: false, reply: null };
-  };
-  return Promise.race([app.send<unknown>(name, params), late()]);
-}
-
 /**
  * A request with which the app cannot do anything: it answers, no more. Some
  * channels also promise to say why.
@@ -119,7 +103,7 @@ export const refuses =
   async (app) => {
     const before = await app.database.everything();
     const filesBefore = filesOf(app);
-    const { answered, reply } = await trySend(app, name, params);
+    const { answered, reply } = await app.send<unknown>(name, params);
     const problems = await app.takeErrors();
     const after = await app.database.everything();
     const text = JSON.stringify(reply) ?? '';
