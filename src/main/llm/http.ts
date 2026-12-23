@@ -62,6 +62,31 @@ const hostOf = (url: string): string => {
 
 const backoffMs = (attempt: number): number => 1000 * 2 ** attempt;
 
+class TimeoutError extends Error {}
+
+/**
+ * Waits for the work, but not longer than this. Aborting it is not enough: in
+ * Electron 25, `fetch` forgets its signal once memory has been cleaned up.
+ */
+async function within<T>(
+  ms: number,
+  work: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new TimeoutError());
+      controller.abort();
+    }, ms);
+  });
+  try {
+    return await Promise.race([work(controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function retryAfterMs(response: ResponseLike): number | null {
   const header = response.headers.get('retry-after');
   if (!header) {
@@ -130,20 +155,21 @@ export async function requestJson<T>(
   const host = hostOf(url);
 
   for (let attempt = 0; ; attempt += 1) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    // stays 0 if the answer does not come or breaks off, to try again
     let status = 0;
     let delay: number | null = null;
     let failure: ProviderError;
     try {
-      const response = await fetch(url, {
-        method: init.method,
-        headers: init.headers,
-        body: init.body === undefined ? undefined : JSON.stringify(init.body),
-        signal: controller.signal,
+      const { response, text } = await within(timeoutMs, async (signal) => {
+        const answer = await fetch(url, {
+          method: init.method,
+          headers: init.headers,
+          body: init.body === undefined ? undefined : JSON.stringify(init.body),
+          signal,
+        });
+        return { response: answer, text: await answer.text() };
       });
       status = response.status;
-      const text = await response.text();
       if (response.ok) {
         try {
           return JSON.parse(text) as T;
@@ -164,7 +190,7 @@ export async function requestJson<T>(
         throw error;
       }
       failure = new ProviderError(
-        controller.signal.aborted
+        error instanceof TimeoutError
           ? `The request to ${host} timed out after ${Math.round(
               timeoutMs / 1000,
             )} s.`
@@ -172,8 +198,6 @@ export async function requestJson<T>(
               error instanceof Error ? error.message : String(error)
             }`,
       );
-    } finally {
-      clearTimeout(timer);
     }
 
     const retryable = status === 0 || RETRYABLE_STATUSES.has(status);

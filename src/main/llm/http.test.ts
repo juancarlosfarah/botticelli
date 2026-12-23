@@ -2,10 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vitest';
 
-import { FetchLike, ProviderError, requestJson } from './http';
+import { FetchLike, ProviderError, ResponseLike, requestJson } from './http';
 import { fakeFetch, noSleep } from './testing';
 
 const post = { method: 'POST' as const, headers: {}, body: { a: 1 } };
+
+/** An answer that is about to come: `text` is what there is of it. */
+const answer = (text: () => Promise<string>): ResponseLike => ({
+  ok: true,
+  status: 200,
+  headers: { get: (): null => null },
+  text,
+});
 
 describe('requestJson', () => {
   it('sends JSON and parses the response', async () => {
@@ -89,5 +97,35 @@ describe('requestJson', () => {
         retries: 0,
       }),
     ).rejects.toThrow('The request to api.example timed out');
+  });
+
+  it('does not wait longer for a fetch that ignores its signal', async () => {
+    const never = new Promise<never>(() => undefined);
+    // an answer whose text never comes does not end the wait
+    const withoutText = answer(() => never);
+    for (const silent of [never, Promise.resolve(withoutText)]) {
+      const asked = vi.fn(() => silent);
+      await expect(
+        requestJson('https://api.example/x', post, {
+          fetch: asked,
+          sleep: noSleep,
+          timeoutMs: 10,
+          retries: 1,
+        }),
+      ).rejects.toThrow('The request to api.example timed out');
+      expect(asked).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it('asks again if the answer breaks off', async () => {
+    const text = vi
+      .fn<[], Promise<string>>()
+      .mockRejectedValueOnce(new TypeError('terminated'))
+      .mockResolvedValueOnce('{"ok":true}');
+    const fetch = vi.fn(() => Promise.resolve(answer(text)));
+    await expect(
+      requestJson('https://api.example/x', post, { fetch, sleep: noSleep }),
+    ).resolves.toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });

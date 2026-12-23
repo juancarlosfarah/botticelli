@@ -532,7 +532,7 @@ test.describe(() => {
         withEach(all, async ({ calls, next, talk }) => {
           next(silence, 'What did you hear?');
           const [{ content }] = await Promise.all([
-            talk.say('It was quiet.', 10_000),
+            talk.say('It was quiet.'),
             // the wait has to end also if memory is cleaned up meanwhile
             expect
               .poll(() => calls().length)
