@@ -60,6 +60,7 @@ const STATES = {
   'known bug': { mark: '!', style: 'warning', label: 'Known bug' },
   skipped: { mark: '–', style: 'muted', label: 'Skipped' },
   'not tested': { mark: '○', style: 'muted', label: 'Not tested' },
+  elsewhere: { mark: '·', style: 'muted', label: 'On another system' },
 };
 
 const mark = (state) =>
@@ -75,8 +76,13 @@ const ORDER = [
   'skipped',
   'not tested',
   'passed',
+  'elsewhere',
 ];
 const worst = (states) => ORDER.find((state) => states.includes(state));
+
+/** The cases that this run could test. */
+const casesOf = (rows) =>
+  rows.flatMap((row) => row.cases).filter(({ state }) => state !== 'elsewhere');
 
 const badge = (state) =>
   html`<span class="badge">${mark(state)}${STATES[state].label}</span>`;
@@ -153,7 +159,7 @@ const meter = (label, value, detail) => html`
 
 function measures({ entry, coverage, matrix, mutation }) {
   const of = ({ covered, total }) => `${number(covered)} of ${number(total)}`;
-  const cases = matrix.flatMap(({ rows }) => rows.flatMap((row) => row.cases));
+  const cases = casesOf(matrix.flatMap(({ rows }) => rows));
   const passing = cases.filter(({ state }) => state === 'passed').length;
   const alone = (kind) =>
     percent(
@@ -377,7 +383,7 @@ const matrixTable = ({ matrix }) => html`
     >
   </div>
   ${matrix.map((area) => {
-    const cases = area.rows.flatMap((row) => row.cases);
+    const cases = casesOf(area.rows);
     const passing = cases.filter(({ state }) => state === 'passed').length;
     return html`<details
       class="area"
@@ -408,11 +414,13 @@ const matrixTable = ({ matrix }) => html`
                 ${row.cases.map(
                   (item) =>
                     html`<tr
-                      data-state="${item.state === 'passed'
+                      data-state="${['passed', 'elsewhere'].includes(item.state)
                         ? 'passed'
                         : 'open'}"
                     >
-                      <td>${item.expected}</td>
+                      <td>
+                        ${item.expected}${item.only && ` (${item.only} only)`}
+                      </td>
                       <td>${badge(item.state)}</td>
                       <td class="where">
                         ${item.tests.map((name) => html`<div>${name}</div>`)}

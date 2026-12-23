@@ -151,8 +151,11 @@ const ORDER = ['failed', 'flaky', 'known bug', 'skipped', 'passed'];
 const worst = (states) =>
   ORDER.find((state) => states.includes(state)) ?? 'not tested';
 
-/** The matrix, with the tests of each case and what came out of them. */
-function matrixResults(matrix, tests, units, bugs) {
+/**
+ * The matrix, with the tests of each case and what came out of them. A few
+ * cases exist on one system only: elsewhere they do not count.
+ */
+function matrixResults(matrix, tests, units, bugs, platforms) {
   // everything else that a test with a known bug checks did hold
   const stateFor = (id, test) =>
     test.state === 'known bug' &&
@@ -171,11 +174,16 @@ function matrixResults(matrix, tests, units, bugs) {
             (row.unitTests?.[kind] ?? []).includes(`${file} › ${name}`),
           ),
         ];
+        const only = row.only?.[kind] ?? null;
         return {
           id,
           kind,
           expected,
-          state: worst(covering.map((test) => stateFor(id, test))),
+          only,
+          state:
+            only && !platforms.includes(only)
+              ? 'elsewhere'
+              : worst(covering.map((test) => stateFor(id, test))),
           tests: [...new Set(covering.map(({ name }) => name))],
         };
       }),
@@ -229,13 +237,17 @@ export function report(results) {
     !tests.length || !units.length || parts.some((part) => part.partial);
 
   const bugs = knownBugs();
+  const platforms = [...new Set(parts.map(platformOf))];
   const matrix = matrixResults(
     data('matrix', 'matrix.json'),
     tests,
     units,
     bugs,
+    platforms,
   );
-  const cases = matrix.flatMap(({ rows }) => rows.flatMap((row) => row.cases));
+  const cases = matrix
+    .flatMap(({ rows }) => rows.flatMap((row) => row.cases))
+    .filter(({ state }) => state !== 'elsewhere');
   const covered = cases.filter(({ state }) => state === 'passed').length;
 
   const coverage = mergeCoverage(results);
@@ -284,7 +296,7 @@ export function report(results) {
   const entry = {
     startedAt: first?.startedAt,
     commit: first?.commit,
-    platforms: [...new Set(parts.map(platformOf))],
+    platforms,
     measures,
     passed: count(tests, 'passed') + count(units, 'passed'),
     failed: count(tests, 'failed') + count(units, 'failed'),

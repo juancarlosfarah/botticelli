@@ -27,7 +27,38 @@ const COVERAGE = path.join(
   'coverage',
 );
 
+/** The app as its installers hold it, with the guard, packed by `run.mjs`. */
+const PACKED = path.join(REPOSITORY, 'e2e', '.build', 'packed');
+
+/** Where the packed copy has its program, and where everything else. */
+export function packedApp(): { program: string; resources: string } {
+  const name = 'botticelli-e2e';
+  const folder = fs.existsSync(PACKED)
+    ? fs
+        .readdirSync(PACKED, { withFileTypes: true })
+        .find((entry) => entry.isDirectory())
+    : undefined;
+  if (!folder) {
+    throw new Error('Pack the app first: node e2e/run.mjs --parts=build,pack');
+  }
+  const inside = path.join(PACKED, folder.name);
+  if (process.platform === 'darwin') {
+    const contents = path.join(inside, `${name}.app`, 'Contents');
+    return {
+      program: path.join(contents, 'MacOS', name),
+      resources: path.join(contents, 'Resources'),
+    };
+  }
+  const extension = process.platform === 'win32' ? '.exe' : '';
+  return {
+    program: path.join(inside, name + extension),
+    resources: path.join(inside, 'resources'),
+  };
+}
+
 export type AppOptions = {
+  /** Use the packed copy, whose code is what a release would have. */
+  packed?: boolean;
   /**
    * Behave as an installed copy (the default) or as one run from its source,
    * which keeps its database in the working folder.
@@ -51,10 +82,15 @@ export type AppOptions = {
     updateCheckMs?: number;
     /** Hosts that the app may ask for in this test. It gets no answer. */
     expectedHosts?: string[];
-    /** Whether the system can encrypt keys. */
-    secureStorage?: boolean;
+    /**
+     * Whether the system can encrypt keys. `none`, on Linux only: there is no
+     * keyring, and the app has to find that out by itself.
+     */
+    secureStorage?: boolean | 'none';
     /** Whether the person lets the app use the microphone (macOS). */
     microphone?: boolean;
+    /** Only for `live.spec.ts`: the host of a provider to really ask. */
+    live?: string;
     /** Only for tests of the guard: leave the app its usual folders. */
     keepUsualFolders?: boolean;
     /** Only for tests of the guard: a folder that is not the test's. */
@@ -252,25 +288,33 @@ export class App {
 
   /** How the app is started on the test's folder. */
   private command(): {
+    executablePath?: string;
     args: string[];
     cwd: string;
     env: Record<string, string>;
   } {
-    const { installed = true, args = [], env = {}, settings } = this.options;
+    const { packed, args = [], env = {}, settings } = this.options;
+    const { installed = true } = this.options;
+    const copy = packed ? packedApp() : undefined;
     return {
+      // otherwise the Electron that is installed for development
+      ...(copy && { executablePath: copy.program }),
       args: [
-        path.join(this.root, 'shell'),
+        ...(copy ? [] : [path.join(this.root, 'shell')]),
         // never the real microphone
         '--use-fake-device-for-media-stream',
         ...args,
       ],
       cwd: path.join(this.root, 'work'),
       env: environment(this.root, {
-        ...(installed ? { ELECTRON_FORCE_IS_PACKAGED: 'true' } : {}),
+        ...(installed && !copy ? { ELECTRON_FORCE_IS_PACKAGED: 'true' } : {}),
         ...env,
         BOTTICELLI_E2E: JSON.stringify({
           root: this.root,
-          main: BUILD,
+          main: copy
+            ? path.join(copy.resources, 'app', 'out', 'main', 'index.js')
+            : BUILD,
+          packed,
           model: this.model.url,
           files: this.files.url,
           coverage: COVERAGE,
