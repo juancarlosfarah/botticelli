@@ -80,6 +80,7 @@ for (const kind of KINDS) {
     `${kind.link}: made, read, changed and deleted`,
     {
       annotation: covers(
+        'paper/i3/normal',
         `screens/${kind.id}/normal`,
         `screens/${kind.id}/delete`,
         `screens/${kind.id}-new/normal`,

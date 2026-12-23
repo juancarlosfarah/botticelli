@@ -313,6 +313,19 @@ test(
 );
 
 test(
+  'the window has the name of the app',
+  { annotation: covers('window/frame/name') },
+  async ({ sharedApp: app }) => {
+    const titles = await app.electron.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((window) => window.getTitle()),
+    );
+    await knownBug('window-called-electron', () =>
+      expect(titles).toEqual(['Botticelli']),
+    );
+  },
+);
+
+test(
   'starting the app twice',
   { annotation: covers('window/frame/second-copy') },
   async ({ app }) => {

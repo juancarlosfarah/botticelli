@@ -2156,6 +2156,202 @@
       ]
     },
     {
+      "id": "entities",
+      "name": "What the database holds",
+      "rows": [
+        {
+          "id": "artificial-assistant",
+          "name": "Interviewer",
+          "source": "src/main/entity/ArtificialAssistant.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted alone, once nothing uses it any more.",
+            "upgraded": "Those of earlier versions keep every value, and use the model that was built in then."
+          }
+        },
+        {
+          "id": "artificial-evaluator",
+          "name": "Evaluator",
+          "source": "src/main/entity/ArtificialEvaluator.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted alone, once nothing uses it any more.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "artificial-participant",
+          "name": "Artificial participant",
+          "source": "src/main/entity/ArtificialParticipant.ts",
+          "cases": {
+            "stored": "Every column gets a value, but for those of its model, which nothing needs yet.",
+            "deleted": "It is deleted alone, once nothing uses it any more.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "human-assistant",
+          "name": "Human assistant",
+          "source": "src/main/entity/HumanAssistant.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted alone, once nothing uses it any more.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "human-participant",
+          "name": "Participant",
+          "source": "src/main/entity/HumanParticipant.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted alone, once nothing uses it any more.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "trigger",
+          "name": "Criterion",
+          "source": "src/main/entity/Trigger.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted alone, once nothing uses it any more.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "exchange-template",
+          "name": "Exchange, as it was designed",
+          "source": "src/main/entity/ExchangeTemplate.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted alone, once nothing uses it any more. Its criteria stay.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "interaction-template",
+          "name": "Interaction, as it was designed",
+          "source": "src/main/entity/InteractionTemplate.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted alone, once nothing uses it any more. Its Exchanges stay.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "interaction-template-exchange-template",
+          "name": "Place of an Exchange in an Interaction",
+          "source": "src/main/entity/InteractionTemplateExchangeTemplate.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with the Interaction.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "experiment",
+          "name": "Experiment",
+          "source": "src/main/entity/Experiment.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with its interviews. What it was made of stays.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "experiment-interaction-template",
+          "name": "Place of an Interaction in an Experiment",
+          "source": "src/main/entity/ExperimentInteractionTemplate.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with the Experiment.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "simulation",
+          "name": "Simulation",
+          "source": "src/main/entity/Simulation.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with its Interactions. What it was made of stays.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "simulation-interaction-template",
+          "name": "Place of an Interaction in a Simulation",
+          "source": "src/main/entity/SimulationInteractionTemplate.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with the Simulation.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "interaction",
+          "name": "A participant's Interaction",
+          "source": "src/main/entity/Interaction.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with its Experiment.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "exchange",
+          "name": "A participant's Exchange",
+          "source": "src/main/entity/Exchange.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with its Interaction.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "message",
+          "name": "Message",
+          "source": "src/main/entity/Message.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with its Exchange.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "key-press-event",
+          "name": "Key press",
+          "source": "src/main/entity/KeyPressEvent.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with its message.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "audio",
+          "name": "Recording",
+          "source": "src/main/entity/Audio.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "It is deleted with its Exchange.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        },
+        {
+          "id": "setting",
+          "name": "Settings of a researcher",
+          "source": "src/main/entity/Setting.ts",
+          "cases": {
+            "stored": "Every column gets a value.",
+            "deleted": "They stay: there is no way to delete them.",
+            "upgraded": "Those of earlier versions keep every value."
+          }
+        }
+      ]
+    },
+    {
       "id": "settings",
       "name": "Settings",
       "rows": [
@@ -2301,6 +2497,7 @@
           "name": "The window",
           "source": "src/main/index.ts",
           "cases": {
+            "name": "It is called Botticelli.",
             "closed": "On a Mac, closing the window hides it, and the interview is there as it was when it is shown again. Elsewhere it ends the app.",
             "second-copy": "If the app is started twice, the second one shows the window of the first, and ends.",
             "crash": "If the page crashes, it is loaded again, and the interview goes on."
@@ -2346,6 +2543,308 @@
           "cases": {
             "normal": "The log of an installed copy holds no message, no participant's name and no key.",
             "failures": "If something cannot be stored, the log says why, but not what the participant wrote."
+          }
+        }
+      ]
+    },
+    {
+      "id": "paper",
+      "name": "What the paper describes",
+      "rows": [
+        {
+          "id": "m1",
+          "name": "M1. Seven components",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "An Experiment consists of Interactions, and these of Exchanges with their Triggers. An Interviewer asks Questions, and a participant answers."
+          }
+        },
+        {
+          "id": "m2",
+          "name": "M2. Questions and cues",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Only Questions are generated. A cue is shown as it was written, and no model is asked for it."
+          }
+        },
+        {
+          "id": "m3",
+          "name": "M3. Kinds of Exchange",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "An Exchange can be an open conversation, a conversation on one topic, or a single rating."
+          }
+        },
+        {
+          "id": "m4",
+          "name": "M4. Triggers",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "A Trigger fires after a number of replies, after some time, or when a model says that a criterion is met."
+          }
+        },
+        {
+          "id": "m5",
+          "name": "M5. When a Trigger decides",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "After each reply the Trigger decides whether the interview can go on to the next Exchange."
+          }
+        },
+        {
+          "id": "m6",
+          "name": "M6. Prompt layers",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Up to five layers reach the model in a fixed order. Those without text are left out."
+          }
+        },
+        {
+          "id": "m7",
+          "name": "M7. History",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Each request holds the layers first, and then the conversation of the Exchange so far."
+          }
+        },
+        {
+          "id": "m8",
+          "name": "M8. Interviewers",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "One Interviewer can be used in several Experiments."
+          }
+        },
+        {
+          "id": "m9",
+          "name": "M9. Participant prompt",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "It reaches the model if there is one. Otherwise nothing tells the model who the participant is."
+          }
+        },
+        {
+          "id": "m10",
+          "name": "M10. Experiment prompt",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "It tells the model about the setting of the Experiment."
+          }
+        },
+        {
+          "id": "m11",
+          "name": "M11. The same for everybody",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "All participants of an Experiment get the same configuration, but for their Participant prompt."
+          }
+        },
+        {
+          "id": "m12",
+          "name": "M12. Record",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Each Question is stored with the model, the parameters, the prompts and the messages that led to it."
+          }
+        },
+        {
+          "id": "m13",
+          "name": "M13. One file",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The configuration and the data go into one file, and the configuration can be imported again."
+          }
+        },
+        {
+          "id": "i1",
+          "name": "I1. Open source",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The license comes with the source, and the package names it."
+          }
+        },
+        {
+          "id": "i2",
+          "name": "I2. Desktop app",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The app runs in a window of its own."
+          }
+        },
+        {
+          "id": "i3",
+          "name": "I3. Everything is set in the app",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Every component and every prompt layer has a form."
+          }
+        },
+        {
+          "id": "i4",
+          "name": "I4. Templates",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "A participant gets a copy of the design. Changes to the design count only for those who are added later."
+          }
+        },
+        {
+          "id": "i5",
+          "name": "I5. Markdown",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The chat shows Markdown."
+          }
+        },
+        {
+          "id": "i6",
+          "name": "I6. Times of messages",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Every message is stored with its time, to the millisecond."
+          }
+        },
+        {
+          "id": "i7",
+          "name": "I7. Key presses",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Every key press of a reply is stored with its time."
+          }
+        },
+        {
+          "id": "i8",
+          "name": "I8. Any model",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Interviews run with each kind of provider."
+          }
+        },
+        {
+          "id": "i9",
+          "name": "I9. Any topic",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Interviews can be about anything: the tests hold some about walks."
+          }
+        },
+        {
+          "id": "c1",
+          "name": "C1. Case study: Interactions",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The example has three Interactions: a familiarization, and one interview for each condition."
+          }
+        },
+        {
+          "id": "c2",
+          "name": "C2. Case study: order",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The two interviews can be held in either order."
+          }
+        },
+        {
+          "id": "c3",
+          "name": "C3. Case study: the same interviews",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Both interviews have the same Exchanges and the same prompts."
+          }
+        },
+        {
+          "id": "c4",
+          "name": "C4. Case study: Exchanges",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Each interview has nine Exchanges in a fixed order: an open one, four on one topic each, and four ratings."
+          }
+        },
+        {
+          "id": "c5",
+          "name": "C5. Case study: Triggers",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "They fire after six replies to the open question, after four on each topic, and after one rating."
+          }
+        },
+        {
+          "id": "c6",
+          "name": "C6. Going on",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Participants can go on answering after the Trigger has fired."
+          }
+        },
+        {
+          "id": "c7",
+          "name": "C7. Case study: ratings",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Each rating is one number."
+          }
+        },
+        {
+          "id": "c8",
+          "name": "C8. Case study: model",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The example uses the model of the study, and sends no parameters."
+          }
+        },
+        {
+          "id": "c9",
+          "name": "C9. Case study: layers",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The Interviewer, the Interactions and the Exchanges have prompts, the Experiment has none."
+          }
+        },
+        {
+          "id": "c10",
+          "name": "C10. Case study: texts",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The prompts and cues are those that were compared with the paper."
+          }
+        },
+        {
+          "id": "c11",
+          "name": "C11. Ratings",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "A rating is stored without asking the model."
+          }
+        },
+        {
+          "id": "c12",
+          "name": "C12. Case study: topics of the ratings",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Each rating is about the statement of one of the Exchanges on a topic, in bold."
+          }
+        },
+        {
+          "id": "c13",
+          "name": "C13. Case study: familiarization",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "It has two Exchanges with an open answer, and a rating for practice."
+          }
+        },
+        {
+          "id": "c14",
+          "name": "C14. Counting replies",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "Each reply counts. The layers come before the conversation, with the Exchange prompt last."
+          }
+        },
+        {
+          "id": "c15",
+          "name": "C15. Order of the last two layers",
+          "source": "docs/paper-parity.md",
+          "cases": {
+            "normal": "The Exchange prompt follows the Interaction prompt."
           }
         }
       ]

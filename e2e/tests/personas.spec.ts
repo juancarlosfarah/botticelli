@@ -36,6 +36,24 @@ import { EDGE_PERSONAS, STUDY_PERSONAS } from '../personas/personas';
 /** What every complete interview shows, whoever takes part in it. */
 const CHECKED = covers(
   'safety/network/normal',
+  'paper/m1/normal',
+  'paper/m2/normal',
+  'paper/m3/normal',
+  'paper/m4/normal',
+  'paper/m5/normal',
+  'paper/m7/normal',
+  'paper/m9/normal',
+  'paper/m12/normal',
+  'paper/i6/normal',
+  'paper/i7/normal',
+  'paper/c5/normal',
+  'paper/c7/normal',
+  'paper/c8/normal',
+  'paper/c9/normal',
+  'paper/c11/normal',
+  'paper/c13/normal',
+  'paper/c14/normal',
+  'paper/c15/normal',
   'interview/interaction/normal',
   'interview/interaction/several',
   'interview/text/normal',
@@ -60,6 +78,7 @@ const ALSO_CHECKED: Record<string, ReturnType<typeof covers>> = {
   talkative: covers(
     'triggers/replies/more-replies',
     'interview/text/send-button',
+    'paper/c6/normal',
   ),
 };
 
@@ -188,6 +207,8 @@ for (const persona of EDGE_PERSONAS) {
     ...interview('short', persona),
     ...covers(
       `personas/edge/${persona.id}`,
+      'paper/i9/normal',
+      'paper/m13/normal',
       'files/export/conversations',
       'files/export/key-times',
     ),

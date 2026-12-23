@@ -44,6 +44,7 @@ test(
   'time completes each Exchange by itself, counted from its own start',
   {
     annotation: covers(
+      'paper/m4/normal',
       'triggers/time/normal',
       'triggers/time/own-start',
       'triggers/conditions/first',
@@ -152,6 +153,8 @@ test(
   'evaluators judge the conversation until a criterion is met',
   {
     annotation: covers(
+      'paper/m4/normal',
+      'paper/m5/normal',
       'triggers/criterion/normal',
       'triggers/criterion/no',
       'triggers/criterion/several',

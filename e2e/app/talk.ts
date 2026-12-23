@@ -27,16 +27,27 @@ export class Talk {
     private readonly app: App,
     readonly exchange: string,
     private readonly participant: string,
+    /** The id of the Interviewer. */
+    readonly interviewer: string,
   ) {}
 
-  /** Starts a conversation with an Interviewer that uses this model. */
-  static async start(app: App, model: ModelPlan): Promise<Talk> {
+  /**
+   * Starts a conversation in an Experiment of its own, with an Interviewer
+   * that uses this model, or with one that exists already.
+   */
+  static async start(
+    app: App,
+    model: ModelPlan,
+    interviewer?: string,
+  ): Promise<Talk> {
     const [description, experimentPrompt, interactionPrompt, exchangePrompt] =
       Talk.LAYERS;
-    const assistant = await make.assistant(app, 'Lake interviewer', {
-      description,
-      ...model,
-    });
+    const assistant =
+      interviewer ??
+      (await make.assistant(app, 'Lake interviewer', {
+        description,
+        ...model,
+      }));
     const exchangeTemplate = await make.exchangeTemplate(app, 'What they saw', {
       assistant,
       instructions: exchangePrompt,
@@ -59,7 +70,7 @@ export class Talk {
         WHERE interaction.experimentId = ?`,
       experiment,
     );
-    return new Talk(app, id, participant);
+    return new Talk(app, id, participant, assistant);
   }
 
   /** Sends a reply, and waits for what the app makes of it. */
