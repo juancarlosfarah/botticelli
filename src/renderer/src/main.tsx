@@ -50,7 +50,6 @@ import Interaction from './components/interaction/Interaction';
 import InteractionTemplate from './components/interaction/InteractionTemplate';
 import InteractionTemplates from './components/interaction/InteractionTemplates';
 import Interactions from './components/interaction/Interactions';
-import NewInteraction from './components/interaction/NewInteraction';
 import NewInteractionTemplate from './components/interaction/NewInteractionTemplate';
 import ParticipantInteraction from './components/interaction/ParticipantInteraction';
 import LanguageModelProviders from './components/llm/LanguageModelProviders';
@@ -136,10 +135,6 @@ const router = createHashRouter([
       {
         path: 'interactions',
         element: <Interactions />,
-      },
-      {
-        path: 'interactions/new',
-        element: <NewInteraction />,
       },
       {
         path: 'interactions/:interactionId',

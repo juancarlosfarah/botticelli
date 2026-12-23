@@ -203,8 +203,6 @@ const INSTANCES: Kind[] = [
     about: byQuery,
     make: async (app, _name, { email } = {}) =>
       (await running(app, email as string)).interaction,
-    values: async (app) => ({ exchanges: [(await running(app)).exchanges[0]] }),
-    links: { exchanges: 'SELECT id FROM exchange WHERE interactionId = ?' },
   },
   {
     channel: 'exchange',

@@ -12,12 +12,10 @@ import {
   GET_MANY_INTERACTIONS_CHANNEL,
   GET_ONE_INTERACTION_CHANNEL,
   PATCH_ONE_INTERACTION_CHANNEL,
-  POST_ONE_INTERACTION_CHANNEL,
 } from '@shared/channels';
 import { START_INTERACTION_CHANNEL } from '@shared/channels';
 import { SET_CURRENT_EXCHANGE_CHANNEL } from '@shared/channels';
 import Interaction from '@shared/interfaces/Interaction';
-import { NewInteractionParams } from '@shared/interfaces/Interaction';
 import { GetOneInteractionParams } from '@shared/interfaces/Interaction';
 import { SetCurrentExchangeParams } from '@shared/interfaces/Interaction';
 import log from 'electron-log/renderer';
@@ -66,37 +64,6 @@ export const fetchInteractions = createAsyncThunk(
     return response;
   },
 );
-export const saveNewInteraction = createAsyncThunk<
-  Interaction,
-  NewInteractionParams
->(
-  'interactions/saveNewInteraction',
-  async ({
-    name,
-    description,
-    // modelInstructions,
-    // participantInstructions,
-    // experiment,
-    // template,
-    // participant,
-    exchanges,
-    email,
-  }) => {
-    const response = await IpcService.send<
-      { interaction: Interaction },
-      { email: string }
-    >(POST_ONE_INTERACTION_CHANNEL, {
-      params: {
-        name,
-        description,
-        exchanges,
-        email,
-      },
-    });
-    return found(response);
-  },
-);
-
 export const startInteraction = createAsyncThunk<Interaction, string>(
   'interactions/startInteraction',
   async (id) => {
@@ -198,10 +165,6 @@ const interactionsSlice = createSlice({
         state.statusById[id] = 'succeeded';
       })
 
-      .addCase(saveNewInteraction.fulfilled, (state, action) => {
-        const interaction = action.payload;
-        interactionsAdapter.addOne(state, interaction);
-      })
       .addCase(startInteraction.fulfilled, (state, action) => {
         interactionsAdapter.setOne(state, action.payload);
         state.status = 'idle';

@@ -1044,16 +1044,6 @@
           }
         },
         {
-          "id": "interactions-new",
-          "name": "New: an Interaction",
-          "source": "src/renderer/src/components/interaction/NewInteraction.tsx",
-          "route": "/interactions/new",
-          "cases": {
-            "normal": "Everything that is filled in is stored.",
-            "taken": "It takes nothing away from the interviews of the participants."
-          }
-        },
-        {
           "id": "interactions-page",
           "name": "The page of an Interaction",
           "source": "src/renderer/src/components/interaction/Interaction.tsx",
@@ -1718,19 +1708,6 @@
             "normal": "It answers with everything that the researcher has made, and nothing that somebody else has.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-email": "Without an e-mail address: the list is empty."
-          }
-        },
-        {
-          "id": "interaction:post:one",
-          "name": "Make an Interaction",
-          "source": "src/main/channels/interaction/PostOneInteractionChannel.ts",
-          "cases": {
-            "normal": "It stores everything that it is given.",
-            "no-parameters": "Without any parameters: it answers, and changes nothing.",
-            "no-email": "Without an e-mail address: nothing is stored.",
-            "wrong-email": "With something that is no e-mail address: nothing is stored.",
-            "left-out": "What is left out stays empty.",
-            "unknown-reference": "A reference to something that does not exist is not stored."
           }
         },
         {
