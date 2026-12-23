@@ -84,7 +84,7 @@ export const make = {
     const id = await makeExchangeTemplate(app, name, values);
     // the known bug `same-channel-twice`: the handler for changes runs as well
     expect((await app.takeErrors()).join()).toContain(
-      'PatchOneExchangeTemplateChannel',
+      'not allowed for the update method',
     );
     return id;
   },
