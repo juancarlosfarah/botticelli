@@ -150,17 +150,6 @@ jobs:
       - name: Build
         run: yarn electron-vite build
 
-      # On GitHub's macOS runners, a disk image can stay busy for longer than
-      # electron-builder 24 waits to detach it, which failed the DMG now and
-      # then. This puts scripts/hdiutil-retry.sh first on PATH as hdiutil, for
-      # the next steps: it tries such a detach again for up to a minute.
-      - name: Give busy disk images more time to detach
-        if: matrix.os == 'mac'
-        run: |
-          mkdir -p "$RUNNER_TEMP/hdiutil-retry"
-          install -m 755 scripts/hdiutil-retry.sh "$RUNNER_TEMP/hdiutil-retry/hdiutil"
-          echo "$RUNNER_TEMP/hdiutil-retry" >> "$GITHUB_PATH"
-
       - name: Package
         env:
           SECRET_MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
