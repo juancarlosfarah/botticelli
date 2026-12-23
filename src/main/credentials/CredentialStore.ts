@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import log from 'electron-log/main';
 import { promises as fs } from 'fs';
 import path from 'path';
 
@@ -76,6 +77,27 @@ export class CredentialStore {
     await fs.chmod(this.file, 0o600);
   }
 
+  /** Encrypts a key for the file, but never without secure storage. */
+  private async encrypt(secret: string): Promise<string> {
+    if (!(await this.cipher.isAvailable())) {
+      throw new SecureStorageUnavailableError();
+    }
+    return (await this.cipher.encrypt(secret)).toString('base64');
+  }
+
+  private async decrypt(entry: StoredEntry): ReturnType<Cipher['decrypt']> {
+    try {
+      return await this.cipher.decrypt(Buffer.from(entry.value, 'base64'));
+    } catch (error) {
+      // ask only now: the app finds out by encrypting something, and a key can
+      // be read even if that fails
+      if (!(await this.cipher.isAvailable())) {
+        throw new SecureStorageUnavailableError();
+      }
+      throw error;
+    }
+  }
+
   /** Encrypts and saves a key, replacing any key saved under the same id. */
   set(id: string, secret: string): Promise<void> {
     return this.exclusive(async () => {
@@ -83,12 +105,10 @@ export class CredentialStore {
       if (!value) {
         throw new Error('The API key is empty.');
       }
-      if (!(await this.cipher.isAvailable())) {
-        throw new SecureStorageUnavailableError();
-      }
+      const encrypted = await this.encrypt(value);
       const data = await this.read();
       data.entries[id] = {
-        value: (await this.cipher.encrypt(value)).toString('base64'),
+        value: encrypted,
         updatedAt: new Date().toISOString(),
       };
       await this.write(data);
@@ -103,16 +123,21 @@ export class CredentialStore {
       if (!entry) {
         return null;
       }
-      if (!(await this.cipher.isAvailable())) {
-        throw new SecureStorageUnavailableError();
-      }
-      const { result, shouldReEncrypt } = await this.cipher.decrypt(
-        Buffer.from(entry.value, 'base64'),
-      );
+      const { result, shouldReEncrypt } = await this.decrypt(entry);
       if (shouldReEncrypt) {
-        // the same key, encrypted with the operating system's new one
-        entry.value = (await this.cipher.encrypt(result)).toString('base64');
-        await this.write(data);
+        // the same key, encrypted with the operating system's new one. If that
+        // fails, the key is still good, and a participant may be waiting for
+        // the reply it is for: return it, and try again at the next read
+        try {
+          entry.value = await this.encrypt(result);
+          await this.write(data);
+        } catch (error) {
+          // the error could quote the key
+          const reason = String(error).split(result).join('[redacted]');
+          log.warn(
+            `[credentials] could not encrypt a saved API key again: ${reason}`,
+          );
+        }
       }
       return result;
     });

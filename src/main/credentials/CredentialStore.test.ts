@@ -3,13 +3,16 @@
 import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   Cipher,
   CredentialStore,
   SecureStorageUnavailableError,
 } from './CredentialStore';
+
+const log = vi.hoisted(() => ({ warn: vi.fn() }));
+vi.mock('electron-log/main', () => ({ default: log }));
 
 // stands in for Electron's safeStorage: reversible, and never the plain text.
 // `systemKey` stands for the operating system's key: what was encrypted with
@@ -34,6 +37,7 @@ describe('CredentialStore', () => {
   let file: string;
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     folder = await fs.mkdtemp(
       path.join(os.tmpdir(), 'botticelli-credentials-'),
     );
@@ -88,6 +92,73 @@ describe('CredentialStore', () => {
     // read again, it is left as it is
     expect(await store.get('openai')).toBe(SECRET);
     expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual(after);
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+
+  it('returns a key that it cannot encrypt again, and tries again later', async () => {
+    await new CredentialStore(file, fakeCipher()).set('openai', SECRET);
+    const before = await fs.readFile(file, 'utf8');
+
+    const cipher = fakeCipher(true, 'new');
+    vi.spyOn(cipher, 'encrypt').mockRejectedValueOnce(
+      new Error(`cannot encrypt ${SECRET}`),
+    );
+    const store = new CredentialStore(file, cipher);
+    expect(await store.get('openai')).toBe(SECRET);
+    expect(await fs.readFile(file, 'utf8')).toBe(before);
+    // the log says what went wrong, without the key
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn.mock.calls[0][0]).toContain('cannot encrypt [redacted]');
+    expect(log.warn.mock.calls[0][0]).not.toContain(SECRET);
+
+    expect(await store.get('openai')).toBe(SECRET);
+    expect(await fs.readFile(file, 'utf8')).not.toBe(before);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns a key that it cannot save again, and tries again later', async () => {
+    await new CredentialStore(file, fakeCipher()).set('openai', SECRET);
+    const before = await fs.readFile(file, 'utf8');
+
+    // a folder where the store writes first makes writing fail on any system
+    const inTheWay = `${file}.${process.pid}.tmp`;
+    await fs.mkdir(inTheWay);
+    const store = new CredentialStore(file, fakeCipher(true, 'new'));
+    expect(await store.get('openai')).toBe(SECRET);
+    expect(await fs.readFile(file, 'utf8')).toBe(before);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn.mock.calls[0][0]).not.toContain(SECRET);
+
+    await fs.rmdir(inTheWay);
+    expect(await store.get('openai')).toBe(SECRET);
+    expect(await fs.readFile(file, 'utf8')).not.toBe(before);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('never encrypts a key again without secure storage', async () => {
+    await new CredentialStore(file, fakeCipher()).set('openai', SECRET);
+    const before = await fs.readFile(file, 'utf8');
+
+    const store = new CredentialStore(file, fakeCipher(false, 'new'));
+    expect(await store.get('openai')).toBe(SECRET);
+    expect(await fs.readFile(file, 'utf8')).toBe(before);
+  });
+
+  it('says so when a key cannot be read without secure storage', async () => {
+    await new CredentialStore(file, fakeCipher()).set('openai', SECRET);
+    const unreadable = (available: boolean): CredentialStore =>
+      new CredentialStore(file, {
+        ...fakeCipher(available),
+        decrypt: async (): ReturnType<Cipher['decrypt']> => {
+          throw new Error('cannot decrypt');
+        },
+      });
+    await expect(unreadable(false).get('openai')).rejects.toBeInstanceOf(
+      SecureStorageUnavailableError,
+    );
+    await expect(unreadable(true).get('openai')).rejects.toThrow(
+      'cannot decrypt',
+    );
   });
 
   it('refuses to save keys without secure storage', async () => {
