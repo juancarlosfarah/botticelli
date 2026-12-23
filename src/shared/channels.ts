@@ -125,7 +125,8 @@ export const ADD_EXPERIMENT_PARTICIPANTS_CHANNEL =
   'experiment:participants:add';
 
 export const POST_ONE_EXCHANGE_TEMPLATE_CHANNEL = 'exchange:template:post:one';
-export const PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL = 'exchange:template:post:one';
+export const PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL =
+  'exchange:template:patch:one';
 
 export const GET_ONE_EXCHANGE_TEMPLATE_CHANNEL = 'exchange:template:get:one';
 export const GET_MANY_EXCHANGE_TEMPLATES_CHANNEL = 'exchange:template:get:many';

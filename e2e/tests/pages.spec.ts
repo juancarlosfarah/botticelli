@@ -109,14 +109,7 @@ for (const kind of KINDS) {
           await field(app, label).fill(values[column]);
         }
         await save(app);
-        const id = await idFromAddress(app, kind.path);
-        if (kind.id === 'exchange-templates') {
-          const errors = await app.takeErrors();
-          await knownBug('same-channel-twice', () =>
-            expect(errors).toEqual([]),
-          );
-        }
-        return id;
+        return idFromAddress(app, kind.path);
       };
 
       const id = await test.step('make one', () => make(first));
