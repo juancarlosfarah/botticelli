@@ -48,6 +48,26 @@ const made = (
 
 const base64 = (text: string): string => Buffer.from(text).toString('base64');
 
+/** What `run.mjs` makes of these results. */
+function reportOf(
+  results: string,
+  computers = 1,
+): { problems: string[]; entry: Record<string, unknown>; page: string } {
+  const program = `
+    import { report } from ${JSON.stringify(REPORT)};
+    report(process.argv[1], Number(process.argv[2]));
+  `;
+  execFileSync(
+    process.execPath,
+    ['--input-type=module', '--eval', program, results, String(computers)],
+    { cwd: path.join(__dirname, '..', '..') },
+  );
+  const read = (name: string): string =>
+    fs.readFileSync(path.join(results, name), 'utf8');
+  const { problems, entry } = JSON.parse(read('summary.json'));
+  return { problems, entry, page: read('dashboard.html') };
+}
+
 test('the dashboard shows every kind of result', () => {
   // not among the results of this run, whose report would count them as well
   const folder = makeTestFolder();
@@ -65,8 +85,6 @@ test('the dashboard shows every kind of result', () => {
     partial: true,
     asleep: 132,
   });
-  const screenshot = path.join(folder, 'screenshot.png');
-  fs.writeFileSync(screenshot, 'a picture');
   write('tests.json', {
     errors: [{ message: 'broken.spec.ts has a typing error' }],
     suites: [
@@ -84,7 +102,7 @@ test('the dashboard shows every kind of result', () => {
               error: 'expected <b>this</b>',
               attachments: [
                 { name: 'app log', body: base64('the log of the first try') },
-                { name: 'screenshot', path: screenshot },
+                { name: 'screenshot', body: base64('a picture') },
               ],
             },
             { status: 'failed', error: 'the second try' },
@@ -92,11 +110,7 @@ test('the dashboard shows every kind of result', () => {
           made('one that never ends', 'unexpected', [], {
             status: 'timedOut',
             error: 'it took too long',
-            attachments: [
-              { name: 'app log', body: '' },
-              // on another computer
-              { name: 'screenshot', path: '/nowhere/screenshot-2.png' },
-            ],
+            attachments: [{ name: 'app log', body: '' }],
           }),
           made(
             'one that needs a second try',
@@ -116,22 +130,7 @@ test('the dashboard shows every kind of result', () => {
     ],
   });
 
-  execFileSync(
-    process.execPath,
-    [
-      '--input-type=module',
-      '--eval',
-      `import { report } from ${JSON.stringify(
-        REPORT,
-      )}; report(process.argv[1]);`,
-      results,
-    ],
-    { cwd: path.join(__dirname, '..', '..') },
-  );
-
-  const { problems, entry } = JSON.parse(
-    fs.readFileSync(path.join(results, 'summary.json'), 'utf8'),
-  );
+  const { problems, entry, page } = reportOf(results);
   expect(problems).toEqual([
     'A test file did not load: broken.spec.ts has a typing error',
     'Failed: one that fails',
@@ -146,7 +145,6 @@ test('the dashboard shows every kind of result', () => {
     skipped: 1,
   });
 
-  const page = fs.readFileSync(path.join(results, 'dashboard.html'), 'utf8');
   for (const shown of [
     '4 problems',
     'The computer slept for 2 min 12 s during this run.',
@@ -161,4 +159,53 @@ test('the dashboard shows every kind of result', () => {
   }
   // needs nothing from anywhere else
   expect(page).not.toMatch(/<(script|link|img)[^>]+(src|href)="(?!data:)/);
+});
+
+test('the results of several computers make one dashboard', () => {
+  const results = makeTestFolder();
+  const flaky = made(
+    'one that needs a second try',
+    'flaky',
+    [],
+    { status: 'failed', error: 'only the first time' },
+    { status: 'passed' },
+  );
+  const passed = made('one that passes', 'expected', [], { status: 'passed' });
+  const parts = [
+    { platform: 'linux', seconds: 200, specs: [passed] },
+    { platform: 'win32', seconds: 300, specs: [flaky] },
+  ];
+  for (const [n, { platform, seconds, specs }] of parts.entries()) {
+    const folder = path.join(results, `computer-${n}`);
+    fs.mkdirSync(folder);
+    const write = (name: string, content: unknown): void =>
+      fs.writeFileSync(path.join(folder, name), JSON.stringify(content));
+    write('run.json', {
+      startedAt: '2026-12-24T09:00:00.000Z',
+      commit: '0123456789abcdef',
+      platform,
+      arch: 'x64',
+      seconds,
+      partial: true,
+    });
+    write('tests.json', {
+      errors: [],
+      suites: [{ title: 'made-up.spec.ts', file: 'made-up.spec.ts', specs }],
+    });
+  }
+
+  const { problems, entry, page } = reportOf(results, 3);
+  expect(problems).toEqual([
+    'Only 2 of 3 parts left results.',
+    'Flaky, passed only when tried again: one that needs a second try (Windows)',
+  ]);
+  expect(entry).toMatchObject({
+    platforms: ['Linux', 'Windows'],
+    passed: 1,
+    flaky: 1,
+    // they work at the same time
+    seconds: 300,
+  });
+  const [, header] = page.split(/<\/?header>/);
+  expect(header).toContain('Linux (x64), Windows (x64) · took 5 min');
 });

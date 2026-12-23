@@ -57,9 +57,9 @@ and how often they pause and correct themselves, is invented, because the study'
 All numbers are in [`personas/ranges.json`](personas/ranges.json). What the personas say was written for the
 tests, about a walk around a lake.
 
-The others do what the study's participants did not, at least not that we know: they send nothing, write
-hundreds of words, paste, use other scripts, do not wait for answers, try to give the Interviewer another task,
-or leave again and again.
+The others are there for the edge cases, whatever the study's participants may have done: they send nothing,
+write hundreds of words, paste, use other scripts, do not wait for answers, try to give the Interviewer another
+task, or leave again and again.
 
 Every persona presses its keys one by one, with the same rhythm in every run and all waits shortened by the
 same factor, so that the recording of key presses is tested as well.
@@ -86,6 +86,9 @@ A run fails if a test fails or passes only when tried again, or if one of the me
 `minimum.json`. Raise those numbers when the measures go up. Code that cannot be covered is listed with its
 reason in `coverage/gaps.json`, and shown on the dashboard. Comments that hide code from the count are not
 used.
+
+In CI, several computers share the tests of each system. The last job joins their results, so that the measures
+and the minimum are those of the whole suite. Its dashboard is the artifact `e2e-dashboard` of the workflow run.
 
 ## Real providers
 

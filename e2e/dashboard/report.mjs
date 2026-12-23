@@ -76,18 +76,11 @@ function endToEndTests(folder, platform) {
           const found = failure?.attachments.find(
             (candidate) => candidate.name === name,
           );
-          if (!found) return null;
-          // which can be empty
-          if (found.body !== undefined)
-            return Buffer.from(found.body, 'base64');
-          // written by another computer, when the parts of a CI run are joined
-          const file = fs.existsSync(found.path)
-            ? found.path
-            : path.join(folder, 'attachments', path.basename(found.path));
-          return fs.existsSync(file) ? fs.readFileSync(file) : null;
+          // empty if the app wrote nothing
+          return found ? Buffer.from(found.body, 'base64') : null;
         };
         tests.push({
-          name: [...titles, spec.title].join(' › '),
+          name: [...titles, spec.title].filter(Boolean).join(' › '),
           file: `e2e/tests/${spec.file}`,
           line: spec.line,
           platform,
@@ -196,15 +189,19 @@ const share = ({ total, covered }) => (total ? (100 * covered) / total : 100);
 export const percent = (value) =>
   value === 100 ? '100%' : `${(Math.floor(value * 10) / 10).toFixed(1)}%`;
 
-export function report(results) {
+export function report(results, computers = 1) {
   const parts = findAll(results, 'run.json').map((folder) => ({
     folder,
     ...readJson(path.join(folder, 'run.json')),
   }));
   const [first] = parts;
   const platformOf = ({ platform }) => PLATFORMS[platform] ?? platform;
+  const platforms = [...new Set(parts.map(platformOf))];
 
   const problems = [];
+  if (parts.length < computers) {
+    problems.push(`Only ${parts.length} of ${computers} parts left results.`);
+  }
   const tests = [];
   const units = [];
   for (const part of parts) {
@@ -226,10 +223,11 @@ export function report(results) {
 
   const count = (list, state) =>
     list.filter((test) => test.state === state).length;
-  for (const { name, state } of [...tests, ...units]) {
-    if (state === 'failed') problems.push(`Failed: ${name}`);
+  for (const { name, state, platform } of [...tests, ...units]) {
+    const which = platforms.length > 1 ? `${name} (${platform})` : name;
+    if (state === 'failed') problems.push(`Failed: ${which}`);
     if (state === 'flaky')
-      problems.push(`Flaky, passed only when tried again: ${name}`);
+      problems.push(`Flaky, passed only when tried again: ${which}`);
   }
 
   // a part of the suite says nothing about what the rest covers
@@ -237,7 +235,6 @@ export function report(results) {
     !tests.length || !units.length || parts.some((part) => part.partial);
 
   const bugs = knownBugs();
-  const platforms = [...new Set(parts.map(platformOf))];
   const matrix = matrixResults(
     data('matrix', 'matrix.json'),
     tests,
@@ -303,7 +300,8 @@ export function report(results) {
     flaky: count(tests, 'flaky'),
     knownBugs: count(tests, 'known bug'),
     skipped: count(tests, 'skipped') + count(units, 'skipped'),
-    seconds: Math.round(tests.reduce((sum, { seconds }) => sum + seconds, 0)),
+    // the systems run at the same time
+    seconds: Math.max(0, ...parts.map(({ seconds = 0 }) => seconds)),
   };
   const historyFile = path.join(e2e, '.history', 'runs.json');
   const history = fs.existsSync(historyFile) ? readJson(historyFile) : [];
