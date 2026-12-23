@@ -16,8 +16,5 @@ export interface BotticelliIpc {
 declare global {
   interface Window {
     electron: { ipcRenderer: BotticelliIpc };
-    languageChange?: {
-      language(callback: (language: string) => void): void;
-    };
   }
 }

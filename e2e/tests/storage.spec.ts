@@ -56,6 +56,10 @@ function without(
 
 test.describe('with interviews in two Experiments', () => {
   test.use(on('june-2025'));
+  // the researcher of this database had chosen French
+  test.beforeEach(({ app }) =>
+    app.database.change("UPDATE setting SET language = 'en'"),
+  );
 
   test(
     'an Experiment is deleted with its interviews, and nothing else',

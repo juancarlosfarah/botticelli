@@ -6,15 +6,18 @@ import {
   createSelector,
   createSlice,
 } from '@reduxjs/toolkit';
-import { RootState } from '@renderer/store';
+import { AppDispatch, RootState } from '@renderer/store';
 import {
   GET_MANY_SETTINGS_CHANNEL,
   PATCH_ONE_SETTING_CHANNEL,
 } from '@shared/channels';
+import Language from '@shared/enums/Language';
 import Setting, { PatchOneSettingParams } from '@shared/interfaces/Setting';
 import log from 'electron-log/renderer';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
+import { showLanguage, shownLanguage } from '../../services/language';
 import { selectCurrentUser } from '../user/UsersSlice';
 
 const settingsAdapter = createEntityAdapter<Setting>({
@@ -37,20 +40,26 @@ export const fetchSettings = createAsyncThunk<
   return response;
 });
 
-export const editSetting = createAsyncThunk<
-  Setting,
-  PatchOneSettingParams,
-  { rejectValue: string }
->('settings/editSetting', async (params, { rejectWithValue }) => {
-  const response = await IpcService.send<
-    Setting & { error?: string },
-    PatchOneSettingParams
-  >(PATCH_ONE_SETTING_CHANNEL, { params });
-  if (response?.error) {
-    return rejectWithValue(response.error);
-  }
-  return response;
-});
+export const editSetting = createAsyncThunk<Setting, PatchOneSettingParams>(
+  'settings/editSetting',
+  async (params) => {
+    const response = await IpcService.send<Setting, PatchOneSettingParams>(
+      PATCH_ONE_SETTING_CHANNEL,
+      // the language in use is saved, too, if no other one is chosen
+      { params: { ...params, language: params.language ?? shownLanguage() } },
+    );
+    return found(response);
+  },
+);
+
+/** Shows another language, and saves it for the researcher who is signed in. */
+export const chooseLanguage =
+  (language: Language) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    await showLanguage(language);
+    const email = selectCurrentUser(getState());
+    if (email) await dispatch(editSetting({ email, language }));
+  };
 
 // slice
 const settingsSlice = createSlice({

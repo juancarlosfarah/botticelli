@@ -56,6 +56,7 @@ import ParticipantInteraction from './components/interaction/ParticipantInteract
 import LanguageModelProviders from './components/llm/LanguageModelProviders';
 import SetUpLanguageModel from './components/llm/SetUpLanguageModel';
 import EditSettings from './components/settings/EditSettings';
+import LanguageKeeper from './components/settings/LanguageKeeper';
 import Setting from './components/settings/Setting.tsx';
 import SetUp from './components/setup/SetUp';
 import EditSimulation from './components/simulation/EditSimulation.tsx';
@@ -378,7 +379,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               }
             }}
           >
-            <Suspense fallback={<div>Loading...</div>}>
+            <LanguageKeeper />
+            {/* until the texts of the language are loaded */}
+            <Suspense fallback={null}>
               <RouterProvider router={router} />
             </Suspense>
           </PersistGate>

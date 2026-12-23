@@ -2066,6 +2066,16 @@
           }
         },
         {
+          "id": "language:change",
+          "name": "Show the menu in another language",
+          "source": "src/main/channels/settings/ChangeLanguageChannel.ts",
+          "cases": {
+            "normal": "The menu is in the language that the interface asks for.",
+            "no-parameters": "Without any parameters: it answers, and changes nothing.",
+            "unknown-language": "With a language that the app does not have: it answers, and changes nothing."
+          }
+        },
+        {
           "id": "preferences:set",
           "name": "Change a preference of the app",
           "source": "src/main/channels/setup/SetupChannels.ts",
@@ -2475,12 +2485,15 @@
         {
           "id": "language",
           "name": "The language of the interface",
-          "source": "src/renderer/src/App.tsx",
+          "source": "src/renderer/src/components/settings/LanguageKeeper.tsx",
           "cases": {
             "page": "A language that is chosen on the settings page shows at once.",
             "saved": "A language that is saved with the other settings shows at once.",
             "restart": "It is still there after a restart.",
+            "own": "Each researcher finds the language again that they chose.",
             "offered": "Only languages that the interface has can be chosen.",
+            "unknown": "A saved language that the interface does not have is ignored.",
+            "meanwhile-editing": "A language that is chosen in the menu leaves alone what is being typed.",
             "interview": "Participants read their screens in the chosen language.",
             "afterwards": "After an interview, the language is still the one that was chosen.",
             "meanwhile": "A language that is chosen in the menu during an interview shows at once.",

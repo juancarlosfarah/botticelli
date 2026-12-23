@@ -1,7 +1,0 @@
-{
-  "id": "saved-language-has-no-effect",
-  "title": "The language saved with the settings has no effect",
-  "cases": ["settings/language/saved", "settings/language/restart"],
-  "effect": "Under \"Edit Settings\", French can be chosen and saved, but the interface stays in English. A language that is chosen on the settings page itself works, but only until the app is closed.",
-  "fix": "Use the saved language after signing in and after each change, and save the one that is chosen on the settings page."
-}

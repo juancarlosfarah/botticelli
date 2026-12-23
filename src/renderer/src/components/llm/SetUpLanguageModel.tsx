@@ -120,14 +120,13 @@ function SetUpLanguageModelForm(): ReactElement {
       setApiKey('');
     }
     if (currentUser) {
-      const result = await dispatch(
-        editSetting({ email: currentUser, defaultModel: settings }),
-      );
-      if (editSetting.rejected.match(result)) {
-        setStatus({
-          kind: 'error',
-          message: result.payload ?? t('Could not save the default model.'),
-        });
+      try {
+        await dispatch(
+          editSetting({ email: currentUser, defaultModel: settings }),
+        ).unwrap();
+      } catch (error) {
+        const { message = '' } = error as Error;
+        setStatus({ kind: 'error', message: t(message) });
         return;
       }
     }
