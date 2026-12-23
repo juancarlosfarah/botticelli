@@ -134,6 +134,20 @@ describe('chronological', () => {
   });
 });
 
+describe('a message without a sender', () => {
+  // an Exchange without an Interviewer opens with one
+  const cue = { id: 'm0', content: 'Please describe it.', sender: null };
+  const reply = { id: 'm1', content: 'It was cold.', sender: participant };
+
+  it('is the cue, not a reply of the participant', () => {
+    expect(countParticipantReplies([cue])).toBe(0);
+    expect(countParticipantReplies([cue, reply])).toBe(1);
+    expect(toTranscript([cue, reply])).toBe(
+      'Assistant: Please describe it.\n\nParticipant: It was cold.\n\n',
+    );
+  });
+});
+
 describe('countParticipantReplies', () => {
   it('counts messages not sent by an assistant', () => {
     expect(countParticipantReplies(messages)).toBe(1);

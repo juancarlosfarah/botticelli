@@ -482,8 +482,8 @@ test(
     await expect
       .poll(async () => (await storedExchanges(app))[0].messages.length)
       .toBe(2);
-    await knownBug('cue-counts-as-a-reply', () =>
-      staysHidden(doneButton(app), 3_000),
-    );
+    await staysHidden(doneButton(app));
+    await rate(app, 4);
+    await expect(doneButton(app)).toBeVisible();
   },
 );
