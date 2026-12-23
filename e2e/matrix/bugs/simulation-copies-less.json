@@ -1,7 +1,0 @@
-{
-  "id": "simulation-copies-less",
-  "title": "Simulations lose some of the settings",
-  "cases": ["screens/simulations-new/choices"],
-  "effect": "The copies of the Exchanges that a Simulation makes have neither the input type nor the time after which the Trigger fires.",
-  "fix": "Make the copies with the function that Experiments use."
-}

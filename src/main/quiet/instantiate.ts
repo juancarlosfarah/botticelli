@@ -10,23 +10,27 @@ import { Experiment } from '../entity/Experiment';
 import { Interaction } from '../entity/Interaction';
 import { InteractionTemplate } from '../entity/InteractionTemplate';
 import { Message } from '../entity/Message';
+import { Simulation } from '../entity/Simulation';
 
 /**
  * Creates one participant's Interaction from an Interaction template: a copy
  * of the template's settings, and one Exchange per Exchange template, in
- * order, linked through `next`, each opening with its cue. The template must
- * be loaded with its Exchange templates (and their Triggers).
+ * order, linked through `next`, each opening with its cue. The Interaction
+ * belongs to an Experiment or to a Simulation. The template must be loaded
+ * with its Exchange templates (and their Triggers).
  */
 export async function instantiateInteraction(
   manager: EntityManager,
   {
     experiment,
+    simulation,
     template,
     order,
     participant,
     email,
   }: {
-    experiment: Experiment;
+    experiment?: Experiment;
+    simulation?: Simulation;
     template: InteractionTemplate;
     order: number;
     participant: Agent;
@@ -42,7 +46,8 @@ export async function instantiateInteraction(
   interaction.participantInstructionsOnComplete =
     template.participantInstructionsOnComplete;
   interaction.template = template;
-  interaction.experiment = experiment;
+  if (experiment) interaction.experiment = experiment;
+  if (simulation) interaction.simulation = simulation;
   interaction.order = order;
   interaction.email = email;
   const savedInteraction = await manager.save(interaction);
