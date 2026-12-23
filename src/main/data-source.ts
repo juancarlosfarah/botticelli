@@ -31,13 +31,13 @@ import { SimulationInteractionTemplate } from './entity/SimulationInteractionTem
 import { Trigger } from './entity/Trigger';
 import { writeInTurn } from './utils/writeInTurn';
 
-const dbPath = app.isPackaged
+export const databasePath = app.isPackaged
   ? path.join(app.getPath('userData'), 'database.sqlite')
   : path.resolve('database.sqlite');
 
 export const AppDataSource = new DataSource({
   type: 'sqlite',
-  database: dbPath,
+  database: databasePath,
   synchronize: true,
   logging: false,
   entities: [
