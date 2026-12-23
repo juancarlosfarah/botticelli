@@ -14,6 +14,7 @@ import { IpcRequest } from '../../../shared/interfaces/IpcRequest';
 import { AppDataSource } from '../../data-source';
 import { Audio } from '../../entity/Audio';
 import { IpcChannel } from '../../interfaces/IpcChannel';
+import { findOne } from '../../utils/findOne';
 
 function moveAudioFile(audioId: string, messageId: string): Promise<string> {
   const initialFilePath = getUserAudioPath(`${audioId}_resampled.wav`);
@@ -78,36 +79,24 @@ export class PostManyAudiosChannel implements IpcChannel {
     // debug
     log.debug(`getting audios for message:`, message.id);
 
-    const audioRepository = AppDataSource.getRepository(Audio);
-    const messageRepository = AppDataSource.getRepository(Message);
-
-    const myMessage = await messageRepository.findOneBy({ id: message.id });
+    const reply = await findOne(Message, { id: message.id });
 
     const audios: Audio[] = [];
-    for (const audio of savedAudios) {
-      const audioEntity = await audioRepository.findOneBy({ id: audio.id });
-      if (audioEntity && myMessage) {
-        audios.push(audioEntity);
-        audioEntity.message = myMessage;
-        await audioRepository.save(audioEntity);
-        const targetDir = getUserAudioPath(myMessage.id);
-        const targetFilePath = path.join(targetDir, `${audioEntity.id}.webm`);
-        audioEntity.blobPath = targetFilePath;
-        const savedPath = await moveAudioFile(audioEntity.id, myMessage.id);
-        audioEntity.blobPath = savedPath;
-        log.debug('Moved audio to:', savedPath);
-
-        await messageRepository.save(myMessage);
-
-        log.debug('target dir ', targetDir);
-      } else {
-        log.debug('no audio or no message');
+    for (const { id } of savedAudios) {
+      const audio = await findOne(Audio, { id });
+      if (!audio || !reply) {
+        log.warn(`[${this.getName()}] no such recording or message`);
+        continue;
       }
+      // which reply it belongs to matters more than where its copy is
+      audio.message = reply;
+      await AppDataSource.manager.save(audio);
+      audio.blobPath = await moveAudioFile(id, reply.id);
+      audios.push(await AppDataSource.manager.save(audio));
     }
 
-    log.debug(`audios of length `, audios.length);
     // the message is the participant's words: log its id only
-    log.debug(`post audios message: ${myMessage?.id}`);
+    log.debug(`kept ${audios.length} recordings with message ${reply?.id}`);
 
     event.sender.send(request.responseChannel, instanceToPlain(audios));
   }

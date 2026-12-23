@@ -8,6 +8,8 @@ import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
 
+import { AppDataSource } from '../../data-source';
+import { Audio } from '../../entity/Audio';
 import { transcribeAudio } from '../../utils/transcribeAudio';
 
 export class GenerateAudioTranscriptonChannel implements IpcChannel {
@@ -36,6 +38,11 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
 
     try {
       const transcription = await transcribeAudio({ blobPath, audioId });
+      await AppDataSource.manager.update(
+        Audio,
+        { id: audioId },
+        { transcription },
+      );
       // the transcript is a participant's words: send it, never log it
       event.sender.send(
         request.responseChannel,

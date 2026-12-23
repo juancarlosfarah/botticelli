@@ -1,7 +1,0 @@
-{
-  "id": "recordings-lose-their-reply",
-  "title": "The database does not say which reply a recording belongs to",
-  "cases": ["voice/replies/linked", "entities/audio/stored"],
-  "effect": "After a voice reply is sent, its recordings are linked to it, but the next step removes the link again: `messageId` stays empty. The column for the text always holds the words \"initialTranscription\". Only the names of the folders on the disk show what belongs together.",
-  "fix": "Save the recording with its message, path and text, and do not save the message with its empty list of recordings."
-}

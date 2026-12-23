@@ -710,6 +710,10 @@ test(
       await ask(app, 'audios:post:many', params);
       const files = fs.readdirSync(path.join(folderOf(app), message.id));
       expect(files).toEqual([`${audio.id}.webm`]);
+      expect(await rowOf(app, 'audio', audio.id)).toMatchObject({
+        messageId: message.id,
+        blobPath: path.join(folderOf(app), message.id, files[0]),
+      });
     },
     'no-parameters': refuses('audios:post:many'),
     'unknown-recording': async (app) => {
@@ -784,6 +788,9 @@ test.describe('voice input', () => {
             participantId: NOTHING,
           });
           expect(reply).toBe('Tulips.');
+          expect(await rowOf(app, 'audio', audioId)).toMatchObject({
+            transcription: 'Tulips.',
+          });
         },
         'no-parameters': refuses(understand),
         'no-id': refuses(understand, {}),
