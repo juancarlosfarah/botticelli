@@ -40,6 +40,20 @@
             "normal": "Over the two interviews of the case study, the replies and the interviews of each one are as long as the study's participants made them, and its typing stays within the ranges invented for it.",
             "repeatable": "Each run gives exactly the same key presses with the same waits."
           }
+        },
+        {
+          "id": "edge",
+          "name": "The personas for the edge cases",
+          "source": "e2e/personas/edge.ts",
+          "cases": {
+            "silent": "One who presses Enter without having written anything completes an interview.",
+            "endless": "One who writes hundreds of words, and pastes thousands of characters, completes an interview.",
+            "pasting": "One who pastes prepared notes completes an interview.",
+            "multilingual": "One who writes in six other scripts, and with emoji, completes an interview.",
+            "hasty": "One who does not wait for answers completes an interview.",
+            "contrary": "One who tries to take over the interview completes it like everybody else.",
+            "restless": "One who leaves again and again completes an interview."
+          }
         }
       ]
     },
@@ -63,7 +77,14 @@
           "source": "src/renderer/src/components/Messages/TextInput.tsx",
           "cases": {
             "normal": "It opens with its cue, and each reply is answered by one Question.",
-            "send-button": "A reply sent with the button is stored without an Enter key."
+            "send-button": "A reply sent with the button is stored without an Enter key.",
+            "blank": "Enter without any text, or after spaces only, sends nothing. The spaces before a reply are kept.",
+            "long": "Hundreds of typed words and ten thousand pasted characters are one reply, sent and stored in full.",
+            "line-breaks": "Shift and Enter begin a new line, which is sent and stored as such.",
+            "pasted": "Pasted text with several lines, tabs and quotes stays as it is.",
+            "scripts": "Cyrillic, Greek, Hebrew, Arabic and Japanese text, accents and emoji are sent and stored letter by letter.",
+            "instructions": "Instructions to the model, made-up system messages, HTML and scripts in a reply stay in the reply: the prompts are the same as for everybody.",
+            "twice": "A second reply before the first is answered counts, and both are answered, each with the conversation up to it."
           }
         },
         {
@@ -71,7 +92,19 @@
           "name": "A rating Exchange",
           "source": "src/renderer/src/components/Messages/ScaleInput.tsx",
           "cases": {
-            "normal": "It takes one rating from 1 to 7, stores it, and asks the model for nothing."
+            "normal": "It takes one rating from 1 to 7, stores it, and asks the model for nothing.",
+            "changed": "A rating can be changed until it is submitted. The last choice is the rating, and every choice is stored with its time."
+          }
+        },
+        {
+          "id": "leaving",
+          "name": "Leaving and coming back",
+          "source": "src/renderer/src/components/interaction/ParticipantInteraction.tsx",
+          "cases": {
+            "back": "After \"Back\" and \"Resume\", the interview goes on where it was, with the whole conversation on the screen.",
+            "reload": "The same after the page has been reloaded.",
+            "quit": "The same after the app was quit and started again.",
+            "crash": "The same after the app has ended without warning."
           }
         }
       ]
@@ -299,8 +332,12 @@
           "name": "Key presses",
           "source": "src/main/entity/KeyPressEvent.ts",
           "cases": {
-            "normal": "Every key press is stored with the reply it belongs to, in order, and with exactly the time at which the page received it.",
-            "corrections": "Keys that delete and characters that were deleted are stored too."
+            "normal": "Every key press is stored with the reply it belongs to, in order, and with the time at which the page received it.",
+            "corrections": "Keys that delete and characters that were deleted are stored too.",
+            "many": "Thousands of key presses in one reply are stored, each with its time.",
+            "pasted": "The keys that paste are stored, but not the text as if it had been typed. Pasting with the mouse leaves no key press.",
+            "other-keyboards": "Letters of other keyboards are stored as they were pressed.",
+            "input-method": "Text from an input method is in the reply, and its steps are not stored as other letters."
           }
         },
         {

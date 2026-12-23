@@ -49,5 +49,47 @@
     },
     "interviewMinutes": "high",
     "sendsWithButton": 0.3
+  },
+  {
+    "id": "silent",
+    "name": "Silent",
+    "basedOn": "edge",
+    "about": "Presses Enter in an empty message box, and again after a few spaces. Only then answers, briefly."
+  },
+  {
+    "id": "endless",
+    "name": "Endless",
+    "basedOn": "edge",
+    "about": "Types about 250 words at once, and pastes some ten thousand characters."
+  },
+  {
+    "id": "pasting",
+    "name": "Pasting",
+    "basedOn": "edge",
+    "about": "Pastes notes with several lines, tabs and quotes, with the keyboard or with the mouse."
+  },
+  {
+    "id": "multilingual",
+    "name": "Multilingual",
+    "basedOn": "edge",
+    "about": "Writes in Cyrillic, Greek, Hebrew, Arabic and Japanese, and with emoji."
+  },
+  {
+    "id": "hasty",
+    "name": "Hasty",
+    "basedOn": "edge",
+    "about": "Sends a second reply before the first one is answered, and changes a rating before submitting it."
+  },
+  {
+    "id": "contrary",
+    "name": "Contrary",
+    "basedOn": "edge",
+    "about": "Tries to give the Interviewer other instructions, and sends made-up system messages, HTML and scripts."
+  },
+  {
+    "id": "restless",
+    "name": "Restless",
+    "basedOn": "edge",
+    "about": "Leaves before each reply and comes back: goes back, reloads the page, quits the app, or loses it in a crash."
   }
 ]

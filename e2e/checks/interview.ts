@@ -3,11 +3,12 @@
 import { expect } from '@playwright/test';
 
 import type { App } from '../app/app';
-import type {
-  HeldExchange,
-  HeldInteraction,
-  Participant,
-  Sent,
+import {
+  type HeldExchange,
+  type HeldInteraction,
+  type Participant,
+  type Sent,
+  messagesOf,
 } from '../app/interview';
 import { SPEED } from '../app/keyboard';
 import { API_KEY } from '../app/screens';
@@ -62,19 +63,21 @@ const answerOf = (call: ModelCall): string => {
   throw new Error('this call was answered with a failure');
 };
 
-/** The conversation as it was before the nth message was sent. */
-const historyBefore = ({ exchange, sent }: HeldExchange, n: number): Turn[] => [
-  ...(exchange.cue
-    ? [{ role: 'assistant' as const, content: exchange.cue }]
+/** The conversation as it was when the nth reply was sent. */
+const historyBefore = (held: HeldExchange, n: number): Turn[] => [
+  ...(held.exchange.cue
+    ? [{ role: 'assistant' as const, content: held.exchange.cue }]
     : []),
-  ...sent
-    .slice(0, n)
-    .flatMap(({ text, call }) => [
-      { role: 'user' as const, content: text },
-      ...(call
-        ? [{ role: 'assistant' as const, content: answerOf(call) }]
-        : []),
-    ]),
+  ...messagesOf(held)
+    .slice(0, held.sent[n].order.reply)
+    .map(({ item, isReply }) =>
+      isReply
+        ? { role: 'user' as const, content: item.text }
+        : {
+            role: 'assistant' as const,
+            content: answerOf(item.call as ModelCall),
+          },
+    ),
 ];
 
 /**
@@ -277,24 +280,28 @@ function expectExchange(
     });
   }
   const { provider, model, baseUrl } = exchange.interviewer.model;
-  let position = stored.messages.length - messages.length;
-  for (const [n, item] of sent.entries()) {
-    const reply = messages.shift() as StoredMessage;
-    expect(reply).toMatchObject({
-      role: 'participant',
-      content: item.text,
-      inputType: exchange.inputType,
-      generation: null,
-    });
-    expect(reply.createdAt).toBeGreaterThanOrEqual(item.from - CLOCKS_MS);
-    expectKeys(item, reply);
-    position += 1;
-    if (!item.call) continue;
+  const cues = stored.messages.length - messages.length;
+  const replies: StoredMessage[] = [];
+  for (const { item, n, isReply } of messagesOf(held)) {
+    const message = messages.shift() as StoredMessage;
+    if (isReply) {
+      expect(message).toMatchObject({
+        role: 'participant',
+        content: item.text,
+        inputType: exchange.inputType,
+        generation: null,
+      });
+      expect(message.createdAt).toBeGreaterThanOrEqual(item.from - CLOCKS_MS);
+      expectKeys(item, message);
+      replies.push(message);
+      continue;
+    }
 
-    const question = messages.shift() as StoredMessage;
+    const call = item.call as ModelCall;
+    const question = message;
     expect(question).toMatchObject({
       role: 'interviewer',
-      content: answerOf(item.call),
+      content: answerOf(call),
       keys: [],
     });
     const { requestedAt, respondedAt, ...generation } = question.generation ?? {
@@ -308,18 +315,22 @@ function expectExchange(
       parameters,
       ...(baseUrl ? { baseUrl } : {}),
       layers: layersOf(context),
-      historyMessageIds: stored.messages.slice(0, position).map(({ id }) => id),
+      // the cue, what was said before, and the reply itself
+      historyMessageIds: stored.messages
+        .slice(0, cues + item.order.reply + 1)
+        .map(({ id }) => id),
       ...(opened ? { notes: [expect.stringContaining(OPENING)] } : {}),
     });
-    expect(Date.parse(requestedAt)).toBeGreaterThanOrEqual(reply.createdAt);
+    expect(Date.parse(requestedAt)).toBeGreaterThanOrEqual(
+      replies[n].createdAt,
+    );
     expect(Date.parse(requestedAt)).toBeLessThanOrEqual(
-      item.call.receivedAt + CLOCKS_MS,
+      call.receivedAt + CLOCKS_MS,
     );
     expect(Date.parse(respondedAt)).toBeGreaterThanOrEqual(
-      item.call.receivedAt - CLOCKS_MS,
+      call.receivedAt - CLOCKS_MS,
     );
     expect(question.createdAt).toBe(Date.parse(respondedAt));
-    position += 1;
   }
   expect(messages, 'messages that nobody wrote').toEqual([]);
 
