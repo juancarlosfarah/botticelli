@@ -72,7 +72,7 @@ function sourceHash() {
       }),
     )
     .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.path, entry.name))
+    .map((entry) => path.join(entry.parentPath, entry.name))
     .sort();
   const settings = [
     'package.json',
