@@ -11,7 +11,7 @@ import { goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { translations } from '../checks/translations';
 import { oneInteraction, shortInterview } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 
 /** The app's window and its menu, and what is kept out of them. */
 
@@ -354,9 +354,7 @@ test(
     const titles = await app.electron.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows().map((window) => window.getTitle()),
     );
-    await knownBug('window-called-electron', () =>
-      expect(titles).toEqual(['Botticelli']),
-    );
+    expect(titles).toEqual(['Botticelli']);
   },
 );
 
