@@ -324,7 +324,6 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
         ...values,
       });
       expect(answered, 'an answer').toBe(true);
-      await app.takeErrors();
       const row = await rowOf(app, table, idOf(reply));
       for (const key of references) {
         if (!(key in links)) expect(row[`${key}Id`], key).toBeNull();
@@ -351,8 +350,6 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
         if (key in links) lists[key] = [value].flat().sort();
         else expected[`${key}Id` in row ? `${key}Id` : key] = value;
       }
-      // the known bug `same-channel-twice`: the handler for changes runs too
-      if (post === 'exchange:template:post:one') await app.takeErrors();
       expect(handedOut(row)).toMatchObject(expected);
       expect(await linked(app, id)).toEqual(lists);
     },
@@ -369,11 +366,8 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
 
   testIfAny(`${kind.channel}:delete:one`, deletesOne(kind));
 
-  const patch =
-    kind.channel === 'exchange:template'
-      ? channels.PATCH_ONE_EXCHANGE_TEMPLATE_CHANNEL
-      : `${kind.channel}:patch:one`;
-  testIfAny(`${kind.channel}:patch:one`, {
+  const patch = `${kind.channel}:patch:one`;
+  testIfAny(patch, {
     async normal(app) {
       const id = await kind.make(app, 'One');
       const reply = await expectChange(
