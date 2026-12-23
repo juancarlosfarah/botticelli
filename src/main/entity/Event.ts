@@ -18,7 +18,8 @@ export class Event {
   @Column()
   type: string;
 
-  @Column()
+  // named, because TypeORM cuts off the decimals of a plain `number`
+  @Column({ type: 'integer' })
   timestamp: number;
 
   @CreateDateColumn({ type: 'datetime' })
