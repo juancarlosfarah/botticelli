@@ -353,9 +353,7 @@ function expectExchange(
   const deciding = sent[fired.n];
   const startedAt = stored.startedAt as number;
   const completedAt = stored.completedAt as number;
-  // the page often asks twice to start an Exchange, and the later time stays:
-  // the known bug "time-moves"
-  expect(startedAt).toBeLessThanOrEqual(sent[0].until + CLOCKS_MS + 2_000);
+  expect(startedAt).toBeLessThanOrEqual(sent[0].until + CLOCKS_MS);
   expect(completedAt).toBeGreaterThanOrEqual(deciding.from - CLOCKS_MS);
   const after = sent[fired.n + 1];
   if (after) expect(completedAt).toBeLessThanOrEqual(after.from + CLOCKS_MS);

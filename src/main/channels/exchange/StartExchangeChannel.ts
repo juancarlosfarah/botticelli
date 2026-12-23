@@ -35,24 +35,18 @@ export class StartExchangeChannel extends StartChannel<Exchange> {
 
     const { id } = request.params;
 
-    const query = { id };
-
-    const repository = AppDataSource.getRepository(this.entity);
-    const instances = await repository.find({
-      where: {
-        ...query,
-      },
-      relations: { triggers: true, interaction: true },
-      take: 1,
-    });
-
-    const exchange = instances?.length ? instances[0] : null;
-
-    if (exchange) {
-      exchange.started = true;
-      exchange.startedAt = new Date();
-      await repository.save(exchange);
+    const repository = AppDataSource.getRepository(Exchange);
+    // the page can ask twice, even at once: the first time counts
+    if (id) {
+      await repository.update(
+        { id, started: false },
+        { started: true, startedAt: new Date() },
+      );
     }
+    const exchange = await repository.findOne({
+      where: { id },
+      relations: { triggers: true, interaction: true },
+    });
 
     // todo: error handling
 
