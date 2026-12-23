@@ -1,8 +1,14 @@
 // SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { GENERATE_RESPONSE_CHANNEL } from '@shared/channels';
+import {
+  GENERATE_RESPONSE_CHANNEL,
+  MESSAGES_CHANGED_CHANNEL,
+} from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
-import { GenerateResponseParams } from '@shared/interfaces/Message';
+import {
+  GenerateResponseParams,
+  MessagesChanged,
+} from '@shared/interfaces/Message';
 import { redactSecrets } from '@shared/redact';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
@@ -63,6 +69,10 @@ export class GenerateResponseChannel implements IpcChannel {
       );
       log.debug(`generated response: ${question.id}`);
       event.sender.send(responseChannel, instanceToPlain(question));
+      // the page may have been loaded again since it asked, and then nothing
+      // in it waits for the reply
+      const changed: MessagesChanged = { exchangeId, messageId: question.id };
+      event.sender.send(MESSAGES_CHANGED_CHANNEL, changed);
     } catch (error) {
       const message = redactSecrets(
         error instanceof Error ? error.message : String(error),

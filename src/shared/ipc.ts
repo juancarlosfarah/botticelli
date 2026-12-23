@@ -8,6 +8,7 @@ import * as channels from './channels';
  */
 export const EVENT_CHANNELS: ReadonlySet<string> = new Set([
   channels.LANGUAGE_CHANGED_CHANNEL,
+  channels.MESSAGES_CHANGED_CHANNEL,
   channels.UPDATES_CHANGED_CHANNEL,
   channels.VOICE_MODEL_PROGRESS_CHANNEL,
 ]);

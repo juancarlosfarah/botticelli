@@ -6,6 +6,7 @@ import {
   DELETE_ONE_AUDIO_CHANNEL,
   GET_MANY_SETTINGS_CHANNEL,
   LANGUAGE_CHANGED_CHANNEL,
+  MESSAGES_CHANGED_CHANNEL,
   UPDATES_CHANGED_CHANNEL,
   VOICE_MODEL_PROGRESS_CHANNEL,
   VOICE_STATUS_CHANNEL,
@@ -47,6 +48,7 @@ describe('the channels the interface may use', () => {
 
   it('listens to the events of the main process', () => {
     expect(canListen(LANGUAGE_CHANGED_CHANNEL)).toBe(true);
+    expect(canListen(MESSAGES_CHANGED_CHANNEL)).toBe(true);
     expect(canListen(UPDATES_CHANGED_CHANNEL)).toBe(true);
     expect(canListen(VOICE_MODEL_PROGRESS_CHANNEL)).toBe(true);
   });
