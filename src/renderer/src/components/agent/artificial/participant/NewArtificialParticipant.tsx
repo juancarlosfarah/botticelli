@@ -75,7 +75,7 @@ const NewArtificialParticipant = (): ReactElement => {
       >
         {t('Back')}
       </Button>
-      <Typography level="h2">{t('New Artifical Participant')}</Typography>
+      <Typography level="h2">{t('New Artificial Participant')}</Typography>
       <FormControl>
         <FormControl>
           <FormLabel>{t('Name')}</FormLabel>

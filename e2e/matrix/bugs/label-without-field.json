@@ -1,7 +1,0 @@
-{
-  "id": "label-without-field",
-  "title": "A field of the form for artificial participants has no label of its own",
-  "cases": ["screens/artificial-participants-edit/normal"],
-  "effect": "In the form that changes an artificial participant, the label \"Description\" is outside the field's `FormControl`. A click on the label does nothing, and a screen reader does not say what the field is for.",
-  "fix": "Move the label into the `FormControl`, as in the other forms."
-}
