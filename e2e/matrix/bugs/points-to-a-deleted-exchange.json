@@ -1,7 +1,0 @@
-{
-  "id": "points-to-a-deleted-exchange",
-  "title": "An interview can point to an Exchange that was deleted",
-  "cases": ["screens/exchanges/delete"],
-  "effect": "Deleting the Exchange that comes next in an interview leaves the interview pointing to it. The participant then sees an empty page, and the interview cannot go on.",
-  "fix": "Point to the Exchange that follows the deleted one."
-}

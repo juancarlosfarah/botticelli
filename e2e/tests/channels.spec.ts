@@ -499,6 +499,7 @@ test(
   ...channel('exchange:dismiss', {
     async normal(app) {
       const { interaction, exchanges } = await running(app);
+      await ask(app, 'interaction:start', { id: interaction });
       const [first, last] = exchanges;
       const values = { dismissed: 1, dismissedAt: NOW };
       await expectChange(

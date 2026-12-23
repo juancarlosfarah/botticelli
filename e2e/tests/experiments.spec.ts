@@ -16,7 +16,7 @@ import { expect, test } from '../app/test';
 import { expectPrompts, expectSession } from '../checks/interview';
 import { sessionsInDatabase } from '../checks/sessions';
 import { oneInteraction } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 import { STUDY_PERSONAS } from '../personas/personas';
 
 const TWO_INTERVIEWS = {
@@ -204,8 +204,6 @@ test(
     await (await interactionLink(app, robin, name, 'Resume')).click();
     await expect(page.getByText('The first cue.')).toBeVisible();
     await answerAndGo();
-    await knownBug('back-to-a-finished-exchange', () =>
-      expect(page.getByText('The third cue.')).toBeVisible({ timeout: 2_000 }),
-    );
+    await expect(page.getByText('The third cue.')).toBeVisible();
   },
 );
