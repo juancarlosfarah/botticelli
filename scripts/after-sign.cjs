@@ -7,8 +7,9 @@
  * A macOS build that was not signed with a Developer ID is signed ad hoc
  * (`codesign --sign -`), so that its signature is valid: Apple silicon does
  * not run code whose signature is broken, and Gatekeeper calls such an app
- * "damaged" instead of letting people open it. electron-builder 24.6 cannot
- * sign ad hoc itself. Builds signed with a Developer ID are left as they are.
+ * "damaged" instead of letting people open it. electron-builder signs ad hoc
+ * only when `mac.identity` is `-`, and then even when a Developer ID is there.
+ * Builds signed with a Developer ID are left as they are.
  */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
