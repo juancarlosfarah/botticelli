@@ -421,7 +421,10 @@ test(
       ),
     ).toBe(1);
 
-    const inside = await page.evaluate(async () => {
+    // our own microphone would not ask the app; Chromium's does, but should
+    // not be used on somebody's Mac (see app/microphone.ts)
+    const isAsked = process.platform !== 'darwin' || Boolean(process.env.CI);
+    const inside = await page.evaluate(async (isAsked) => {
       const add = async (
         kind: string,
         src: string,
@@ -458,7 +461,10 @@ test(
           navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
         ),
         microphone: await refusal(async () => {
-          const stream = await navigator.mediaDevices.getUserMedia({
+          const { getUserMedia } = isAsked
+            ? MediaDevices.prototype
+            : navigator.mediaDevices;
+          const stream = await getUserMedia.call(navigator.mediaDevices, {
             audio: true,
           });
           const [track] = stream.getTracks();
@@ -476,7 +482,7 @@ test(
         ),
         fetched: await refusal(() => fetch('https://example.org/')),
       };
-    });
+    }, isAsked);
     expect(inside).toEqual({
       webview: undefined,
       require: 'undefined',
