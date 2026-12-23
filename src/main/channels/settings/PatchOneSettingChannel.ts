@@ -35,6 +35,16 @@ export class PatchOneSettingChannel extends PatchOneChannel {
 
     const { language, email, defaultModel } = request.params;
 
+    if (!email) {
+      event.sender.send(responseChannel, { error: 'Missing email' });
+      return;
+    }
+
+    if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
+      event.sender.send(responseChannel, { error: 'Invalid email format' });
+      return;
+    }
+
     let model: ModelSettings | null | undefined;
     try {
       model =

@@ -222,12 +222,12 @@ export class PostOneSimulationChannel extends PostOneChannel {
               await interactionRepository.save(savedInteraction);
           }
         }
-      }
-      simulationInteractionTemplate.simulation = savedSimulation;
-      simulationInteractionTemplates.push(simulationInteractionTemplate);
+        simulationInteractionTemplate.simulation = savedSimulation;
+        simulationInteractionTemplates.push(simulationInteractionTemplate);
 
-      // update index
-      interactionTemplateIndex++;
+        // update index
+        interactionTemplateIndex++;
+      }
     }
 
     await simulationInteractionTemplateRepository.save(
