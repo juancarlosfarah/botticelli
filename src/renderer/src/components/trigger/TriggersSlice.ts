@@ -113,11 +113,7 @@ const triggersSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchTriggers.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.triggers.filter(
-          (s) => s.email === email,
-        );
-        triggersAdapter.setAll(state, filtered);
+        triggersAdapter.setAll(state, action.payload.triggers);
         state.status = 'idle';
       })
       .addCase(fetchTrigger.fulfilled, (state, action) => {

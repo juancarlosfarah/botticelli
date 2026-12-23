@@ -119,11 +119,7 @@ const exchangesSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchExchanges.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.filter(
-          (exchange) => exchange.email === email,
-        );
-        exchangesAdapter.setAll(state, filtered);
+        exchangesAdapter.setAll(state, action.payload);
         state.status = 'idle';
       })
       .addCase(fetchExchange.pending, (state) => {

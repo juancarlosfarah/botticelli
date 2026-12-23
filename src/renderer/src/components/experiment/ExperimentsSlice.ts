@@ -124,11 +124,7 @@ const experimentsSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchExperiments.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.experiments.filter(
-          (experiment) => experiment.email === email,
-        );
-        experimentsAdapter.setAll(state, filtered);
+        experimentsAdapter.setAll(state, action.payload.experiments);
         state.status = 'idle';
       })
 

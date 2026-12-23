@@ -7,6 +7,7 @@ import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { ArtificialParticipant } from '../../../../entity/ArtificialParticipant';
+import { madeBy } from '../../../../utils/madeBy';
 import { GetManyChannel } from '../../../common/GetManyChannel';
 
 export class GetManyArtificialParticipantsChannel extends GetManyChannel {
@@ -33,7 +34,7 @@ export class GetManyArtificialParticipantsChannel extends GetManyChannel {
 
     try {
       const agents = await agentRepository.find({
-        where: { email },
+        where: { email: madeBy(email) },
       });
 
       event.sender.send(request.responseChannel, {

@@ -7,6 +7,7 @@ import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { Interaction } from '../../entity/Interaction';
+import { madeBy } from '../../utils/madeBy';
 import { GetManyChannel } from '../common/GetManyChannel';
 
 export class GetManyInteractionsChannel extends GetManyChannel {
@@ -33,7 +34,7 @@ export class GetManyInteractionsChannel extends GetManyChannel {
       const interactionRepository = AppDataSource.getRepository(Interaction);
 
       const interactions = await interactionRepository.find({
-        where: { email },
+        where: { email: madeBy(email) },
       });
 
       event.sender.send(request.responseChannel, {

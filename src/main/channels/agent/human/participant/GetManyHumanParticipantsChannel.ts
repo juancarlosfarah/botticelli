@@ -7,6 +7,7 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
+import { madeBy } from '../../../../utils/madeBy';
 import { GetManyChannel } from '../../../common/GetManyChannel';
 
 export class GetManyHumanParticipantsChannel extends GetManyChannel {
@@ -33,7 +34,7 @@ export class GetManyHumanParticipantsChannel extends GetManyChannel {
 
     try {
       const agents = await agentRepository.find({
-        where: { email },
+        where: { email: madeBy(email) },
       });
 
       event.sender.send(request.responseChannel, {

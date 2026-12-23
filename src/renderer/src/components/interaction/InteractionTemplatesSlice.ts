@@ -131,11 +131,7 @@ const interactionTemplatesSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchInteractionTemplates.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.filter(
-          (template) => template.email === email,
-        );
-        interactionTemplatesAdapter.setAll(state, filtered);
+        interactionTemplatesAdapter.setAll(state, action.payload);
         state.status = 'idle';
       })
 

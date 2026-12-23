@@ -134,11 +134,7 @@ const interactionsSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(fetchInteractions.fulfilled, (state, action) => {
-        const email = action.meta.arg.email;
-        const filtered = action.payload.interactions.filter(
-          (interaction) => interaction.email === email,
-        );
-        interactionsAdapter.setAll(state, filtered);
+        interactionsAdapter.setAll(state, action.payload.interactions);
         state.status = 'idle';
       })
 

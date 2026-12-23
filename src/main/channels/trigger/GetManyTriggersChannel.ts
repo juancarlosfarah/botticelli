@@ -8,6 +8,7 @@ import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
 
 import { AppDataSource } from '../../data-source';
+import { madeBy } from '../../utils/madeBy';
 import { GetManyChannel } from '../common/GetManyChannel';
 
 export class GetManyTriggersChannel extends GetManyChannel {
@@ -38,7 +39,7 @@ export class GetManyTriggersChannel extends GetManyChannel {
       const triggerRepository = AppDataSource.getRepository(Trigger);
 
       const triggers = await triggerRepository.find({
-        where: { email },
+        where: { email: madeBy(email) },
       });
 
       event.sender.send(request.responseChannel, {
