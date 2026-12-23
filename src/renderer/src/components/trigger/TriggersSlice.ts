@@ -3,7 +3,6 @@
 import {
   createAsyncThunk,
   createEntityAdapter,
-  createSelector,
   createSlice,
 } from '@reduxjs/toolkit';
 import Trigger from '@shared/interfaces/Trigger';
@@ -104,7 +103,6 @@ const triggersSlice = createSlice({
   name: 'triggers',
   initialState,
   reducers: {
-    triggerDeleted: triggersAdapter.removeOne,
     triggersCleared: triggersAdapter.removeAll,
   },
   extraReducers: (builder) => {
@@ -132,17 +130,9 @@ const triggersSlice = createSlice({
   },
 });
 
-export const { triggerDeleted, triggersCleared } = triggersSlice.actions;
+export const { triggersCleared } = triggersSlice.actions;
 
 export default triggersSlice.reducer;
 
 export const { selectAll: selectTriggers, selectById: selectTriggerById } =
   triggersAdapter.getSelectors((state) => state.triggers);
-
-export const selectTriggerIds = createSelector(
-  // First, pass one or more "input selector" functions:
-  selectTriggers,
-  // Then, an "output selector" that receives all the input results as arguments
-  // and returns a final result value
-  (triggers) => triggers.map((trigger) => trigger.id),
-);

@@ -3,7 +3,6 @@
 import {
   createAsyncThunk,
   createEntityAdapter,
-  createSelector,
   createSlice,
 } from '@reduxjs/toolkit';
 import {
@@ -121,7 +120,6 @@ const interactionTemplatesSlice = createSlice({
   name: 'interactionTemplates',
   initialState,
   reducers: {
-    interactionTemplateDeleted: interactionTemplatesAdapter.removeOne,
     interactionsTemplateCleared: interactionTemplatesAdapter.removeAll,
   },
   extraReducers: (builder) => {
@@ -160,7 +158,7 @@ const interactionTemplatesSlice = createSlice({
   },
 });
 
-export const { interactionTemplateDeleted, interactionsTemplateCleared } =
+export const { interactionsTemplateCleared } =
   interactionTemplatesSlice.actions;
 
 export default interactionTemplatesSlice.reducer;
@@ -170,13 +168,4 @@ export const {
   selectById: selectInteractionTemplateById,
 } = interactionTemplatesAdapter.getSelectors(
   (state: RootState) => state.interactionTemplates,
-);
-
-export const selectInteractionTemplateIds = createSelector(
-  // First, pass one or more "input selector" functions:
-  selectInteractionTemplates,
-  // Then, an "output selector" that receives all the input results as arguments
-  // and returns a final result value
-  (interactionTemplates) =>
-    interactionTemplates.map((interactionTemplate) => interactionTemplate.id),
 );

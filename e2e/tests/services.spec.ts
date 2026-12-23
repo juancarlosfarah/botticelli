@@ -29,7 +29,7 @@ import {
   running,
 } from '../checks/channels';
 import { shortInterview, writeExperiment } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 
 /**
  * The channels for everything around interviews: experiment files, keys,
@@ -1080,28 +1080,14 @@ test(
 const listening = (app: App): Promise<string[]> =>
   app.electron.evaluate(({ ipcMain }) => ipcMain.eventNames().map(String));
 
-// the other requests have a test of their own each
-const UNUSED = [
-  'message:get',
-  'messages:delete',
-  'setting:post',
-  'agent:post',
-  'audio:transcribe:one',
-  'audios:send',
-];
-
 test(
   'every channel that the interface may use is answered',
-  { annotation: covers(...UNUSED.map((name) => `channels/${name}/normal`)) },
+  { annotation: covers('channels/all/answered') },
   async ({ sharedApp }) => {
     const names = await listening(sharedApp);
-    const silent = [...REQUEST_CHANNELS].filter(
-      (name) => !names.includes(name),
-    );
-    expect(UNUSED).toEqual(expect.arrayContaining(silent));
-    await knownBug('channels-without-an-answer', () =>
-      expect(silent).toEqual([]),
-    );
+    expect(
+      [...REQUEST_CHANNELS].filter((name) => !names.includes(name)),
+    ).toEqual([]);
   },
 );
 
