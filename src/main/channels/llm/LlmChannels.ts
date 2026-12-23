@@ -103,7 +103,7 @@ export class GetLlmProvidersStatusChannel extends LlmChannel<
   }
 
   protected async respond(): Promise<ProvidersStatusResponse> {
-    const secureStorageAvailable = isSecureStorageAvailable();
+    const secureStorageAvailable = await isSecureStorageAvailable();
     let saved: { id: string; updatedAt: string }[] = [];
     let error: string | undefined;
     try {

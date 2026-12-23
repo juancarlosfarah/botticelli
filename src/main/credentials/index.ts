@@ -13,8 +13,8 @@ let store: CredentialStore | null = null;
  * KWallet), Chromium falls back to a hard-coded key ("basic_text"), which is
  * not encryption worth the name, so that counts as unavailable.
  */
-export function secureStorageAvailable(): boolean {
-  if (!safeStorage.isEncryptionAvailable()) {
+export async function secureStorageAvailable(): Promise<boolean> {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
     return false;
   }
   return !(
@@ -30,8 +30,8 @@ export function credentialStore(): CredentialStore {
       path.join(app.getPath('userData'), 'credentials.json'),
       {
         isAvailable: secureStorageAvailable,
-        encrypt: (plainText) => safeStorage.encryptString(plainText),
-        decrypt: (cipherText) => safeStorage.decryptString(cipherText),
+        encrypt: (plainText) => safeStorage.encryptStringAsync(plainText),
+        decrypt: (cipherText) => safeStorage.decryptStringAsync(cipherText),
       },
     );
   }

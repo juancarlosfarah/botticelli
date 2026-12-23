@@ -11,12 +11,20 @@ import {
   SecureStorageUnavailableError,
 } from './CredentialStore';
 
-// stands in for Electron's safeStorage: reversible, and never the plain text
-const fakeCipher = (available = true): Cipher => ({
-  isAvailable: () => available,
-  encrypt: (text) => Buffer.from(`enc:${Buffer.from(text).toString('hex')}`),
-  decrypt: (data) =>
-    Buffer.from(data.toString().replace(/^enc:/, ''), 'hex').toString(),
+// stands in for Electron's safeStorage: reversible, and never the plain text.
+// `systemKey` stands for the operating system's key: what was encrypted with
+// another one is still read, and the store is asked to encrypt it again.
+const fakeCipher = (available = true, systemKey = 'enc'): Cipher => ({
+  isAvailable: async () => available,
+  encrypt: async (text) =>
+    Buffer.from(`${systemKey}:${Buffer.from(text).toString('hex')}`),
+  decrypt: async (data): ReturnType<Cipher['decrypt']> => {
+    const [key, hex] = data.toString().split(':');
+    return {
+      result: Buffer.from(hex, 'hex').toString(),
+      shouldReEncrypt: key !== systemKey,
+    };
+  },
 });
 
 const SECRET = 'sk-test-0123456789abcdef';
@@ -61,6 +69,25 @@ describe('CredentialStore', () => {
     expect(await new CredentialStore(file, fakeCipher()).get('anthropic')).toBe(
       SECRET,
     );
+  });
+
+  it('encrypts a key again when the operating system asks', async () => {
+    await new CredentialStore(file, fakeCipher()).set('openai', SECRET);
+    const before = JSON.parse(await fs.readFile(file, 'utf8'));
+
+    // the operating system's key has changed since the key was saved
+    const store = new CredentialStore(file, fakeCipher(true, 'new'));
+    expect(await store.get('openai')).toBe(SECRET);
+    const after = JSON.parse(await fs.readFile(file, 'utf8'));
+    expect(after.entries.openai.value).not.toBe(before.entries.openai.value);
+    expect(after.entries.openai.updatedAt).toBe(
+      before.entries.openai.updatedAt,
+    );
+    expect(JSON.stringify(after)).not.toContain(SECRET);
+
+    // read again, it is left as it is
+    expect(await store.get('openai')).toBe(SECRET);
+    expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual(after);
   });
 
   it('refuses to save keys without secure storage', async () => {
