@@ -128,7 +128,7 @@ botticelli/
 │   │       └── store/        # Redux store
 │   └── shared/               # Shared types and interfaces
 ├── resources/                # Application resources
-└── config/                   # Build configuration
+└── scripts/                  # Build and release scripts
 ```
 
 ## 🎯 Core Concepts
