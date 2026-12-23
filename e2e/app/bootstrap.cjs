@@ -1,0 +1,275 @@
+// SPDX-FileCopyrightText: 2026 the authors
+// SPDX-License-Identifier: AGPL-3.0-only
+'use strict';
+
+/**
+ * Runs before Botticelli's own code in every test. `app.ts` starts Electron
+ * on a small app folder whose main script is a copy of this file; when
+ * everything here is in place, it loads the app.
+ *
+ * 1. The guard. The computer may hold a real study's database, logs and keys
+ *    in the app's usual folders. The app starts only if every folder it uses
+ *    is inside the test's own temporary folder, and it is stopped as soon as
+ *    it opens a database anywhere else.
+ * 2. No network. Requests to a provider go to the simulated model server on
+ *    this computer. Every other address is refused and noted.
+ * 3. Answers to what would wait for a person: file dialogs, the microphone
+ *    permission, links that open in the browser.
+ */
+
+// Playwright finds Electron's module with this function, new in Node.js 22
+process.getBuiltinModule ??= (id) => require(id);
+
+const electron = require('electron');
+const fs = require('fs');
+const { createRequire } = require('module');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+const { app, dialog, safeStorage, shell, systemPreferences } = electron;
+
+/** The exit code that means "stopped by the guard". */
+const GUARD_EXIT_CODE = 97;
+
+const settings = JSON.parse(process.env.BOTTICELLI_E2E || '{}');
+
+// ---------------------------------------------------------------- the guard
+
+const stop = (reason) => {
+  fs.writeSync(2, `E2E GUARD: ${reason}\n`);
+  // Electron replaces `process.exit` by one that returns: the next line would
+  // still run, and could be the one that opens the database
+  process.reallyExit(GUARD_EXIT_CODE);
+};
+
+const root = settings.root ? fs.realpathSync(settings.root) : null;
+// written by app.ts into the folder it creates, and nowhere else
+if (!root || !fs.existsSync(path.join(root, 'botticelli-e2e.marker'))) {
+  stop('this is not a test folder made by the end-to-end tests');
+}
+
+const isInside = (file) => {
+  const relative = path.relative(root, path.resolve(String(file)));
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
+};
+
+const requireInside = (what, file) => {
+  if (!isInside(file)) {
+    stop(`${what} would be outside the test's folder: ${file}`);
+  }
+};
+
+// a test of the guard itself leaves the app its usual folders
+if (!settings.keepUsualFolders) {
+  for (const [name, folder] of Object.entries({
+    userData: 'user-data',
+    logs: 'logs',
+    crashDumps: 'crash-dumps',
+    documents: 'documents',
+    downloads: 'downloads',
+  })) {
+    const target = path.join(root, folder);
+    fs.mkdirSync(target, { recursive: true });
+    app.setPath(name, target);
+  }
+}
+
+requireInside('the home folder', os.homedir());
+requireInside('the working folder', process.cwd());
+// where the app's log goes on Windows and on Linux
+for (const name of ['APPDATA', 'XDG_CONFIG_HOME']) {
+  if (process.env[name]) requireInside(`the ${name} folder`, process.env[name]);
+}
+for (const name of ['userData', 'sessionData', 'logs', 'documents']) {
+  requireInside(`the ${name} folder`, app.getPath(name));
+}
+
+// the packages of the app under test, as the app itself finds them
+const appRequire = createRequire(settings.main);
+
+const sqlite3 = appRequire('sqlite3');
+sqlite3.Database = new Proxy(sqlite3.Database, {
+  construct(Database, args) {
+    requireInside('the database', args[0]);
+    return new Database(...args);
+  },
+});
+
+// ------------------------------------------------------------- what happened
+
+/** What the tests read and set, through `app.evaluate`. */
+const state = {
+  /** Addresses that the app tried to reach, and that were refused. */
+  refused: [],
+  /** Links that the app opened in the browser. */
+  opened: [],
+  /** File dialogs that the app showed, with their options. */
+  dialogs: [],
+  /** The answers to the next file dialogs. Without one, they are canceled. */
+  dialogAnswers: [],
+  /** Errors that nothing in the main process caught. */
+  uncaught: [],
+  electron,
+  appRequire,
+};
+globalThis.__botticelliE2E = state;
+
+// ---------------------------------------------------------------- no network
+
+const isLocal = (host) =>
+  ['127.0.0.1', '::1', '[::1]', 'localhost'].includes(host);
+
+/** The hosts of the hosted providers, played by the simulated model server. */
+const PROVIDER_HOSTS = [
+  'api.openai.com',
+  'api.anthropic.com',
+  'generativelanguage.googleapis.com',
+];
+const realFetch = globalThis.fetch;
+globalThis.fetch = (input, init) => {
+  const host = PROVIDER_HOSTS.find((name) =>
+    String(input).startsWith(`https://${name}/`),
+  );
+  return realFetch(
+    host && settings.model
+      ? String(input).replace('https:/', settings.model)
+      : input,
+    init,
+  );
+};
+
+// every connection of Node.js, whichever package opens it
+const realConnect = net.Socket.prototype.connect;
+net.Socket.prototype.connect = function connect(...args) {
+  const [first] = Array.isArray(args[0]) ? args[0] : args;
+  const options =
+    typeof first === 'object' ? first : { port: first, host: args[1] };
+  const host = options.host || 'localhost';
+  if (options.path || isLocal(host)) {
+    return realConnect.apply(this, args);
+  }
+  state.refused.push(host);
+  return this.destroy(new Error(`E2E GUARD: no network in tests (${host})`));
+};
+
+// every connection of Chromium: the interface, updates and downloads
+app.commandLine.appendSwitch(
+  'host-resolver-rules',
+  'MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+);
+app.on('session-created', (created) => {
+  created.webRequest.onBeforeRequest(
+    { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
+    ({ url }, callback) => {
+      const { hostname } = new URL(url);
+      if (!isLocal(hostname)) {
+        state.refused.push(hostname);
+      }
+      callback({ cancel: !isLocal(hostname) });
+    },
+  );
+});
+
+// the app gives a provider five minutes to answer; tests give it less
+if (settings.providerTimeoutMs) {
+  const FIVE_MINUTES = 300_000;
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = Object.assign(
+    (callback, ms, ...args) =>
+      realSetTimeout(
+        callback,
+        ms === FIVE_MINUTES ? settings.providerTimeoutMs : ms,
+        ...args,
+      ),
+    realSetTimeout,
+  );
+}
+
+// ------------------------------------------------- what a person would answer
+
+const answerDialog = (kind, canceled) => {
+  return async (...args) => {
+    state.dialogs.push({ kind, options: args[args.length - 1] });
+    return state.dialogAnswers.shift() ?? canceled;
+  };
+};
+dialog.showSaveDialog = answerDialog('save', { canceled: true });
+dialog.showOpenDialog = answerDialog('open', { canceled: true, filePaths: [] });
+
+shell.openExternal = async (url) => {
+  state.opened.push(url);
+};
+
+if (process.platform === 'darwin') {
+  systemPreferences.askForMediaAccess = async () =>
+    settings.microphone !== false;
+}
+
+// Keys are encrypted by the system, with Chromium's mock keychain on macOS.
+// Test computers with Linux have no keyring, and the app rightly refuses to
+// save keys there: except in the test of that refusal, say that there is one,
+// and let Electron encrypt with a password that is built into it.
+app.commandLine.appendSwitch('use-mock-keychain');
+if (settings.secureStorage === false) {
+  safeStorage.isEncryptionAvailable = () => false;
+} else if (process.platform === 'linux') {
+  safeStorage.setUsePlainTextEncryption(true);
+  safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
+}
+
+// Windows stay out of the way of whoever uses the computer. The page is
+// still drawn, so that screenshots work.
+if (!settings.show) {
+  app.dock?.hide();
+  app.on('browser-window-created', (_event, window) => {
+    window.setOpacity(0);
+    window.show = () => window.showInactive();
+    window.focus = () => {};
+    window.setAlwaysOnTop = () => {};
+  });
+}
+
+// ------------------------------------------------------------------ coverage
+
+/** Saves how often each statement, function and branch ran, by file. */
+state.saveCoverage = () => {
+  const { __coverage__: coverage } = globalThis;
+  if (!settings.coverage || !coverage) return;
+  fs.writeFileSync(
+    path.join(settings.coverage, `main-${process.pid}-${Date.now()}.json`),
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(coverage).map(([file, { s, f, b }]) => [
+          file,
+          { s, f, b },
+        ]),
+      ),
+    ),
+  );
+};
+process.on('exit', () => state.saveCoverage());
+
+// ------------------------------------------------------------------- the app
+
+// Electron would show an error dialog and wait for a click
+process.on('uncaughtException', (error) => {
+  state.uncaught.push(String(error.stack ?? error));
+  fs.writeSync(2, `E2E uncaught error: ${error.stack ?? error}\n`);
+});
+
+require(settings.main);
+
+// A package chooses where the log goes, from the folders checked above. The
+// app has logged its start by now, so the file has to be in the test's folder.
+const holdsLog = (folder) =>
+  fs
+    .readdirSync(folder, { withFileTypes: true })
+    .some((entry) =>
+      entry.isDirectory()
+        ? holdsLog(path.join(folder, entry.name))
+        : entry.name === 'main.log',
+    );
+if (!holdsLog(root)) {
+  stop("the app's log is not in the test's folder");
+}

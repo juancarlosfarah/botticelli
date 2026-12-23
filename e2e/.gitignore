@@ -1,0 +1,5 @@
+# made by e2e/run.mjs
+.build/
+.results/
+# earlier runs on this computer, for the trend on the dashboard
+.history/
