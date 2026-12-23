@@ -1,0 +1,24 @@
+{
+  "study": {
+    "about": "How the participants of the case study took part, as group-level ranges of what its article reports. Each comes from the mean and standard deviation over all participants, is one standard deviation wide, is rounded to a coarse step and holds at least five participants. Nothing here describes one person.",
+    "replyWords": { "low": [5, 10], "typical": [10, 15], "high": [15, 20] },
+    "interviewMinutes": {
+      "low": [5, 10],
+      "typical": [10, 15],
+      "high": [10, 25]
+    },
+    "extraReplies": { "low": 0, "typical": 0, "high": 3 }
+  },
+  "invented": {
+    "about": "How a persona types. The article does not report how its participants typed, so these numbers were made up for the tests.",
+    "keysPerSecond": { "low": [2, 3], "typical": [3, 4], "high": [6, 8] },
+    "pausesPercent": { "low": [0, 2], "typical": [1, 3], "high": [3, 6] },
+    "pauseSeconds": { "low": [2, 3], "typical": [2, 5], "high": [3, 6] },
+    "deletionsPercent": { "low": [1, 4], "typical": [4, 8], "high": [10, 20] },
+    "secondsBeforeTyping": {
+      "low": [3, 6],
+      "typical": [4, 8],
+      "high": [8, 16]
+    }
+  }
+}

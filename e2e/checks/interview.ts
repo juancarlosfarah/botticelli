@@ -1,0 +1,266 @@
+// SPDX-FileCopyrightText: 2026 the authors
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect } from '@playwright/test';
+
+import type { App } from '../app/app';
+import type {
+  HeldExchange,
+  HeldInteraction,
+  Participant,
+  Sent,
+} from '../app/interview';
+import { SPEED } from '../app/keyboard';
+import type { ModelCall } from '../model/simulatedModel';
+import type { Protocol, ProtocolExchange } from './protocol';
+import type { StoredExchange, StoredMessage, StoredSession } from './sessions';
+
+/**
+ * Compares what a persona did and what the simulated model received with what
+ * the app was configured to do and with what it stored.
+ */
+
+/** Everything that decides the prompts of an Exchange. */
+type Context = {
+  protocol: Protocol;
+  participant: Participant;
+  interactionPrompt: string;
+  exchange: ProtocolExchange;
+};
+
+/** The prompt layers in the order of the QuIET model, without blank ones. */
+const layersOf = ({
+  protocol,
+  participant,
+  interactionPrompt,
+  exchange,
+}: Context): { layer: string; content: string }[] =>
+  [
+    { layer: 'interviewer', content: exchange.interviewer.prompt },
+    { layer: 'experiment', content: protocol.prompt },
+    { layer: 'participant', content: participant.prompt ?? '' },
+    { layer: 'interaction', content: interactionPrompt },
+    { layer: 'exchange', content: exchange.prompt },
+  ].filter(({ content }) => content.trim());
+
+const answerOf = (call: ModelCall): string => {
+  const { answer } = call;
+  if (typeof answer === 'string') return answer;
+  if ('text' in answer) return answer.text;
+  throw new Error('this call was answered with a failure');
+};
+
+/** The conversation as it was before the nth message was sent. */
+const historyBefore = (
+  { exchange, sent }: HeldExchange,
+  n: number,
+): { role: 'assistant' | 'user'; content: string }[] => [
+  ...(exchange.cue
+    ? [{ role: 'assistant' as const, content: exchange.cue }]
+    : []),
+  ...sent
+    .slice(0, n)
+    .flatMap(({ text, call }) => [
+      { role: 'user' as const, content: text },
+      ...(call
+        ? [{ role: 'assistant' as const, content: answerOf(call) }]
+        : []),
+    ]),
+];
+
+/**
+ * Every request for a Question held exactly the configured prompt layers and
+ * the messages of its own Exchange, and nothing else.
+ */
+export function expectPrompts(
+  protocol: Protocol,
+  participant: Participant,
+  held: HeldInteraction[],
+): void {
+  for (const { interaction, exchanges } of held) {
+    for (const heldExchange of exchanges) {
+      const { exchange, sent } = heldExchange;
+      const context = {
+        protocol,
+        participant,
+        interactionPrompt: interaction.prompt,
+        exchange,
+      };
+      for (const [index, { text, call }] of sent.entries()) {
+        if (!call) continue;
+        const { model, parameters = {} } = exchange.interviewer.model;
+        expect(call.body, `request ${index + 1} of ${exchange.name}`).toEqual({
+          model,
+          messages: [
+            ...layersOf(context).map(({ content }) => ({
+              role: 'system',
+              content,
+            })),
+            ...historyBefore(heldExchange, index),
+            { role: 'user', content: text },
+          ],
+          ...parameters,
+        });
+      }
+    }
+  }
+}
+
+/** The app stored the key presses that the page received, to the last digit. */
+function expectKeys(sent: Sent, stored: StoredMessage): void {
+  expect(stored.keys).toEqual(sent.keys);
+
+  // the page received the keys that the persona pressed, …
+  const planned = sent.planned.filter(({ hold }) => hold !== 'up');
+  if (!planned.length) return;
+  expect(sent.keys.map(({ key }) => key)).toEqual(
+    planned.map(({ key }) => key),
+  );
+  // … with at least the persona's pauses between them, sped up; timers and
+  // the browser's clock are precise to about a millisecond
+  const tooFast = planned.flatMap(({ key, wait }, index) => {
+    if (!index) return [];
+    const gap = sent.keys[index].timestamp - sent.keys[index - 1].timestamp;
+    return gap < (wait * 1000) / SPEED - 2 ? [{ key, wait, gap }] : [];
+  });
+  expect(tooFast, 'keys recorded faster than they were pressed').toEqual([]);
+
+  // absolute times: between the clock's before the first key and after sending
+  const [first, last] = [sent.keys[0], sent.keys[sent.keys.length - 1]];
+  expect(first.timeOrigin + first.timestamp).toBeGreaterThan(sent.from - 50);
+  expect(last.timeOrigin + last.timestamp).toBeLessThan(sent.until + 50);
+}
+
+function expectExchange(
+  context: Context,
+  held: HeldExchange,
+  stored: StoredExchange,
+): void {
+  const { exchange, sent } = held;
+  const messages = [...stored.messages];
+
+  if (exchange.cue) {
+    const cue = messages.shift();
+    expect(cue).toMatchObject({
+      role: 'interviewer',
+      content: exchange.cue,
+      generation: null,
+      keys: [],
+    });
+  }
+  const { provider, model, parameters = {} } = exchange.interviewer.model;
+  let position = stored.messages.length - messages.length;
+  for (const item of sent) {
+    const reply = messages.shift() as StoredMessage;
+    expect(reply).toMatchObject({
+      role: 'participant',
+      content: item.text,
+      inputType: exchange.inputType,
+      generation: null,
+    });
+    expect(reply.createdAt).toBeGreaterThanOrEqual(item.from);
+    expectKeys(item, reply);
+    position += 1;
+    if (!item.call) continue;
+
+    const question = messages.shift() as StoredMessage;
+    expect(question).toMatchObject({
+      role: 'interviewer',
+      content: answerOf(item.call),
+      keys: [],
+    });
+    const { requestedAt, respondedAt, ...generation } = question.generation ?? {
+      requestedAt: '',
+      respondedAt: '',
+    };
+    expect(generation).toEqual({
+      provider,
+      model,
+      parameters,
+      layers: layersOf(context),
+      historyMessageIds: stored.messages.slice(0, position).map(({ id }) => id),
+    });
+    expect(Date.parse(requestedAt)).toBeGreaterThanOrEqual(reply.createdAt);
+    expect(Date.parse(requestedAt)).toBeLessThanOrEqual(item.call.receivedAt);
+    expect(Date.parse(respondedAt)).toBeGreaterThanOrEqual(
+      item.call.receivedAt,
+    );
+    expect(question.createdAt).toBe(Date.parse(respondedAt));
+    position += 1;
+  }
+  expect(messages, 'messages that nobody wrote').toEqual([]);
+
+  // the Trigger fired once, with the reply that it needed
+  expect(stored).toMatchObject({
+    started: true,
+    completed: true,
+    dismissed: true,
+    completedBy: 'replies',
+  });
+  const deciding = sent[exchange.replies - 1];
+  const startedAt = stored.startedAt as number;
+  const completedAt = stored.completedAt as number;
+  expect(startedAt).toBeLessThanOrEqual(sent[0].until);
+  expect(completedAt).toBeGreaterThanOrEqual(deciding.from);
+  const after = sent[exchange.replies];
+  if (after) expect(completedAt).toBeLessThanOrEqual(after.from);
+  expect(stored.dismissedAt).toBeGreaterThanOrEqual(completedAt);
+}
+
+/** The app stored the whole session as it happened, and nothing more. */
+export function expectSession(
+  protocol: Protocol,
+  participant: Participant,
+  held: HeldInteraction[],
+  stored: StoredSession | undefined,
+): void {
+  expect(stored?.participant).toBe(participant.name);
+  expect(stored?.interactions).toHaveLength(held.length);
+  for (const [i, { interaction, exchanges }] of held.entries()) {
+    const storedInteraction = (stored as StoredSession).interactions[i];
+    expect(storedInteraction).toMatchObject({ started: true, completed: true });
+    expect(storedInteraction.exchanges).toHaveLength(exchanges.length);
+    for (const [j, heldExchange] of exchanges.entries()) {
+      expectExchange(
+        {
+          protocol,
+          participant,
+          interactionPrompt: interaction.prompt,
+          exchange: heldExchange.exchange,
+        },
+        heldExchange,
+        storedInteraction.exchanges[j],
+      );
+    }
+    const [first, last] = [
+      storedInteraction.exchanges[0],
+      storedInteraction.exchanges[exchanges.length - 1],
+    ];
+    expect(storedInteraction.startedAt).toBeLessThanOrEqual(
+      first.startedAt as number,
+    );
+    expect(storedInteraction.completedAt).toBeGreaterThanOrEqual(
+      last.dismissedAt as number,
+    );
+  }
+}
+
+/** The log of an installed copy tells nobody who said what, nor any key. */
+export function expectPrivateLog(
+  app: App,
+  participants: Participant[],
+  held: HeldInteraction[],
+  apiKey: string,
+): void {
+  const secrets = [
+    apiKey,
+    ...participants.map(({ name }) => name),
+    ...held.flatMap(({ exchanges }) =>
+      exchanges.flatMap(({ sent }) =>
+        sent.flatMap(({ text, call }) => (call ? [text, answerOf(call)] : [])),
+      ),
+    ),
+  ];
+  const { log } = app;
+  expect(log).not.toBe('');
+  expect(secrets.filter((secret) => log.includes(secret))).toEqual([]);
+}

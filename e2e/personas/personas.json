@@ -1,0 +1,53 @@
+[
+  {
+    "id": "brief",
+    "name": "Brief",
+    "basedOn": "study",
+    "about": "Short replies, typed slowly, with few pauses and corrections.",
+    "levels": {
+      "replyWords": "low",
+      "keysPerSecond": "low",
+      "pausesPercent": "low",
+      "pauseSeconds": "low",
+      "deletionsPercent": "low",
+      "secondsBeforeTyping": "low",
+      "extraReplies": "low"
+    },
+    "interviewMinutes": "low",
+    "sendsWithButton": 0
+  },
+  {
+    "id": "typical",
+    "name": "Typical",
+    "basedOn": "study",
+    "about": "In the middle of every range.",
+    "levels": {
+      "replyWords": "typical",
+      "keysPerSecond": "typical",
+      "pausesPercent": "typical",
+      "pauseSeconds": "typical",
+      "deletionsPercent": "typical",
+      "secondsBeforeTyping": "typical",
+      "extraReplies": "typical"
+    },
+    "interviewMinutes": "typical",
+    "sendsWithButton": 0
+  },
+  {
+    "id": "talkative",
+    "name": "Talkative",
+    "basedOn": "study",
+    "about": "Long replies, typed fast, with many pauses and corrections, and some replies after the Trigger has fired. Uses the Send button now and then.",
+    "levels": {
+      "replyWords": "high",
+      "keysPerSecond": "high",
+      "pausesPercent": "high",
+      "pauseSeconds": "high",
+      "deletionsPercent": "high",
+      "secondsBeforeTyping": "high",
+      "extraReplies": "high"
+    },
+    "interviewMinutes": "high",
+    "sendsWithButton": 0.3
+  }
+]
