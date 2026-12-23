@@ -1119,10 +1119,19 @@
           }
         },
         {
+          "id": "start",
+          "name": "The address without a page",
+          "source": "src/renderer/src/main.tsx",
+          "route": "/",
+          "cases": {
+            "normal": "It leads to the home page."
+          }
+        },
+        {
           "id": "unknown-address",
           "name": "Addresses that do not exist",
           "source": "src/renderer/src/main.tsx",
-          "route": "/",
+          "route": "/*",
           "cases": {
             "normal": "The app says that there is no such page, and leads back."
           }

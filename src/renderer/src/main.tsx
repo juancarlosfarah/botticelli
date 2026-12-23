@@ -4,7 +4,7 @@ import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { Provider } from 'react-redux';
-import { RouterProvider, createHashRouter } from 'react-router-dom';
+import { Navigate, RouterProvider, createHashRouter } from 'react-router-dom';
 
 import { StyledEngineProvider } from '@mui/joy/styles';
 
@@ -12,6 +12,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 
 import App from './App.tsx';
 import Home from './components/Home';
+import NotFound from './components/NotFound';
 import RequireAuth from './components/RequireAuth';
 import Support from './components/Support';
 import ArtificialAssistant from './components/agent/artificial/assistant/ArtificialAssistant';
@@ -80,6 +81,7 @@ const router = createHashRouter([
     path: '/',
     element: <App />,
     children: [
+      { index: true, element: <Navigate to="/home" replace /> },
       { path: 'home', element: <Home /> },
       { path: 'support', element: <Support /> },
 
@@ -346,6 +348,7 @@ const router = createHashRouter([
         path: 'setup',
         element: <SetUp />,
       },
+      { path: '*', element: <NotFound /> },
     ],
   },
   {
