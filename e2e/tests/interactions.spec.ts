@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Row } from '../app/database';
 import { type HeldInteraction, holdInteraction } from '../app/interview';
 import { make } from '../app/make';
 import {
@@ -155,11 +156,9 @@ test(
     await expect(main(app)).toHaveText('Interaction Not Found');
     await goTo(app, `/exchanges/${NOTHING}`);
     await expect(main(app)).toHaveText('Exchange Not Found');
-    expect(await app.takeErrors()).toEqual([]);
     await goTo(app, `/interactions/${NOTHING}/edit`);
-    await knownBug('interaction-edit', () =>
-      expect(main(app)).toHaveText('Interaction Not Found', { timeout: 1_000 }),
-    );
+    await expect(main(app)).toHaveText('Interaction Not Found');
+    expect(await app.takeErrors()).toEqual([]);
   },
 );
 
@@ -168,6 +167,7 @@ test(
   {
     annotation: covers(
       'screens/interactions-edit/normal',
+      'screens/interactions-edit/no-name',
       'screens/interactions/delete',
       'screens/exchanges/delete',
     ),
@@ -183,11 +183,29 @@ test(
       ],
     };
     await prepare(app, plan);
+    const interactions = (): Promise<Row[]> =>
+      app.database.all('SELECT * FROM interaction ORDER BY "order"');
+    const [goes, stays] = await interactions();
     await goTo(app, '/interactions');
     await fromRowMenu(app, 'Goes', 'Edit');
-    await knownBug('interaction-edit', () =>
-      expect(field(app, 'Name')).toHaveValue('Goes', { timeout: 1_000 }),
+    await expect(field(app, 'ID')).toHaveValue(String(goes.id));
+    await expect(field(app, 'Name')).toHaveValue('Goes');
+    await field(app, 'Name').fill(' ');
+    await save(app);
+    await expect(main(app).getByRole('alert')).toHaveText(
+      'A name is required.',
     );
+    expect(await interactions()).toEqual([goes, stays]);
+    const changes = { name: 'Went', description: 'Under another name.' };
+    await field(app, 'Name').fill(changes.name);
+    await field(app, 'Description').fill(changes.description);
+    await save(app);
+    expect(await idFromAddress(app, '/interactions')).toBe(goes.id);
+    await expect(shown(app, 'Name')).toHaveText(changes.name);
+    expect(await interactions()).toEqual([
+      { ...goes, ...changes, updatedAt: expect.any(String) },
+      stays,
+    ]);
 
     const rows = async (): Promise<unknown> =>
       app.database.all(
@@ -199,8 +217,8 @@ test(
           GROUP BY exchange.id ORDER BY exchange.name`,
       );
     await goTo(app, '/interactions');
-    await fromRowMenu(app, 'Goes', 'Delete');
-    await expect(listRow(app, 'Goes')).toBeHidden();
+    await fromRowMenu(app, 'Went', 'Delete');
+    await expect(listRow(app, 'Went')).toBeHidden();
     await expect(listRow(app, 'Stays')).toBeVisible();
     expect(await rows()).toEqual([
       { interaction: 'Stays', exchange: 'Goes alone', messages: 1 },
@@ -214,11 +232,8 @@ test(
       { interaction: 'Stays', exchange: 'Rest', messages: 1 },
     ]);
     // the interview begins with the Exchange that is left
-    const [stays] = await app.database.all(
-      'SELECT currentExchange FROM interaction',
-    );
     const [rest] = await app.database.all('SELECT id FROM exchange');
-    expect(stays.currentExchange).toBe(rest.id);
+    expect(await interactions()).toMatchObject([{ currentExchange: rest.id }]);
   },
 );
 
