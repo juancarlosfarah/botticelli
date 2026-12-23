@@ -28,6 +28,7 @@ import { Message } from '@shared/interfaces/Message';
 import log from 'electron-log/renderer';
 
 import { IpcService } from '../../services/IpcService';
+import { found } from '../../services/answers';
 import { RootState } from '../../store';
 import { updateMessage } from './MessagesSlice';
 import { saveNewMessage } from './MessagesSlice';
@@ -58,7 +59,7 @@ export const saveNewAudio = createAsyncThunk<Audio, PostOneAudioParams>(
         params: { exchangeId, interactionId, blobBuffer },
       },
     );
-    return response;
+    return found(response);
   },
 );
 

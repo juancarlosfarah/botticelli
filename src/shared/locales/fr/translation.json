@@ -127,5 +127,9 @@
   "Select an AI model to process and generate responses.": "Sélectionnez un modèle d'IA pour traiter et générer des réponses.",
   "Your OpenAI API key is used to communicate with the OpenAI services.": "Votre clé API OpenAI est utilisée pour communiquer avec les services OpenAI.",
   "This is the language of the Botticelli interface.": "Ceci est la langue de l'interface Botticelli.",
-  "Models may vary in accuracy, speed and cost.": "Les modèles peuvent varier en termes de précision, de rapidité et de coût."
+  "Models may vary in accuracy, speed and cost.": "Les modèles peuvent varier en termes de précision, de rapidité et de coût.",
+  "Your recording could not be turned into text. Send it again, or record it again.": "Votre enregistrement n'a pas pu être transcrit. Envoyez-le à nouveau, ou enregistrez-le à nouveau.",
+  "Your message could not be sent. Send it again.": "Votre message n'a pas pu être envoyé. Envoyez-le à nouveau.",
+  "The microphone could not be used. Ask the person running the study for help.": "Le microphone n'a pas pu être utilisé. Demandez de l'aide à la personne qui mène l'étude.",
+  "Your recording could not be stored. Record it again.": "Votre enregistrement n'a pas pu être sauvegardé. Enregistrez-le à nouveau."
 }

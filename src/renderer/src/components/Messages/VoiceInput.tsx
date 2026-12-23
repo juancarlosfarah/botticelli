@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2024 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ReactElement, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 
 import CheckIcon from '@mui/icons-material/CheckRounded';
@@ -9,6 +10,7 @@ import MicRoundedIcon from '@mui/icons-material/MicRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import StopCircleRoundedIcon from '@mui/icons-material/StopCircleRounded';
 import { Stack } from '@mui/joy';
+import Alert from '@mui/joy/Alert';
 import Box from '@mui/joy/Box';
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
@@ -53,7 +55,10 @@ export default function VoiceInput({
   completed,
   inputType,
 }: VoiceInputProps): ReactElement {
+  const { t } = useTranslation();
   const [isRecording, setIsRecording] = useState(false);
+  // what went wrong, told to the participant
+  const [problem, setProblem] = useState<string | null>(null);
   const [recordingDuration, setRecordingDuration] = useState(0);
   const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -71,6 +76,7 @@ export default function VoiceInput({
 
   const sendMessage = async (): Promise<void> => {
     console.log('[SEND] dispatching transcribeAudio...');
+    setProblem(null);
     try {
       let text = '';
       let allSucceeded = true;
@@ -116,6 +122,12 @@ export default function VoiceInput({
         console.warn(
           '[SEND] Not all audio chunks succeeded — aborting sendAudios',
         );
+        // the recordings stay, so that they can be sent again
+        setProblem(
+          t(
+            'Your recording could not be turned into text. Send it again, or record it again.',
+          ),
+        );
         dispatch(resetAudioStatus());
         return;
       }
@@ -142,6 +154,7 @@ export default function VoiceInput({
       dispatch(resetAudioStatus());
     } catch (err) {
       console.error('[SEND] sendAudios failed:', err);
+      setProblem(t('Your message could not be sent. Send it again.'));
       // Ensure UI is not stuck
       dispatch(resetAudioStatus());
     }
@@ -154,6 +167,11 @@ export default function VoiceInput({
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (err) {
       console.error('Mic access failed:', err);
+      setProblem(
+        t(
+          'The microphone could not be used. Ask the person running the study for help.',
+        ),
+      );
       return;
     }
 
@@ -173,6 +191,7 @@ export default function VoiceInput({
 
     mediaRecorderRef.current.start();
 
+    setProblem(null);
     setIsRecording(true);
     setRecordingDuration(0);
     recordingIntervalRef.current = setInterval(() => {
@@ -207,24 +226,23 @@ export default function VoiceInput({
         console.log('[DEBUG] audioBlob size:', audioBlob.size);
         console.log('[DEBUG] audioBlob type:', audioBlob.type);
 
-        const audioUrl = URL.createObjectURL(audioBlob);
         audioChunksRef.current = [];
 
         console.log('front end saveNewAudio');
-        const newAudio = await dispatch(
-          saveNewAudio({
-            exchangeId,
-            blob: audioBlob,
-            interactionId,
-          }),
-        ).unwrap();
-
-        const newChunk: AudioChunk = {
-          url: audioUrl,
-          blob: audioBlob,
-          id: newAudio.id,
-        };
-        setAudioChunks((prev) => [...prev, newChunk]);
+        try {
+          const { id } = await dispatch(
+            saveNewAudio({
+              exchangeId,
+              blob: audioBlob,
+              interactionId,
+            }),
+          ).unwrap();
+          const url = URL.createObjectURL(audioBlob);
+          setAudioChunks((prev) => [...prev, { url, blob: audioBlob, id }]);
+        } catch (err) {
+          console.error('Storing the recording failed:', err);
+          setProblem(t('Your recording could not be stored. Record it again.'));
+        }
       };
     }
   };
@@ -273,6 +291,11 @@ export default function VoiceInput({
   // text Input pattern :
   return (
     <Box sx={{ px: 2, pb: 3 }}>
+      {problem && (
+        <Alert variant="soft" color="danger" role="alert" sx={{ mb: 1 }}>
+          {problem}
+        </Alert>
+      )}
       <Box sx={{ border: 2, borderColor: 'divider', borderRadius: 'md', p: 1 }}>
         <Stack
           direction="row"

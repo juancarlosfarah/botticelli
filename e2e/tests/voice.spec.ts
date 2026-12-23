@@ -19,7 +19,7 @@ import {
   unsent,
 } from '../app/voice';
 import { oneInteraction } from '../experiments/plan';
-import { covers, knownBug } from '../matrix/matrix';
+import { covers } from '../matrix/matrix';
 
 /**
  * Replies by voice. Chromium plays a fake microphone, and `voiceTools.cjs`
@@ -276,11 +276,8 @@ test.describe('with everything that voice input needs', () => {
       app.transcripts({ error: 'error: failed to read the audio' });
       await sendButton(app).click();
       await expect.poll(() => app.voiceCalls.length).toBe(2);
-      await knownBug('voice-failure-silent', () =>
-        expect(app.page.getByRole('alert')).toContainText(
-          'could not be turned into text',
-          { timeout: 2_000 },
-        ),
+      await expect(app.page.getByRole('alert')).toContainText(
+        'could not be turned into text',
       );
       // nothing is lost: it can be sent again
       await expect(unsent(app)).toHaveCount(1);
@@ -288,6 +285,53 @@ test.describe('with everything that voice input needs', () => {
       await send(app, ' Now it works.\n');
       expect((await storedExchanges(app))[0].messages[1].content).toBe(
         'Now it works.',
+      );
+    },
+  );
+
+  test(
+    'the participant is told if a recording or the reply cannot be stored',
+    {
+      annotation: covers(
+        'voice/failures/recording-not-stored',
+        'voice/failures/reply-not-stored',
+      ),
+    },
+    async ({ app }) => {
+      const alert = app.page.getByRole('alert');
+      const onFullDisk = async (
+        table: string,
+        act: () => Promise<void>,
+      ): Promise<void> => {
+        await app.database.change(
+          `CREATE TRIGGER full BEFORE INSERT ON ${table}
+             BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
+        );
+        await act();
+        await app.database.change('DROP TRIGGER full');
+      };
+      await begin(app);
+      await onFullDisk('audio', async () => {
+        await recordButton(app).click();
+        await expect(app.page.getByText('Recording: 1s')).toBeVisible();
+        await recordButton(app).click();
+        await expect(alert).toContainText('recording could not be stored');
+      });
+      await expect(unsent(app)).toHaveCount(0);
+      expect(recordings(app)).toEqual([]);
+
+      await record(app);
+      await expect(alert).toBeHidden();
+      await onFullDisk('message', async () => {
+        app.transcripts(' I heard a bell.\n');
+        await sendButton(app).click();
+        await expect(alert).toContainText('message could not be sent');
+      });
+      await expect(unsent(app)).toHaveCount(1);
+      await send(app, ' I heard a bell.\n');
+      await expect(alert).toBeHidden();
+      expect((await storedExchanges(app))[0].messages[1].content).toBe(
+        'I heard a bell.',
       );
     },
   );
@@ -304,11 +348,8 @@ test.describe('with everything that voice input needs', () => {
           );
       });
       await recordButton(app).click();
-      await knownBug('voice-failure-silent', () =>
-        expect(app.page.getByRole('alert')).toContainText(
-          'microphone could not be used',
-          { timeout: 2_000 },
-        ),
+      await expect(app.page.getByRole('alert')).toContainText(
+        'microphone could not be used',
       );
       await expect(app.page.getByText('Click to record')).toBeVisible();
     },
@@ -323,11 +364,8 @@ test(
     await record(app);
     await sendButton(app).click();
     await expect.poll(() => app.log).toContain('Voice input is not set up');
-    await knownBug('voice-failure-silent', () =>
-      expect(app.page.getByRole('alert')).toContainText(
-        'could not be turned into text',
-        { timeout: 2_000 },
-      ),
+    await expect(app.page.getByRole('alert')).toContainText(
+      'could not be turned into text',
     );
     await expect(unsent(app)).toHaveCount(1);
     expect(app.model.chats).toEqual([]);
