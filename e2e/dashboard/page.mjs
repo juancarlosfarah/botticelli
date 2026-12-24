@@ -609,15 +609,25 @@ function trend({ history }) {
   if (history.length < 2) {
     return html`<p class="empty">
       ${history.length
-        ? 'This is the first complete run on this computer. The trend starts with the next one.'
-        : 'No complete run on this computer yet.'}
+        ? 'This is the first complete run here. The trend starts with the next one.'
+        : 'No complete run here yet.'}
     </p>`;
   }
   const runs = history.slice(-40);
   const [width, height, left, right, top, bottom] = [860, 240, 44, 16, 12, 28];
   const x = (index) =>
     left + ((width - left - right) * index) / (runs.length - 1);
-  const y = (value) => top + ((height - top - bottom) * (100 - value)) / 100;
+  // the measures are close to 100%, where the full scale would hide a drop
+  const lowest = Math.min(
+    ...runs.flatMap(({ measures: measured }) =>
+      SERIES.map(({ key }) => measured[key]).filter(
+        (value) => typeof value === 'number',
+      ),
+    ),
+  );
+  const floor = Math.min(90, Math.floor(lowest / 10) * 10);
+  const y = (value) =>
+    top + ((height - top - bottom) * (100 - value)) / (100 - floor);
   const present = SERIES.filter(({ key }) =>
     runs.some(({ measures: measured }) => typeof measured[key] === 'number'),
   );
@@ -653,19 +663,21 @@ function trend({ history }) {
           })),
         )}"
       >
-        ${[0, 25, 50, 75, 100].map(
-          (value) =>
-            html`<line
-                class="gridline"
-                x1="${left}"
-                x2="${width - right}"
-                y1="${y(value)}"
-                y2="${y(value)}"
-              />
-              <text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">
-                ${value}%
-              </text>`,
-        )}
+        ${[0, 1, 2, 3, 4, 5]
+          .map((step) => floor + (step * (100 - floor)) / 5)
+          .map(
+            (value) =>
+              html`<line
+                  class="gridline"
+                  x1="${left}"
+                  x2="${width - right}"
+                  y1="${y(value)}"
+                  y2="${y(value)}"
+                />
+                <text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">
+                  ${value}%
+                </text>`,
+          )}
         <text x="${left}" y="${height - 6}">${day(runs[0].startedAt)}</text>
         <text x="${width - right}" y="${height - 6}" text-anchor="end">
           ${day(runs[runs.length - 1].startedAt)}
