@@ -70,25 +70,25 @@ export default function EditExchangeTemplate(): ReactElement {
   // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (exchangeTemplate) {
-      setName(exchangeTemplate.name || '');
+      setName(exchangeTemplate.name);
       setDescription(exchangeTemplate.description || '');
       setInstructions(exchangeTemplate.instructions || '');
       setCue(exchangeTemplate.cue || '');
       setParticipantInstructionsOnComplete(
         exchangeTemplate.participantInstructionsOnComplete || '',
       );
-      setInputType(exchangeTemplate.inputType || InputType.Text);
+      setInputType(exchangeTemplate.inputType);
       setSoftLimit(exchangeTemplate.softLimit || 0);
       setTimeLimit(exchangeTemplate.timeLimit || 0);
       setHardLimit(exchangeTemplate.hardLimit || 0);
     }
   }, [exchangeTemplate?.id]);
 
-  if (!exchangeTemplate || !exchangeTemplateId) {
+  if (!exchangeTemplate) {
     return <div>{t('Exchange Template Not Found')}</div>;
   }
 
-  const handleEditExchangeTemplate = async (): Promise<void> => {
+  const handleEditExchangeTemplate = async (): Promise<string> => {
     await dispatch(
       editExchangeTemplate({
         id: exchangeTemplateId,
@@ -103,7 +103,7 @@ export default function EditExchangeTemplate(): ReactElement {
         hardLimit,
       }),
     ).unwrap();
-    navigate(`/exchanges/templates/${exchangeTemplateId}`);
+    return `/exchanges/templates/${exchangeTemplateId}`;
   };
 
   return (
@@ -172,8 +172,9 @@ export default function EditExchangeTemplate(): ReactElement {
         <FormLabel>{t('Input Type')}</FormLabel>
         <Select
           value={inputType}
+          // one of the options: nothing can clear the field
           onChange={(_: SyntheticEvent | null, value: InputType | null): void =>
-            setInputType(value ?? InputType.Text)
+            setInputType(value as InputType)
           }
         >
           {Object.values(InputType).map((type) => (

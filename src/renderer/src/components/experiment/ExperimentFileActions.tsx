@@ -3,7 +3,7 @@
 import { ReactElement, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 
 import {
   Alert,
@@ -25,6 +25,7 @@ import {
 import { ImportExperimentResponse } from '@shared/interfaces/ExperimentFile';
 
 import { AppDispatch } from '../../store';
+import { useGoOn } from '../../utils/useGoOn';
 import { fetchAgents, selectParticipants } from '../agent/AgentsSlice';
 import { useResearcher } from '../user/useResearcher';
 import { fetchExperiment } from './ExperimentsSlice';
@@ -59,7 +60,7 @@ function FailureAlert({ failure }: { failure: Failure }): ReactElement {
 /** "Import…" and "Load case-study example", for the Experiments page. */
 export function ImportExperimentButtons(): ReactElement {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goOn = useGoOn();
   const currentUser = useResearcher();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -74,7 +75,7 @@ export function ImportExperimentButtons(): ReactElement {
       if (!response.ok) {
         setFailure(response);
       } else if (!response.canceled) {
-        navigate(`/experiments/${response.experiment.id}`, {
+        goOn(`/experiments/${response.experiment.id}`, {
           state: { importNotices: response.notices },
         });
       }

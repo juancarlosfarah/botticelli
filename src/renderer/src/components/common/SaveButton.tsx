@@ -5,11 +5,16 @@ import { useTranslation } from 'react-i18next';
 
 import { Alert, Button } from '@mui/joy';
 
+import { useGoOn } from '../../utils/useGoOn';
+
 type SaveButtonProps = {
   /** The name in the form. Without one, nobody could tell the entry apart. */
   name: string;
-  /** Saves what is in the form, or throws an error that says why it cannot. */
-  onSave: () => Promise<void>;
+  /**
+   * Saves what is in the form and returns the page to show next, or throws an
+   * error that says why it cannot.
+   */
+  onSave: () => Promise<string>;
 };
 
 /** The button at the end of a form, and why the form could not be saved. */
@@ -18,6 +23,7 @@ export default function SaveButton({
   onSave,
 }: SaveButtonProps): ReactElement {
   const { t } = useTranslation();
+  const goOn = useGoOn();
   const [isSaving, setIsSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -29,7 +35,7 @@ export default function SaveButton({
     // a second click must not store a second entry
     setIsSaving(true);
     try {
-      await onSave();
+      goOn(await onSave());
     } catch (error) {
       setProblem((error as Error).message);
     } finally {

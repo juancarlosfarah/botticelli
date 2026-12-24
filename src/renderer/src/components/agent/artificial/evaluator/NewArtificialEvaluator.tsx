@@ -36,7 +36,7 @@ const NewArtificialEvaluator = (): ReactElement => {
   const [model, setModel] = useState<ModelSettings>(startingModel);
   const currentUser = useResearcher();
 
-  const handleNewAgent = async (): Promise<void> => {
+  const handleNewAgent = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewArtificialEvaluator({
         name,
@@ -45,7 +45,7 @@ const NewArtificialEvaluator = (): ReactElement => {
         ...model,
       }),
     ).unwrap();
-    navigate(`/agents/artificial/evaluators/${id}`);
+    return `/agents/artificial/evaluators/${id}`;
   };
 
   const handleChangeDescription = (

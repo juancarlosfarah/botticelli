@@ -18,6 +18,7 @@ import { PatchOneSettingParams } from '@shared/interfaces/Setting';
 import { LEGACY_MODEL_SETTINGS, ModelSettings } from '@shared/llm/providers';
 import { whitelistKeys, whitelistMap } from '@shared/locales/whitelist';
 
+import { useGoOn } from '../../utils/useGoOn';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import ModelSettingsFields from '../llm/ModelSettingsFields';
 import { useResearcher } from '../user/useResearcher';
@@ -26,6 +27,7 @@ import { editSetting, selectSettingByEmail } from './SettingsSlice';
 const EditSettings = (): ReactElement => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goOn = useGoOn();
   const dispatch = useDispatch<AppDispatch>();
 
   const currentUser = useResearcher();
@@ -46,7 +48,7 @@ const EditSettings = (): ReactElement => {
   ): Promise<void> => {
     try {
       await dispatch(editSetting({ email: currentUser, ...changes })).unwrap();
-      navigate('/settings');
+      goOn('/settings');
     } catch (error) {
       setProblem((error as Error).message);
     }

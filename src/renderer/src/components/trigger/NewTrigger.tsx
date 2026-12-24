@@ -47,7 +47,7 @@ const NewTrigger = (): ReactElement => {
     dispatch(fetchAgents({ email: currentUser }));
   }, []);
 
-  const handleNewTrigger = async (): Promise<void> => {
+  const handleNewTrigger = async (): Promise<string> => {
     if (!criteria.trim()) {
       throw new Error('Instructions are required.');
     }
@@ -63,7 +63,7 @@ const NewTrigger = (): ReactElement => {
         email: currentUser,
       }),
     ).unwrap();
-    navigate(`/triggers/${id}`);
+    return `/triggers/${id}`;
   };
 
   const handleChangeDescription = (
