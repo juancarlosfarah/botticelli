@@ -24,8 +24,9 @@ import {
   requiresApiKey,
 } from '@shared/llm/providers';
 
+import { useGoOn } from '../../utils/useGoOn';
 import { editSetting, selectDefaultModel } from '../settings/SettingsSlice';
-import { selectCurrentUser } from '../user/UsersSlice';
+import { useResearcher } from '../user/useResearcher';
 import ModelSettingsFields, { withProvider } from './ModelSettingsFields';
 import { saveCredential, testConnection } from './llmApi';
 
@@ -47,11 +48,11 @@ const initialSettings = (
       { provider: ProviderKind.OpenAI, model: '' },
       ProviderKind.OpenAI,
     );
-  if (isProviderKind(provider) && provider !== start.provider) {
-    const settings = withProvider(start, provider);
-    return baseUrl ? { ...settings, baseUrl } : settings;
-  }
-  return baseUrl ? { ...start, baseUrl } : start;
+  const settings =
+    isProviderKind(provider) && provider !== start.provider
+      ? withProvider(start, provider)
+      : start;
+  return baseUrl ? { ...settings, baseUrl } : settings;
 };
 
 /**
@@ -68,9 +69,10 @@ export default function SetUpLanguageModel(): ReactElement {
 function SetUpLanguageModelForm(): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goOn = useGoOn();
   const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
   const defaultModel = useSelector(selectDefaultModel);
 
   const [settings, setSettings] = useState<ModelSettings>(() =>
@@ -119,18 +121,14 @@ function SetUpLanguageModelForm(): ReactElement {
       }
       setApiKey('');
     }
-    if (currentUser) {
-      try {
-        await dispatch(
-          editSetting({ email: currentUser, defaultModel: settings }),
-        ).unwrap();
-      } catch (error) {
-        const { message = '' } = error as Error;
-        setStatus({ kind: 'error', message: t(message) });
-        return;
-      }
+    try {
+      await dispatch(
+        editSetting({ email: currentUser, defaultModel: settings }),
+      ).unwrap();
+      goOn('/settings/language-models');
+    } catch (error) {
+      setStatus({ kind: 'error', message: t((error as Error).message) });
     }
-    navigate('/settings/language-models');
   };
 
   return (

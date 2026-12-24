@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 
 import Box from '@mui/joy/Box';
 import Link from '@mui/joy/Link';
@@ -13,19 +13,17 @@ import log from 'electron-log/renderer';
 import capitalize from 'lodash.capitalize';
 
 import { AppDispatch, RootState } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import MessagesPane from '../Messages/MessagesPane';
 import { fetchMessages } from '../Messages/MessagesSlice';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import { fetchExchange, selectExchangeById } from './ExchangesSlice';
+import TriggerConditions from './TriggerConditions';
 
 export default function Exchange(): ReactElement {
-  const { exchangeId } = useParams();
+  const { exchangeId } = useRouteIds<'exchangeId'>();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
-
-  if (!exchangeId) {
-    return <div>{t('Invalid Exchange ID')}</div>;
-  }
 
   useEffect(() => {
     log.debug(`fetching exchange ${exchangeId}`);
@@ -41,9 +39,6 @@ export default function Exchange(): ReactElement {
   if (!exchange) {
     return <div>{t('Exchange Not Found')}</div>;
   }
-
-  // show first trigger only if triggers exist
-  const trigger = exchange?.triggers?.length ? exchange.triggers[0] : null;
 
   return (
     <>
@@ -114,25 +109,12 @@ export default function Exchange(): ReactElement {
       </Typography>
       <Typography>{capitalize(exchange.inputType)}</Typography>
 
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Trigger')}
-      </Typography>
-      <Typography>{trigger?.name || '—'}</Typography>
-
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Soft Limit')}
-      </Typography>
-      <Typography>{exchange?.softLimit || '—'}</Typography>
-
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Hard Limit')}
-      </Typography>
-      <Typography>{exchange?.hardLimit || '—'}</Typography>
+      <TriggerConditions of={exchange} />
 
       <MessagesPane
         exchangeId={exchange.id}
         interactionId={exchange?.interaction?.id}
-        participantId={exchange?.interaction?.participant.id}
+        participantId={exchange?.interaction?.participant?.id}
         readOnly
       />
     </>

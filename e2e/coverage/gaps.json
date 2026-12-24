@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "file": "src/main/index.ts",
+    "kind": "function",
+    "code": ".then((name) => log.debug(`Added Extension:  ${name}`))",
+    "reason": "The tools for developers come from Google's store, and the tests never leave this computer."
+  },
+  {
+    "file": "src/main/index.ts",
+    "kind": "statement",
+    "code": ".then((name) => log.debug(`Added Extension:  ${name}`))",
+    "reason": "The tools for developers come from Google's store, and the tests never leave this computer."
+  }
+]

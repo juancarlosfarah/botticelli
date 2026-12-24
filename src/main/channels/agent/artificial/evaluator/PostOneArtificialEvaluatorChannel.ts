@@ -19,10 +19,6 @@ export class PostOneArtificialEvaluatorChannel extends PostOneChannel {
   }
 
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { description, name, email } = request.params;
 
     let modelColumns: ModelColumns | undefined;
@@ -54,9 +50,7 @@ export class PostOneArtificialEvaluatorChannel extends PostOneChannel {
     agent.name = name;
     agent.description = description;
     agent.email = email;
-    if (modelColumns) {
-      Object.assign(agent, modelColumns);
-    }
+    Object.assign(agent, modelColumns);
 
     await AppDataSource.manager.save(agent);
     event.sender.send(request.responseChannel, instanceToPlain(agent));

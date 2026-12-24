@@ -80,11 +80,9 @@ const begin = (state: Details, { meta }: ExchangeRequest): void => {
   state.status.push(meta.arg.exchangeId);
 };
 
+/** Each request ends once, so there is one to take away. */
 const end = (state: Details, { meta }: ExchangeRequest): void => {
-  const nth = state.status.indexOf(meta.arg.exchangeId);
-  if (nth !== -1) {
-    state.status.splice(nth, 1);
-  }
+  state.status.splice(state.status.indexOf(meta.arg.exchangeId), 1);
 };
 
 /** Whether a request was about the Exchange that is on the screen now. */
@@ -129,8 +127,8 @@ export const saveNewMessage = createAsyncThunk<Message, PostOneMessageParams>(
     // debug
     log.debug(`saveNewMessage response`);
 
-    // todo: save keypress data
-    if (response?.id && keyPressEvents) {
+    // a reply by voice has none
+    if (keyPressEvents) {
       log.debug('saving keypress events');
       dispatch(
         postManyKeyPressEvents({ messageId: response.id, keyPressEvents }),

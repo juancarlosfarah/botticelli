@@ -3,7 +3,7 @@
 import { ReactElement, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 
 import {
   Alert,
@@ -25,8 +25,9 @@ import {
 import { ImportExperimentResponse } from '@shared/interfaces/ExperimentFile';
 
 import { AppDispatch } from '../../store';
+import { useGoOn } from '../../utils/useGoOn';
 import { fetchAgents, selectParticipants } from '../agent/AgentsSlice';
-import { selectCurrentUser } from '../user/UsersSlice';
+import { useResearcher } from '../user/useResearcher';
 import { fetchExperiment } from './ExperimentsSlice';
 import {
   addExperimentParticipants,
@@ -59,17 +60,14 @@ function FailureAlert({ failure }: { failure: Failure }): ReactElement {
 /** "Import…" and "Load case-study example", for the Experiments page. */
 export function ImportExperimentButtons(): ReactElement {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const currentUser = useSelector(selectCurrentUser);
+  const goOn = useGoOn();
+  const currentUser = useResearcher();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
 
   const run = async (
     action: (email: string) => Promise<ImportExperimentResponse>,
   ): Promise<void> => {
-    if (!currentUser) {
-      return;
-    }
     setBusy(true);
     setFailure(null);
     try {
@@ -77,7 +75,7 @@ export function ImportExperimentButtons(): ReactElement {
       if (!response.ok) {
         setFailure(response);
       } else if (!response.canceled) {
-        navigate(`/experiments/${response.experiment.id}`, {
+        goOn(`/experiments/${response.experiment.id}`, {
           state: { importNotices: response.notices },
         });
       }
@@ -90,14 +88,14 @@ export function ImportExperimentButtons(): ReactElement {
     <>
       <Button
         variant="outlined"
-        disabled={busy || !currentUser}
+        disabled={busy}
         onClick={() => run((email) => importExperiment({ email }))}
       >
         {t('Import…')}
       </Button>
       <Button
         variant="outlined"
-        disabled={busy || !currentUser}
+        disabled={busy}
         onClick={() =>
           run((email) =>
             loadExampleExperiment({ email, example: 'riph-case-study' }),
@@ -270,16 +268,14 @@ export function AddParticipantsForm({
 }): ReactElement {
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
   const participants = useSelector(selectParticipants);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
 
   useEffect(() => {
-    if (currentUser) {
-      dispatch(fetchAgents({ email: currentUser }));
-    }
+    dispatch(fetchAgents({ email: currentUser }));
   }, [dispatch, currentUser]);
 
   const available = useMemo(
@@ -288,9 +284,6 @@ export function AddParticipantsForm({
   );
 
   const handleAdd = async (): Promise<void> => {
-    if (!currentUser) {
-      return;
-    }
     setBusy(true);
     setFailure(null);
     try {

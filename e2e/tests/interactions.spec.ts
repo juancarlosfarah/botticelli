@@ -4,12 +4,16 @@ import type { Row } from '../app/database';
 import { type HeldInteraction, holdInteraction } from '../app/interview';
 import { make } from '../app/make';
 import {
+  KINDS,
+  type Kind,
+  choose,
   cut,
   field,
   fromRowMenu,
   idFromAddress,
   listRow,
   main,
+  openNewForm,
   save,
   shown,
 } from '../app/pages';
@@ -34,12 +38,20 @@ const WALK = {
           description: 'About the way.',
           replies: 1,
           replyLimit: 2,
+          criteria: [
+            { criterion: 'Answer Yes if they say where they were.' },
+            { criterion: 'Answer Yes if they say when it was.' },
+          ],
         },
-        { name: 'The weather', inputType: 'scale' as const },
+        { name: 'The weather', inputType: 'scale' as const, seconds: 600 },
       ],
     },
   ],
 };
+// what completes an Exchange, as its page names it
+const REPLIES = 'Trigger: after this many participant replies';
+const SECONDS = 'Trigger: after this many seconds';
+const CRITERIA = 'Trigger: criteria judged by a language model';
 const NOTHING = '00000000-0000-4000-8000-000000000000';
 
 test(
@@ -49,6 +61,7 @@ test(
       'screens/interactions/normal',
       'screens/interactions-page/normal',
       'screens/exchanges/normal',
+      'screens/exchanges/no-form',
       'screens/exchanges-page/normal',
     ),
   },
@@ -97,12 +110,18 @@ test(
         Interaction: interaction.name,
         Order: '0',
         Type: 'Text',
-        Trigger: '—',
-        'Soft Limit': '1',
-        'Hard Limit': '2',
+        [REPLIES]: '1',
+        [SECONDS]: '—',
+        'Reply limit': '2',
       })) {
         await expect(shown(app, label), label).toHaveText(text);
       }
+      const criteria = shown(app, CRITERIA).getByRole('listitem');
+      await expect(criteria).toHaveCount(2);
+      expect((await criteria.allInnerTexts()).sort()).toEqual([
+        'Criterion 1.1.1',
+        'Criterion 1.1.2',
+      ]);
       // the whole conversation, and no way to add to it
       for (const text of [
         exchange.cue,
@@ -128,13 +147,106 @@ test(
         exchanges[0].exchange.interviewer.name,
         robin.name,
       ]);
+      // there is no form for an Exchange that has begun or may begin any time
+      await listRow(app, 'The way').getByRole('button').last().click();
+      await expect(app.page.getByRole('menu').getByRole('menuitem')).toHaveText(
+        ['Delete'],
+      );
+      await app.page.keyboard.press('Escape');
       await listRow(app, 'The weather')
         .getByRole('link', { name: 'View' })
         .click();
       await expect(shown(app, 'Name')).toHaveText('The weather');
-      await expect(shown(app, 'Hard Limit')).toHaveText('—');
       await expect(shown(app, 'Type')).toHaveText('Scale');
+      await expect(shown(app, SECONDS)).toHaveText('600');
+      await expect(shown(app, CRITERIA)).toHaveText('—');
+      await expect(shown(app, 'Reply limit')).toHaveText('—');
     });
+  },
+);
+
+test(
+  'pages and lists show a dash where something is missing',
+  {
+    annotation: covers(
+      'screens/interactions/missing',
+      'screens/interactions-page/missing',
+      'screens/interaction-templates-page/missing',
+      'screens/exchanges/missing',
+      'screens/exchanges-page/missing',
+      'screens/exchange-templates-page/missing',
+      'screens/triggers-page/missing',
+    ),
+  },
+  async ({ app }) => {
+    const nobody = { interviewer: null, criteria: [{ criterion: 'Said.' }] };
+    await prepare(app, {
+      interactions: [
+        { name: 'Empty', exchanges: [] },
+        { name: 'Bare', exchanges: [{ name: 'Alone', ...nobody }] },
+      ],
+    });
+    const idIn = async (table: string, name = 'Empty'): Promise<string> => {
+      const [{ id }] = await app.database.all<{ id: string }>(
+        `SELECT id FROM "${table}" WHERE name = ?`,
+        name,
+      );
+      return id;
+    };
+    /** Opens a page and compares what is below these labels. */
+    const expectDash = async (
+      path: string,
+      ...labels: string[]
+    ): Promise<void> => {
+      await goTo(app, path);
+      for (const label of labels) {
+        await expect(shown(app, label), `${path}: ${label}`).toHaveText('—');
+      }
+    };
+    const columns = (name: string): Promise<string[]> =>
+      listRow(app, name).locator('td').allInnerTexts();
+
+    // what a researcher may leave out
+    await expectDash(`/interactions/${await idIn('interaction')}`, 'Exchanges');
+    await expectDash(
+      `/interactions/templates/${await idIn('interaction_template')}`,
+      'Exchange Templates',
+    );
+    const template = await idIn('exchange_template', 'Alone');
+    await expectDash(
+      `/exchanges/templates/${template}`,
+      'Interviewer',
+      REPLIES,
+      SECONDS,
+      'Reply limit',
+    );
+    const exchange = await idIn('exchange', 'Alone');
+    await expectDash(`/exchanges/${exchange}`, 'Assistant', REPLIES, SECONDS);
+
+    // what the app would not let anybody take away
+    const trigger = await idIn('trigger', 'Criterion 2.1.1');
+    for (const change of [
+      `UPDATE trigger SET name = '', evaluatorId = NULL`,
+      'UPDATE interaction SET participantId = NULL, experimentId = NULL',
+    ]) {
+      await app.database.change(change);
+    }
+    await expectDash(`/triggers/${trigger}`, 'Evaluator');
+    await expectDash(
+      `/interactions/${await idIn('interaction')}`,
+      'Experiment',
+    );
+    await expectDash(`/exchanges/${exchange}`, 'Participant', CRITERIA);
+    await goTo(app, '/interactions');
+    await expect(listRow(app, 'Bare')).toContainText('—');
+    await app.database.change(
+      'UPDATE exchange SET interactionId = NULL, "order" = NULL',
+    );
+    await goTo(app, '/exchanges');
+    await expect(listRow(app, 'Alone')).toBeVisible();
+    expect((await columns('Alone')).slice(3, 6)).toEqual(['1', '—', '—']);
+    await expectDash(`/exchanges/${exchange}`, 'Interaction', 'Order');
+    expect(await app.takeErrors()).toEqual([]);
   },
 );
 
@@ -239,6 +351,9 @@ test(
   {
     annotation: covers(
       'screens/simulations-page/participants',
+      'screens/simulations-page/progress',
+      'screens/simulations-page/deleted-interaction',
+      'screens/simulations-page/nameless',
       'screens/simulations-new/choices',
     ),
   },
@@ -252,23 +367,38 @@ test(
       }),
       await make.exchangeTemplate(app, 'Second', { assistant }),
     ];
-    const interactionTemplate = await make.interactionTemplate(app, 'Talk', {
-      exchangeTemplates,
+    await make.interactionTemplate(app, 'Greeting', {
+      exchangeTemplates: [
+        await make.exchangeTemplate(app, 'Hello', { assistant }),
+      ],
     });
-    const simulated = await make.artificialParticipant(app, 'Simulated');
-    const id = await make.simulation(app, 'Simulation', {
-      interactionTemplates: [interactionTemplate],
-      participants: [simulated],
-    });
+    await make.interactionTemplate(app, 'Talk', { exchangeTemplates });
+    await make.artificialParticipant(app, 'Simulated');
     await signIn(app);
-    await goTo(app, `/simulations/${id}`);
+    const simulations = KINDS.find(({ id }) => id === 'simulations') as Kind;
+    await openNewForm(app, simulations);
+    await field(app, 'Name').fill('Simulation');
+    await choose(app, 'Interactions', 'Greeting', 'Talk');
+    await choose(app, 'Participants', 'Simulated');
+    await save(app);
+    const id = await idFromAddress(app, simulations.path);
     await expect(shown(app, 'Name')).toHaveText('Simulation');
     const row = main(app).locator('tbody > tr').first();
-    await expect(row).toContainText(/Simulated\s*First\s*Second\s*Start/);
+    const columns = row.locator(':scope > td');
+    await expect(main(app).locator('thead th')).toHaveText([
+      'Name',
+      'Greeting',
+      'Talk',
+    ]);
+    await expect(columns).toHaveText([
+      'Simulated',
+      /^Hello\s*StartView$/,
+      /^First\s*Second\s*StartView$/,
+    ]);
 
     const copies = await app.database.all(
       `SELECT name, inputType, timeLimit, softLimit FROM exchange
-        ORDER BY "order"`,
+        ORDER BY name`,
     );
     const templates = await app.database.all(
       `SELECT name, inputType, timeLimit, softLimit FROM exchange_template
@@ -276,11 +406,49 @@ test(
     );
     expect(copies).toEqual(templates);
 
+    // what is left stays under its own heading
+    await goTo(app, '/interactions');
+    await fromRowMenu(app, 'Greeting', 'Delete');
+    await expect(listRow(app, 'Greeting')).toBeHidden();
+    await goTo(app, `/simulations/${id}`);
+    await expect(columns).toHaveText([
+      'Simulated',
+      '',
+      /^First\s*Second\s*StartView$/,
+    ]);
+
     // Simulations cannot run yet, and the page does not pretend otherwise
     await expect(row.getByRole('link', { name: 'Start' })).toHaveCSS(
       'pointer-events',
       'none',
     );
+    // once they can, it will show how far each participant is
+    const chips = row.locator('.MuiChip-root');
+    const expectProgress = async (...classes: RegExp[]): Promise<void> => {
+      await goTo(app, '/support');
+      await goTo(app, `/simulations/${id}`);
+      await expect(chips).toHaveClass(classes);
+    };
+    await expectProgress(/colorPrimary/, /colorPrimary/);
+    await app.database.change('UPDATE interaction SET started = 1');
+    await app.database.change(
+      `UPDATE exchange SET started = 1, completed = name = 'First',
+              dismissed = name = 'First'`,
+    );
+    await expectProgress(/colorSuccess/, /colorWarning/);
+    await expect(chips).toHaveText(['First ✓', 'Second']);
+    await expect(row.getByRole('link')).toHaveText(['Resume', 'View']);
+    await app.database.change('UPDATE interaction SET completed = 1');
+    await app.database.change('UPDATE exchange SET completed = 1');
+    await expectProgress(/colorSuccess/, /colorSuccess/);
+    await expect(row.getByRole('link')).toHaveText(['View']);
+
+    // an Interaction template needs no name
+    await app.database.change("UPDATE interaction_template SET name = ''");
+    await goTo(app, '/support');
+    await goTo(app, `/simulations/${id}`);
+    await expect(main(app).locator('thead th')).toHaveText(['Name', '—', '—']);
+
     await row.getByRole('link', { name: 'View' }).click();
     await idFromAddress(app, '/interactions');
     await expect(shown(app, 'Name')).toHaveText('Talk');

@@ -3,7 +3,7 @@
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -18,6 +18,7 @@ import Textarea from '@mui/joy/Textarea';
 import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 
+import { useRouteIds } from '../../utils/routeIds';
 import {
   editSimulation,
   fetchSimulation,
@@ -25,14 +26,10 @@ import {
 } from './SimulationsSlice';
 
 export default function EditSimulation(): ReactElement {
-  const { simulationId } = useParams();
+  const { simulationId } = useRouteIds<'simulationId'>();
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-
-  if (!simulationId) {
-    return <div>{t('Invalid Simulation ID')}</div>;
-  }
 
   const simulation = useSelector((state) =>
     selectSimulationById(state, simulationId),
@@ -63,7 +60,7 @@ export default function EditSimulation(): ReactElement {
     setDescription(event.target.value);
   };
 
-  const handleEditSimulation = async (): Promise<void> => {
+  const handleEditSimulation = async (): Promise<string> => {
     await dispatch(
       editSimulation({
         id: simulationId,
@@ -71,7 +68,7 @@ export default function EditSimulation(): ReactElement {
         description,
       }),
     ).unwrap();
-    navigate(`/simulations/${simulationId}`);
+    return `/simulations/${simulationId}`;
   };
 
   if (!simulation) {

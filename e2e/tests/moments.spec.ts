@@ -298,6 +298,35 @@ test(
 );
 
 test(
+  'an Interaction that is gone, and an Exchange that this version cannot show',
+  {
+    annotation: covers(
+      'interview/interaction/not-found',
+      'interview/interaction/unknown-input',
+    ),
+  },
+  async ({ app }) => {
+    const { page } = app;
+    const prepared = await prepare(app, oneInteraction({ cue: 'Hello!' }));
+    const [{ id, participantId }] = await app.database.all(
+      'SELECT id, participantId FROM interaction',
+    );
+    const screen = (interactionId: unknown): string =>
+      `/experiments/${prepared.id}/participants/${participantId}/interactions/${interactionId}`;
+    await goTo(app, screen('00000000-0000-4000-8000-000000000000'));
+    await expect(page.getByText('Interaction Not Found')).toBeVisible();
+
+    // as a later version could store it
+    await app.database.change(`UPDATE exchange SET inputType = 'drawing'`);
+    await goTo(app, screen(id));
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page.getByText('Hello!')).toBeVisible();
+    await expect(page.getByText('No Input')).toBeVisible();
+    await expect(messageBox(app)).toBeHidden();
+  },
+);
+
+test(
   'without an Interviewer, replies are kept and no model is asked',
   { annotation: covers('interview/text/no-interviewer') },
   async ({ app }) => {
@@ -394,7 +423,7 @@ test(
     app.model.hold();
     await say(app, 'It was red.');
     await expect.poll(() => app.model.chats.length).toBe(2);
-    await page.reload();
+    await app.reload();
     await expect.poll(() => chat(app)).toHaveLength(4);
     app.model.releaseAll();
     await expect

@@ -27,10 +27,6 @@ export class SetCurrentExchangeChannel extends SetChannel<SetCurrentExchangePara
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { interactionId, currentExchangeId } = request.params ?? {};
 
     const interactionRepository = AppDataSource.getRepository(Interaction);

@@ -3,7 +3,7 @@
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -20,6 +20,7 @@ import { AppDispatch } from '@renderer/store';
 import { ModelSettings } from '@shared/llm/providers';
 import log from 'electron-log/renderer';
 
+import { useRouteIds } from '../../../../utils/routeIds';
 import LanguageModelSection, {
   modelSettingsOf,
 } from '../../../llm/LanguageModelSection';
@@ -30,14 +31,10 @@ import {
 } from '../../AgentsSlice';
 
 const EditArtificialEvaluator = (): ReactElement => {
-  const { agentId } = useParams();
+  const { agentId } = useRouteIds<'agentId'>();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
-
-  if (!agentId) {
-    return <div>{t('Invalid Agent ID')}</div>;
-  }
 
   const agent = useSelector((state) => selectAgentById(state, agentId));
   const [name, setName] = useState(agent?.name || '');
@@ -71,7 +68,7 @@ const EditArtificialEvaluator = (): ReactElement => {
     setName(value);
   };
 
-  const handleEditAgent = async (): Promise<void> => {
+  const handleEditAgent = async (): Promise<string> => {
     await dispatch(
       editArtificialEvaluator({
         id: agentId,
@@ -80,7 +77,7 @@ const EditArtificialEvaluator = (): ReactElement => {
         ...model,
       }),
     ).unwrap();
-    navigate(`/agents/artificial/evaluators/${agentId}`);
+    return `/agents/artificial/evaluators/${agentId}`;
   };
 
   if (!agent) {

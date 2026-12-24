@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@mui/joy';
 import Box from '@mui/joy/Box';
@@ -11,12 +11,13 @@ import Typography from '@mui/joy/Typography';
 
 import log from 'electron-log/renderer';
 
+import { useRouteIds } from '../../../../utils/routeIds';
 import CustomBreadcrumbs from '../../../layout/CustomBreadcrumbs';
 import { LanguageModelSummary } from '../../../llm/LanguageModelSection';
 import { fetchAgent, selectAgentById } from '../../AgentsSlice';
 
 export default function ArtificialAssistant(): ReactElement {
-  const { agentId } = useParams();
+  const { agentId } = useRouteIds<'agentId'>();
   const dispatch = useDispatch();
   const { t } = useTranslation();
   const navigate = useNavigate();

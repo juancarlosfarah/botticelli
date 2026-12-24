@@ -35,9 +35,6 @@ export abstract class DeleteOneChannel implements IpcChannel {
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.name}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.name}:response`;
-    }
     const id = request.params?.id;
 
     // debugging

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -31,6 +31,7 @@ import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 import capitalize from 'lodash.capitalize';
 
+import { useRouteIds } from '../../utils/routeIds';
 import {
   editExchangeTemplate,
   fetchExchangeTemplate,
@@ -39,7 +40,7 @@ import {
 import TriggerConditionFields from './TriggerConditionFields';
 
 export default function EditExchangeTemplate(): ReactElement {
-  const { exchangeTemplateId } = useParams<{ exchangeTemplateId: string }>();
+  const { exchangeTemplateId } = useRouteIds<'exchangeTemplateId'>();
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
@@ -62,7 +63,6 @@ export default function EditExchangeTemplate(): ReactElement {
   const [hardLimit, setHardLimit] = useState(0);
 
   useEffect(() => {
-    if (!exchangeTemplateId) return;
     log.debug('Fetching ExchangeTemplate with id:', exchangeTemplateId);
     dispatch(fetchExchangeTemplate({ id: exchangeTemplateId }));
   }, [dispatch, exchangeTemplateId]);
@@ -70,25 +70,25 @@ export default function EditExchangeTemplate(): ReactElement {
   // only once: somebody may be typing when a later answer arrives
   useEffect(() => {
     if (exchangeTemplate) {
-      setName(exchangeTemplate.name || '');
+      setName(exchangeTemplate.name);
       setDescription(exchangeTemplate.description || '');
       setInstructions(exchangeTemplate.instructions || '');
       setCue(exchangeTemplate.cue || '');
       setParticipantInstructionsOnComplete(
         exchangeTemplate.participantInstructionsOnComplete || '',
       );
-      setInputType(exchangeTemplate.inputType || InputType.Text);
+      setInputType(exchangeTemplate.inputType);
       setSoftLimit(exchangeTemplate.softLimit || 0);
       setTimeLimit(exchangeTemplate.timeLimit || 0);
       setHardLimit(exchangeTemplate.hardLimit || 0);
     }
   }, [exchangeTemplate?.id]);
 
-  if (!exchangeTemplate || !exchangeTemplateId) {
+  if (!exchangeTemplate) {
     return <div>{t('Exchange Template Not Found')}</div>;
   }
 
-  const handleEditExchangeTemplate = async (): Promise<void> => {
+  const handleEditExchangeTemplate = async (): Promise<string> => {
     await dispatch(
       editExchangeTemplate({
         id: exchangeTemplateId,
@@ -103,7 +103,7 @@ export default function EditExchangeTemplate(): ReactElement {
         hardLimit,
       }),
     ).unwrap();
-    navigate(`/exchanges/templates/${exchangeTemplateId}`);
+    return `/exchanges/templates/${exchangeTemplateId}`;
   };
 
   return (
@@ -172,8 +172,9 @@ export default function EditExchangeTemplate(): ReactElement {
         <FormLabel>{t('Input Type')}</FormLabel>
         <Select
           value={inputType}
+          // one of the options: nothing can clear the field
           onChange={(_: SyntheticEvent | null, value: InputType | null): void =>
-            setInputType(value ?? InputType.Text)
+            setInputType(value as InputType)
           }
         >
           {Object.values(InputType).map((type) => (

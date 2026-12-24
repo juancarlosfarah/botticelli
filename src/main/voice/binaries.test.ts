@@ -121,6 +121,11 @@ describe('voiceToolStatus', () => {
 });
 
 describe('isExecutableFile', () => {
+  it('takes every file on Windows, which has no such permission', () => {
+    expect(isExecutableFile('win32')(__filename)).toBe(true);
+    expect(isExecutableFile('win32')(__dirname)).toBe(false);
+  });
+
   let dir: string | undefined;
   afterEach(() => {
     if (dir) fs.rmSync(dir, { recursive: true, force: true });

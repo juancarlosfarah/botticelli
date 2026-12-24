@@ -81,7 +81,9 @@
             "several": "A participant goes through all Interactions of an Experiment, one after the other.",
             "several-participants": "Interviews of several participants do not mix, whatever the order in which they are held.",
             "no-exchanges": "An Interaction without Exchanges goes from the instructions to the closing message.",
-            "loading": "The screen never says that something was not found while it is still loading."
+            "loading": "The screen never says that something was not found while it is still loading.",
+            "not-found": "If there is no such Interaction, the screen says so.",
+            "unknown-input": "If a later version has stored a kind of answer that this one does not have, the screen shows the conversation and offers no way to answer."
           }
         },
         {
@@ -467,7 +469,8 @@
             "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost.",
             "rating": "The same goes for a rating.",
             "slow-disk": "What is on the screen has been stored by then, however slow the disk is: a crash takes nothing away that somebody has seen.",
-            "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them."
+            "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them.",
+            "meanwhile": "What the participant types or chooses while their reply is being refused is not lost either."
           }
         },
         {
@@ -555,7 +558,8 @@
           "cases": {
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
-            "other-researcher": "Nothing of another researcher is in the list."
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -582,7 +586,9 @@
             "participants": "Every participant has their own Interactions; what one does changes nothing for the others.",
             "progress": "The table shows each participant's Exchanges in order, which ones are over, and the link that fits: Start, Resume or none.",
             "add-participants": "Participants can join at any time, once each: a list offers only those who have not, and says when nobody is left.",
-            "current-exchange": "The researcher can take a participant to any Exchange that is not over; the interview goes on from there with those that are not over."
+            "current-exchange": "The researcher can take a participant to any Exchange that is not over; the interview goes on from there with those that are not over.",
+            "not-added": "If participants cannot be added, the page says why, nothing is left of the attempt, and one can try again.",
+            "deleted-interaction": "If one of a participant's Interactions is deleted, its place stays empty, and the others stay under their own headings."
           }
         },
         {
@@ -606,7 +612,8 @@
           "cases": {
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
-            "other-researcher": "Nothing of another researcher is in the list."
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -630,7 +637,10 @@
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
             "not-found": "It says so when there is no such thing.",
-            "participants": "The table shows each participant's Exchanges in order, and leads to their Interactions. Simulations cannot run yet: \"Start\" cannot be clicked."
+            "participants": "The table shows each participant's Exchanges in order, and leads to their Interactions. Simulations cannot run yet: \"Start\" cannot be clicked.",
+            "progress": "Once Simulations can run, the table will show which Exchanges have begun and which are over.",
+            "deleted-interaction": "The same as on the page of an Experiment.",
+            "nameless": "An Interaction without a name has a dash as its heading."
           }
         },
         {
@@ -655,7 +665,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -678,7 +689,8 @@
           "route": "/interactions/templates/:interactionTemplateId",
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -704,7 +716,8 @@
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
             "in-use": "One that is still in use is not deleted, and the app says why.",
-            "sorting": "The list is in the order of the alphabet; a click on \"Name\" turns it around."
+            "sorting": "The list is in the order of the alphabet; a click on \"Name\" turns it around.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -728,7 +741,8 @@
           "route": "/exchanges/templates/:exchangeTemplateId",
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -741,7 +755,8 @@
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing.",
-            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in.",
+            "choices": "The kind of answer can be chosen again."
           }
         },
         {
@@ -753,7 +768,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -778,7 +794,8 @@
           "route": "/triggers/:triggerId",
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -803,7 +820,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -830,7 +848,9 @@
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
             "not-found": "It says so when there is no such thing.",
-            "choices": "It shows the provider and the model."
+            "choices": "It shows the provider and the model.",
+            "not-chosen": "An Interviewer from before providers could be chosen: the page says what it uses.",
+            "wrong-address": "If its server has an address that cannot be used, the page shows it, and the form asks for a better one."
           }
         },
         {
@@ -856,7 +876,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -909,7 +930,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -955,7 +977,8 @@
           "cases": {
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
-            "other-researcher": "Nothing of another researcher is in the list."
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -1002,7 +1025,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -1047,7 +1071,9 @@
           "route": "/interactions",
           "cases": {
             "normal": "The list shows every Interaction of the researcher's participants, with whose it is, and leads to its page.",
-            "delete": "Deleting one removes its Exchanges and messages, and nothing else."
+            "delete": "Deleting one removes its Exchanges and messages, and nothing else.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time.",
+            "missing": "If a participant or an Interviewer is missing, the list shows a dash."
           }
         },
         {
@@ -1057,7 +1083,8 @@
           "route": "/interactions/:interactionId",
           "cases": {
             "normal": "It shows the configuration, the Experiment and the Exchanges in order, with links.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -1079,7 +1106,10 @@
           "route": "/exchanges",
           "cases": {
             "normal": "The list shows every Exchange with its number of messages, its Interviewer and its participant, and leads to its page.",
-            "delete": "Deleting one removes its messages, and its interview goes on with the others."
+            "delete": "Deleting one removes its messages, and its interview goes on with the others.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time.",
+            "missing": "If a participant or an Interviewer is missing, the list shows a dash.",
+            "no-form": "An Exchange can be deleted. There is no form to change one, and none is offered."
           }
         },
         {
@@ -1089,7 +1119,8 @@
           "route": "/exchanges/:exchangeId",
           "cases": {
             "normal": "It shows the configuration and the whole conversation, without a way to add to it.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -1150,7 +1181,8 @@
           "cases": {
             "normal": "Every entry leads to its page.",
             "groups": "Groups close and open.",
-            "narrow-window": "In a narrow window, the sidebar comes and goes when it is called."
+            "narrow-window": "In a narrow window, the sidebar comes and goes when it is called.",
+            "keyboard": "In a narrow window, the button that calls the sidebar also sends it away."
           }
         },
         {
@@ -1169,6 +1201,27 @@
           "cases": {
             "normal": "The box at the top selects all entries or none, and says whether some are selected.",
             "empty": "It is not ticked when there is nothing to select."
+          }
+        },
+        {
+          "id": "back",
+          "name": "The button \"Back\"",
+          "source": "src/renderer/src/components/experiment/EditExperiment.tsx",
+          "cases": {
+            "pages": "On every page and form of something that is set up, it leads to where one came from. What was typed is not stored.",
+            "settings": "The same on the pages for settings and keys. Before anybody has signed in, it leads nowhere."
+          }
+        },
+        {
+          "id": "leaving",
+          "name": "Leaving while something is saved",
+          "source": "src/renderer/src/utils/useGoOn.ts",
+          "cases": {
+            "new": "Who opens another page while something new is being saved stays there, and it is saved all the same.",
+            "edit": "The same with changes.",
+            "settings": "The same with settings.",
+            "language-model": "The same with a key and the default model.",
+            "import": "The same with an import. The Experiment is in the list when one comes back."
           }
         }
       ]
@@ -1206,7 +1259,8 @@
             "normal": "It stores everything that it is given.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-email": "Without an e-mail address: nothing is stored.",
-            "wrong-email": "With something that is no e-mail address: nothing is stored."
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -1228,7 +1282,8 @@
             "normal": "It changes what it is told to change, and nothing else.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without an id: nothing changes.",
-            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -1260,7 +1315,8 @@
             "normal": "It stores everything that it is given.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-email": "Without an e-mail address: nothing is stored.",
-            "wrong-email": "With something that is no e-mail address: nothing is stored."
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -1282,7 +1338,8 @@
             "normal": "It changes what it is told to change, and nothing else.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without an id: nothing changes.",
-            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -2129,7 +2186,8 @@
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without a recording: it answers, and does nothing.",
             "outside": "Files outside the folder for recordings are not read.",
-            "missing": "With a recording that does not exist: it says so."
+            "missing": "With a recording that does not exist: it says so.",
+            "wrong-id": "With something that is no id of a recording: it does nothing."
           }
         },
         {
@@ -2228,7 +2286,7 @@
             ]
           },
           "cases": {
-            "answered": "Every channel that the interface may use is answered.",
+            "answered": "Every channel that the interface may use is answered, and no other one.",
             "failed": "If a request fails, the interface hears why. Neither the answer nor the log holds what was to be stored.",
             "window-gone": "If the window is closed before the answer comes, nothing goes wrong.",
             "others": "The interface can neither send nor listen on any other channel.",
@@ -2467,7 +2525,8 @@
           "source": "src/renderer/src/components/settings/Setting.tsx",
           "route": "/settings",
           "cases": {
-            "normal": "It shows who is signed in and the model that new agents start with."
+            "normal": "It shows who is signed in and the model that new agents start with.",
+            "unreadable": "If the settings cannot be read, one can sign in all the same, and the page says so and why."
           }
         },
         {
@@ -2479,7 +2538,8 @@
             "normal": "The model that new Interviewers and evaluators start with is stored with its parameters, and fills in their forms.",
             "reset": "\"Reset to Default Settings\" takes it back.",
             "own": "Each researcher has settings of their own.",
-            "wrong-address": "An address that is no web address is refused, and the page says so."
+            "wrong-address": "An address that is no web address is refused, and the page says so.",
+            "no-address": "If the stored model has lost the address of its server, the page opens, and one can enter it again."
           }
         },
         {
@@ -2498,6 +2558,7 @@
             "interview": "Participants read their screens in the chosen language.",
             "afterwards": "After an interview, the language is still the one that was chosen.",
             "meanwhile": "A language that is chosen in the menu during an interview shows at once.",
+            "signed-out": "A language that is chosen before anybody has signed in shows at once, and is still there after signing in.",
             "translated": "Every text of the interface exists in every language.",
             "pages": "No page shows English texts if another language is chosen."
           }
@@ -2521,7 +2582,10 @@
             "damaged": "If the file with the keys is damaged, the app says so, and does not overwrite it.",
             "other-computer": "If the keys were encrypted on another computer, the app says that it cannot read them, and takes new ones.",
             "environment": "A copy that runs from source takes keys from the environment as well.",
-            "environment-installed": "An installed copy does not."
+            "environment-installed": "An installed copy does not.",
+            "not-removed": "If a key cannot be removed, the page says why, and the key is still there.",
+            "no-answer": "If the system does not say whether it has a secure storage, the pages can be used all the same.",
+            "own-server-again": "Each of them has a form of its own, with its address filled in, whatever new agents start with."
           }
         },
         {
@@ -2534,7 +2598,8 @@
             "failed": "If the test fails, the page shows what the provider said, without the key.",
             "suggestions": "After a test, the models of the provider are suggested.",
             "no-key": "Without a key, a hosted provider is not asked anything.",
-            "not-now": "\"Not now\" leads back, and nothing is saved."
+            "not-now": "\"Not now\" leads back, and nothing is saved.",
+            "not-saved": "If the default model cannot be stored, the page says why, and one can try again."
           }
         },
         {
@@ -2546,7 +2611,9 @@
             "no-programs": "If this copy lacks the programs for voice input, it says which.",
             "download": "The model for voice input is downloaded when somebody asks for it. The page says how far it is, and why it failed.",
             "ready": "Once everything is there, it says that voice input is ready.",
-            "from-source": "A copy that runs from source says that it does not look for updates, and does not."
+            "from-source": "A copy that runs from source says that it does not look for updates, and does not.",
+            "failed": "The page says what it could not find out, and what it could not do.",
+            "one-program": "If only one of the two programs is missing, it names that one."
           }
         },
         {
@@ -2562,7 +2629,8 @@
             "damaged-preferences": "If the file with this choice is damaged, the app checks, as at first.",
             "participants": "Participants never see anything about updates.",
             "download-page": "Where the app cannot install updates, it opens the download page.",
-            "install": "Where it can, it downloads and installs the update when somebody asks for it, and not before."
+            "install": "Where it can, it downloads and installs the update when somebody asks for it, and not before.",
+            "not-installed": "If an update cannot be fetched or installed, the page says why, and one can try again."
           }
         }
       ]
@@ -2602,7 +2670,8 @@
             "recording-not-stored": "If a recording cannot be stored, the participant is told, and nothing of it is left.",
             "reply-not-stored": "If the reply cannot be stored, the participant is told, and can send it again.",
             "not-linked": "If the app cannot store which reply a recording belongs to, the reply is kept, and the log says why.",
-            "unplugged": "If the microphone is unplugged while recording, what was said until then is kept."
+            "unplugged": "If the microphone is unplugged while recording, what was said until then is kept.",
+            "not-deleted": "If a recording cannot be deleted, it is not sent all the same, and the interview goes on."
           }
         }
       ]
@@ -2618,9 +2687,15 @@
           "cases": {
             "name": "It is called Botticelli.",
             "closed": "On a Mac, closing the window hides it, and the interview is there as it was when it is shown again. Elsewhere it ends the app.",
-            "second-copy": "If the app is started twice, the second one shows the window of the first, and ends.",
+            "closed-at-once": "On a Mac, a window that is closed right after the start stays closed.",
+            "slow": "It is shown at once, also if its page takes a while to load, and only once.",
+            "second-copy": "If the app is started twice, the second one shows the window of the first, also if that was minimized, and ends.",
             "crash": "If the page crashes, it is loaded again, and the interview goes on.",
-            "crash-loop": "If it crashes again at once, it is not loaded over and over."
+            "crash-loop": "If it crashes again at once, it is not loaded over and over.",
+            "development": "While the app is being developed, it shows the page of the development server. If that is gone, the log says so."
+          },
+          "only": {
+            "closed-at-once": "macOS"
           }
         },
         {

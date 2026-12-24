@@ -147,6 +147,28 @@ describe('downloadVerified', () => {
     expect(cancel).toHaveBeenCalled();
   });
 
+  it('keeps nothing if the connection breaks', async () => {
+    const broken = async (): ReturnType<ReturnType<typeof serve>> => ({
+      ok: true,
+      status: 200,
+      body: new ReadableStream<Uint8Array>({
+        start: (controller): void => controller.enqueue(bytes.slice(0, 7)),
+        pull: (controller): void =>
+          controller.error(new Error('net::ERR_CONNECTION_RESET')),
+      }),
+    });
+    await expect(
+      downloadVerified({
+        url: 'https://example.org/model',
+        size: bytes.length,
+        sha256,
+        dest,
+        fetch: broken,
+      }),
+    ).rejects.toThrow('net::ERR_CONNECTION_RESET');
+    expect(fs.readdirSync(path.dirname(dest))).toEqual([]);
+  });
+
   it('reports HTTP errors', async () => {
     await expect(
       downloadVerified({

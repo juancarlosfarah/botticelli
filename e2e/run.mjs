@@ -14,19 +14,22 @@ import { report } from './dashboard/report.mjs';
  *     yarn test:e2e
  *
  * `--parts` runs some of its parts (build, pack, unit, e2e, report), which is
- * how CI spreads them over several computers. Everything else goes to
- * Playwright, for example `-g "Brief"` for the tests with that name.
+ * how CI spreads them over several computers. The part `mutation` takes much
+ * longer than the others, and runs only if it is named. Everything else goes
+ * to Playwright, for example `-g "Brief"` for the tests with that name.
  *
  * The report is made of everything in `.results`, also of the results of
  * several computers, each in a folder of its own. `E2E_COMPUTERS` says how
  * many there should be.
  */
 const PARTS = ['build', 'pack', 'unit', 'e2e', 'report'];
+const ALL_PARTS = [...PARTS, 'mutation'];
 
 const e2e = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(e2e);
 const results = path.join(e2e, '.results');
 const build = path.join(e2e, '.build');
+const history = path.join(e2e, '.history');
 // the measured files are named relative to the repository's root folder
 process.chdir(root);
 
@@ -34,9 +37,9 @@ const chosen = process.argv.slice(2);
 const option = chosen.findIndex((argument) => argument.startsWith('--parts='));
 const parts =
   option < 0 ? PARTS : chosen.splice(option, 1)[0].slice(8).split(',');
-const unknown = parts.filter((part) => !PARTS.includes(part));
+const unknown = parts.filter((part) => !ALL_PARTS.includes(part));
 if (unknown.length) {
-  throw new Error(`there is no part "${unknown}"; choose from ${PARTS}`);
+  throw new Error(`there is no part "${unknown}"; choose from ${ALL_PARTS}`);
 }
 
 /** Runs one of the installed command-line tools; resolves to its exit code. */
@@ -152,6 +155,24 @@ const packApp = () =>
       ),
   );
 
+/** Mutation tests of the core logic. A later report shows them as well. */
+async function putFaultsIn() {
+  const code = await run(
+    'mutation tests',
+    '@stryker-mutator/core/bin/stryker.js',
+    ['run', 'e2e/mutation/stryker.config.mjs'],
+    { log: 'mutation.log' },
+  );
+  if (!code) {
+    fs.mkdirSync(history, { recursive: true });
+    fs.copyFileSync(
+      path.join(results, 'mutation.json'),
+      path.join(history, 'mutation.json'),
+    );
+  }
+  return code;
+}
+
 const git = (...args) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
@@ -230,6 +251,7 @@ const codes = await Promise.all([
     ]),
 ]);
 failed = Math.max(...codes.map(Number));
+if (parts.includes('mutation')) failed ||= await putFaultsIn();
 if (codes.some((code) => code !== false)) {
   about.seconds = Math.round((Date.now() - Date.parse(about.startedAt)) / 1000);
   writeAbout();

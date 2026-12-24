@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import { Button } from '@mui/joy';
 import { LinearProgress } from '@mui/joy';
@@ -18,6 +18,7 @@ import log from 'electron-log/renderer';
 import _ from 'lodash';
 
 import { AppDispatch, RootState } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import {
   fetchInteraction,
@@ -26,7 +27,7 @@ import {
 } from './InteractionsSlice';
 
 export default function Interaction(): ReactElement {
-  const { interactionId } = useParams();
+  const { interactionId } = useRouteIds<'interactionId'>();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -45,10 +46,6 @@ export default function Interaction(): ReactElement {
     dispatch(fetchInteraction(query));
   }, [interactionId]);
 
-  if (typeof interactionId === 'undefined') {
-    return <div>{t('Interaction Not Found')}</div>;
-  }
-
   if (!interaction) {
     if (status === 'loading') {
       return (
@@ -60,8 +57,7 @@ export default function Interaction(): ReactElement {
     return <div>{t('Interaction Not Found')}</div>;
   }
 
-  // get exchanges from an interaction
-  const exchanges = interaction?.exchanges || [];
+  const { exchanges } = interaction;
 
   return (
     <>
@@ -130,9 +126,9 @@ export default function Interaction(): ReactElement {
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Exchanges')}
       </Typography>
-      <List component="ol" marker="decimal">
-        {_.orderBy(exchanges, 'order', 'asc').map((exchange) => {
-          return (
+      {exchanges.length ? (
+        <List component="ol" marker="decimal">
+          {_.orderBy(exchanges, 'order', 'asc').map((exchange) => (
             <ListItem key={exchange.id}>
               <Link
                 level="body-md"
@@ -142,9 +138,11 @@ export default function Interaction(): ReactElement {
                 {exchange.name}
               </Link>
             </ListItem>
-          );
-        }) || '—'}
-      </List>
+          ))}
+        </List>
+      ) : (
+        <Typography>—</Typography>
+      )}
     </>
   );
 }

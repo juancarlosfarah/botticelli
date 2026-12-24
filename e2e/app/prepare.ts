@@ -30,6 +30,61 @@ export async function ask<Reply>(
   return reply;
 }
 
+type Listener = Parameters<typeof Electron.ipcMain.on>[1];
+type Refusing = { listeners?: Record<string, Listener[]> };
+
+/**
+ * From now on, the main process answers this request as it does when it could
+ * not carry it out. For what no test can really make fail. Returns a function
+ * that ends this.
+ */
+export async function refuse(
+  app: App,
+  channel: string,
+  error: string,
+): Promise<() => Promise<void>> {
+  await app.electron.evaluate(
+    ({ ipcMain }, [name, reason]) => {
+      const kept = ((globalThis as Refusing).listeners ??= {});
+      kept[name] ??= ipcMain.listeners(name) as Listener[];
+      ipcMain.removeAllListeners(name);
+      ipcMain.on(name, ({ sender }, { responseChannel }) =>
+        sender.send(responseChannel, { ok: false, error: reason }),
+      );
+    },
+    [channel, error] as const,
+  );
+  return () =>
+    app.electron.evaluate(({ ipcMain }, name) => {
+      const { listeners = {} } = globalThis as Refusing;
+      ipcMain.removeAllListeners(name);
+      for (const listener of listeners[name]) ipcMain.on(name, listener);
+      delete listeners[name];
+    }, channel);
+}
+
+/** What SQLite says when nothing more can be stored. */
+export const FULL = 'database or disk is full';
+
+/** Lets nothing in a table be changed while `act` runs. */
+export async function onFullDisk(
+  app: App,
+  table: string,
+  act: () => Promise<void>,
+): Promise<void> {
+  const writes = ['INSERT', 'UPDATE', 'DELETE'];
+  for (const write of writes) {
+    await app.database.change(
+      `CREATE TRIGGER no_${write} BEFORE ${write} ON "${table}"
+        BEGIN SELECT RAISE(ABORT, '${FULL}'); END`,
+    );
+  }
+  await act();
+  for (const write of writes) {
+    await app.database.change(`DROP TRIGGER no_${write}`);
+  }
+}
+
 /** Saves a key for each hosted provider. */
 export async function saveKeys(app: App): Promise<void> {
   for (const provider of ['openai', 'anthropic', 'google']) {

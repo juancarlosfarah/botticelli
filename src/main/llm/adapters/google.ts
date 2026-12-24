@@ -96,8 +96,9 @@ export const googleAdapter: ProviderAdapter = {
       http,
     );
     return (response.models ?? [])
-      .filter((model) =>
-        (model.supportedGenerationMethods ?? []).includes('generateContent'),
+      .filter(
+        (model) =>
+          model.supportedGenerationMethods?.includes('generateContent'),
       )
       .map((model) => model.name?.replace(/^models\//, ''))
       .filter((id): id is string => typeof id === 'string');

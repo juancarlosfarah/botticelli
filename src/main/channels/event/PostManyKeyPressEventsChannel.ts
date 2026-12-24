@@ -23,10 +23,6 @@ export class PostManyKeyPressEventsChannel extends PostManyChannel {
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { messageId, keyPressEvents } = request.params;
 
     const message = await findOne(Message, { id: messageId });
@@ -38,10 +34,7 @@ export class PostManyKeyPressEventsChannel extends PostManyChannel {
       const newKeyPressEvent = new KeyPressEvent();
       newKeyPressEvent.key = keyPressEvent.key;
       newKeyPressEvent.timestamp = keyPressEvent.timestamp;
-      newKeyPressEvent.timeOrigin =
-        typeof keyPressEvent.timeOrigin === 'number'
-          ? keyPressEvent.timeOrigin
-          : null;
+      newKeyPressEvent.timeOrigin = keyPressEvent.timeOrigin ?? null;
       newKeyPressEvent.message = message;
       return newKeyPressEvent;
     });

@@ -32,10 +32,6 @@ export class PostOneSimulationChannel extends PostOneChannel {
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     // todo: error handling
     if (!request.params) {
       event.sender.send(request.responseChannel, {});

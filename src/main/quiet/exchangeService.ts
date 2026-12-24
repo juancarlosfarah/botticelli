@@ -9,7 +9,7 @@ import {
   parseCriterionVerdict,
   reachedHardLimit,
 } from '../../shared/quiet/triggers';
-import { redactSecrets } from '../../shared/redact';
+import { reasonOf } from '../../shared/redact';
 import { AppDataSource } from '../data-source';
 import { Exchange } from '../entity/Exchange';
 import { Message } from '../entity/Message';
@@ -91,15 +91,14 @@ export async function criterionMet(
   messages: Message[],
   complete: Complete,
 ): Promise<boolean> {
-  for (const trigger of exchange.triggers ?? []) {
+  for (const trigger of exchange.triggers) {
     const evaluator = trigger.evaluator;
     if (!evaluator || typeof evaluator === 'string') {
       log.warn(`trigger ${trigger.id} has no evaluator`);
       continue;
     }
-    let verdict: string;
     try {
-      const outcome = await complete(
+      const { content } = await complete(
         evaluator,
         prepareCriterionCall(
           evaluator.description,
@@ -108,19 +107,16 @@ export async function criterionMet(
           messages,
         ),
       );
-      verdict = outcome.content;
+      const met = parseCriterionVerdict(content);
+      // the verdict's text can quote the participant: log the outcome only
+      log.debug(`trigger ${trigger.id}: criterion ${met ? '' : 'not '}met`);
+      if (met) {
+        return true;
+      }
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
       log.error(
-        `trigger ${trigger.id}: the evaluator failed: ${redactSecrets(reason)}`,
+        `trigger ${trigger.id}: the evaluator failed: ${reasonOf(error)}`,
       );
-      continue;
-    }
-    const met = parseCriterionVerdict(verdict);
-    // the verdict's text can quote the participant: log the outcome only
-    log.debug(`trigger ${trigger.id}: criterion ${met ? '' : 'not '}met`);
-    if (met) {
-      return true;
     }
   }
   return false;
@@ -197,10 +193,11 @@ export async function respondToParticipant(
   }
   const question = await generateQuestion(exchange, messages, complete);
 
-  if (!exchange.completed && exchange.triggers?.length) {
-    if (await criterionMet(exchange, [...messages, question], complete)) {
-      await completeExchange(exchange, TriggerKind.Criterion);
-    }
+  if (
+    !exchange.completed &&
+    (await criterionMet(exchange, [...messages, question], complete))
+  ) {
+    await completeExchange(exchange, TriggerKind.Criterion);
   }
 
   return question;

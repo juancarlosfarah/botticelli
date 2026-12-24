@@ -44,10 +44,7 @@ export default function TextInput({
   const { t } = useTranslation();
 
   const focusOnTextArea = (): void => {
-    const textareaElement = textAreaRef?.current?.querySelector('textarea');
-    if (textareaElement) {
-      textareaElement.focus();
-    }
+    textAreaRef.current?.querySelector('textarea')?.focus();
   };
 
   useEffect(() => {

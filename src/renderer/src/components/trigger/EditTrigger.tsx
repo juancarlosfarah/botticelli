@@ -3,7 +3,7 @@
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -18,17 +18,14 @@ import Textarea from '@mui/joy/Textarea';
 import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 
+import { useRouteIds } from '../../utils/routeIds';
 import { editTrigger, fetchTrigger, selectTriggerById } from './TriggersSlice';
 
 export default function EditTrigger(): ReactElement {
-  const { triggerId } = useParams();
+  const { triggerId } = useRouteIds<'triggerId'>();
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-
-  if (!triggerId) {
-    return <div>{t('Invalid Trigger ID')}</div>;
-  }
 
   const trigger = useSelector((state) => selectTriggerById(state, triggerId));
 
@@ -59,7 +56,7 @@ export default function EditTrigger(): ReactElement {
     setDescription(value);
   };
 
-  const handleEditTrigger = async (): Promise<void> => {
+  const handleEditTrigger = async (): Promise<string> => {
     await dispatch(
       editTrigger({
         id: triggerId,
@@ -67,7 +64,7 @@ export default function EditTrigger(): ReactElement {
         description,
       }),
     ).unwrap();
-    navigate(`/triggers/${triggerId}`);
+    return `/triggers/${triggerId}`;
   };
 
   if (!trigger) {

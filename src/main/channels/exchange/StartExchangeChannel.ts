@@ -25,10 +25,6 @@ export class StartExchangeChannel extends StartChannel<Exchange> {
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const repository = AppDataSource.getRepository(Exchange);
     const exchange = await findOne(
       Exchange,

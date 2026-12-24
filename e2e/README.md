@@ -27,7 +27,8 @@ E2E_SLOW_DISK=300 yarn test:e2e  # each change of the database takes 300 ms long
 Some things are stored only after they are on the screen. A test that does not wait for that passes most of the
 time, and fails every time on a slow disk.
 
-`node e2e/run.mjs --parts=e2e` runs one part alone: `build`, `pack`, `unit`, `e2e` or `report`.
+`node e2e/run.mjs --parts=e2e` runs one part alone: `build`, `pack`, `unit`, `e2e` or `report`. One more part,
+`mutation`, runs only if you name it, because it takes much longer than the others (see below).
 
 ## Your data is safe
 
@@ -50,6 +51,7 @@ uses any other. It also keeps the app off the network and out of the system's ke
 | `tests/`       | The tests                                                                                 |
 | `packed/`      | Packs the app as its installers hold it, with the guard inside                            |
 | `coverage/`    | Counts which code runs, in the app and in the unit tests alike                            |
+| `mutation/`    | Puts faults into the core of the app, to see whether the unit tests notice them           |
 | `dashboard/`   | Turns the result files into one HTML page                                                 |
 | `live/`        | Checks with real providers, which the suite never runs                                    |
 
@@ -87,14 +89,34 @@ fails, until a pull request of its own fixes the bug.
 ## Everything has to stay covered
 
 A run fails if a test fails or passes only when tried again, or if one of the measures falls below
-`minimum.json`. Raise those numbers when the measures go up. Code that cannot be covered is listed with its
-reason in `coverage/gaps.json`, and shown on the dashboard. Comments that hide code from the count are not
+`minimum.json`. Raise those numbers when the measures go up. Comments that hide code from the count are not
 used.
+
+Code that no test can reach is listed in `coverage/gaps.json` with the reason, which the dashboard shows. A
+complete run fails if code without a reason never ran, or if code with one did. Some code runs on one system
+only: its reason names the systems with `on`, and counts only where none of them took part.
 
 In CI, several computers share the tests of each system. The last job joins their results, so that the measures
 and the minimum are those of the whole suite. Its dashboard is the artifact `e2e-dashboard` of the workflow run.
 A pull request into the branch of another one is tested on Linux alone, and on macOS and Windows once its base is
 `main`. To test any state on all three, push it to a branch named `ci/…`.
+
+## Faults on purpose
+
+That a line runs in a test does not mean that anybody would notice if it did something else. So a tool,
+[Stryker](https://stryker-mutator.io), puts one small fault after the other into the core of the app, such as
+`<` instead of `<=`, and runs the unit tests against each. The core is what an interview depends on: Triggers,
+prompts, storage, Experiment files and providers.
+
+```bash
+node e2e/run.mjs --parts=mutation,report
+```
+
+The dashboard shows how many of the faults the tests noticed, and lists the others. Each of those needs a better
+test, simpler code, or an entry in `mutation/survivors.json` that says why it does no harm: without one, the run
+fails, as it does if the tests notice a fault that has a reason. Only the unit tests take part, because the app
+would have to be built and started for every fault. Faults that only change what the log says are left out, and
+the dashboard says how many there were.
 
 ## Real providers
 

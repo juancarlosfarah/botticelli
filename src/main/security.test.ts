@@ -1,19 +1,42 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IpcMainEvent } from 'electron';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   isAllowedPermission,
   isAppUrl,
   isSafeExternalUrl,
   isTrustedSender,
+  setUpSecurity,
 } from './security';
 
-vi.mock('electron', () => ({ app: {}, session: {}, shell: {} }));
-vi.mock('electron-log/main', () => ({
-  default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+type Handler = (...args: unknown[]) => unknown;
+
+const mocks = vi.hoisted(() => ({
+  handlers: {} as Record<string, (...args: unknown[]) => unknown>,
+  openExternal: vi.fn(),
+  warn: vi.fn(),
 }));
+
+vi.mock('electron', () => {
+  const keep =
+    (name: string) =>
+    (handler: Handler): void => {
+      mocks.handlers[name] = handler;
+    };
+  return {
+    app: { on: (name: string, handler: Handler): void => keep(name)(handler) },
+    session: {
+      defaultSession: {
+        setPermissionRequestHandler: keep('request'),
+        setPermissionCheckHandler: keep('check'),
+      },
+    },
+    shell: { openExternal: mocks.openExternal },
+  };
+});
+vi.mock('electron-log/main', () => ({ default: { warn: mocks.warn } }));
 
 const PAGE =
   'file:///Applications/botticelli.app/Contents/Resources/app/out/renderer/index.html';
@@ -132,5 +155,103 @@ describe('isTrustedSender', () => {
     expect(isTrustedSender(event('https://example.org/'), PAGE)).toBe(false);
     expect(isTrustedSender(event('file:///tmp/page.html'), PAGE)).toBe(false);
     expect(isTrustedSender(event(undefined), PAGE)).toBe(false);
+  });
+});
+
+describe('setUpSecurity', () => {
+  const contents = {
+    getURL: (): string => `${PAGE}#/home`,
+    on: (name: string, handler: Handler): void => {
+      mocks.handlers[name] = handler;
+    },
+    setWindowOpenHandler: (handler: Handler): void => {
+      mocks.handlers.open = handler;
+    },
+  };
+
+  beforeEach(() => {
+    mocks.openExternal.mockReset().mockResolvedValue(undefined);
+    mocks.warn.mockReset();
+    setUpSecurity(PAGE);
+    mocks.handlers['web-contents-created']({}, contents);
+  });
+
+  /** Whether a page may do something that it can be kept from. */
+  const isPrevented = (name: string, ...details: unknown[]): boolean => {
+    const preventDefault = vi.fn();
+    mocks.handlers[name]({ preventDefault }, ...details);
+    return preventDefault.mock.calls.length > 0;
+  };
+
+  it('keeps every page on the page of the app', () => {
+    expect(isPrevented('will-navigate', `${PAGE}#/setup`)).toBe(false);
+    expect(mocks.openExternal).not.toHaveBeenCalled();
+    expect(isPrevented('will-navigate', 'https://example.org/')).toBe(true);
+    expect(mocks.openExternal.mock.calls).toEqual([['https://example.org/']]);
+    expect(isPrevented('will-attach-webview')).toBe(true);
+  });
+
+  it('opens web pages in the browser, and nothing else', () => {
+    const { open } = mocks.handlers;
+    expect(open({ url: 'https://example.org/a' })).toEqual({ action: 'deny' });
+    expect(mocks.openExternal.mock.calls).toEqual([['https://example.org/a']]);
+    for (const url of ['file:///tmp/some-secret', 'some-secret']) {
+      expect(open({ url })).toEqual({ action: 'deny' });
+    }
+    expect(mocks.openExternal).toHaveBeenCalledTimes(1);
+    // an address could hold anything
+    expect(mocks.warn.mock.calls).toEqual([
+      ['[security] did not open a file: link'],
+      ['[security] did not open a invalid link'],
+    ]);
+  });
+
+  it('says so in the log if the browser does not open', async () => {
+    mocks.openExternal.mockRejectedValue(new Error('no browser'));
+    mocks.handlers.open({ url: 'https://example.org/' });
+    await vi.waitFor(() =>
+      expect(mocks.warn.mock.calls).toEqual([
+        ['[security] could not open a link: Error: no browser'],
+      ]),
+    );
+  });
+
+  it('gives the microphone to its own page, and nothing to others', () => {
+    const answerTo = (permission: string, details: unknown): unknown => {
+      const callback = vi.fn();
+      mocks.handlers.request(contents, permission, callback, details);
+      return callback.mock.calls;
+    };
+    const audio = { mediaTypes: ['audio'] };
+    expect(answerTo('media', { ...audio, requestingUrl: PAGE })).toEqual([
+      [true],
+    ]);
+    // without an address, it is the page that asks
+    expect(answerTo('media', audio)).toEqual([[true]]);
+    expect(mocks.warn).not.toHaveBeenCalled();
+    const requestingUrl = 'https://example.org/';
+    expect(answerTo('media', { ...audio, requestingUrl })).toEqual([[false]]);
+    expect(answerTo('geolocation', {})).toEqual([[false]]);
+    expect(mocks.warn.mock.calls).toEqual([
+      ['[security] refused the media permission'],
+      ['[security] refused the geolocation permission'],
+    ]);
+  });
+
+  it('says the same if a page asks what it may do', () => {
+    const { check } = mocks.handlers;
+    const requestingUrl = `${PAGE}#/home`;
+    const may = (page: unknown, permission: string, details: object): unknown =>
+      check(page, permission, '', details);
+    expect(may(contents, 'media', { mediaType: 'audio' })).toBe(true);
+    expect(may(null, 'media', { mediaType: 'audio', requestingUrl })).toBe(
+      true,
+    );
+    expect(may(null, 'media', { mediaType: 'audio' })).toBe(false);
+    expect(may(contents, 'media', { mediaType: 'video' })).toBe(false);
+    expect(may(contents, 'notifications', {})).toBe(false);
+    expect(
+      may(contents, 'media', { requestingUrl: 'https://example.org/' }),
+    ).toBe(false);
   });
 });

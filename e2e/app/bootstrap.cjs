@@ -102,8 +102,9 @@ sqlite3.Database = new Proxy(sqlite3.Database, {
 // ------------------------------------------------------------- what happened
 
 /**
- * Keeps in a file what `App.noted()` returns: addresses that the app tried to
- * reach, links it opened, dialogs it showed, and errors that nothing caught.
+ * Keeps in a file what `App.noted()` returns: when the app showed its window,
+ * addresses that it tried to reach, links it opened, dialogs it showed, and
+ * errors that nothing caught.
  * So all of it is still known when the app has ended.
  */
 const note = (kind, what) =>
@@ -315,18 +316,21 @@ if (settings.secureStorage === false) {
 
 // Windows stay out of the way of whoever uses the computer. The page is
 // still drawn, so that screenshots work.
-if (!settings.show) {
-  app.dock?.hide();
-  app.on('browser-window-created', (_event, window) => {
-    window.setOpacity(0);
-    // clicks go to what is under the window, not to what nobody sees; those
-    // of the tests reach the page by another way
-    window.setIgnoreMouseEvents(true);
-    window.show = () => window.showInactive();
-    window.focus = () => {};
-    window.setAlwaysOnTop = () => {};
-  });
-}
+if (!settings.show) app.dock?.hide();
+app.on('browser-window-created', (_event, window) => {
+  const show = settings.show ? window.show : window.showInactive;
+  window.show = () => {
+    note('shown', Date.now());
+    show.call(window);
+  };
+  if (settings.show) return;
+  window.setOpacity(0);
+  // clicks go to what is under the window, not to what nobody sees; those
+  // of the tests reach the page by another way
+  window.setIgnoreMouseEvents(true);
+  window.focus = () => {};
+  window.setAlwaysOnTop = () => {};
+});
 
 // ------------------------------------------------------------------ coverage
 

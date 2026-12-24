@@ -27,14 +27,14 @@ import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 
 import { fetchAgents, selectEvaluators } from '../agent/AgentsSlice';
-import { selectCurrentUser } from '../user/UsersSlice';
+import { useResearcher } from '../user/useResearcher';
 import { saveNewTrigger } from './TriggersSlice';
 
 const NewTrigger = (): ReactElement => {
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
 
   const evaluators = useSelector(selectEvaluators);
 
@@ -44,18 +44,10 @@ const NewTrigger = (): ReactElement => {
   const [evaluator, setEvaluator] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!currentUser) {
-      navigate('/login');
-    }
-  }, [currentUser, navigate]);
-
-  useEffect(() => {
-    if (currentUser) {
-      dispatch(fetchAgents({ email: currentUser }));
-    }
+    dispatch(fetchAgents({ email: currentUser }));
   }, []);
 
-  const handleNewTrigger = async (): Promise<void> => {
+  const handleNewTrigger = async (): Promise<string> => {
     if (!criteria.trim()) {
       throw new Error('Instructions are required.');
     }
@@ -71,7 +63,7 @@ const NewTrigger = (): ReactElement => {
         email: currentUser,
       }),
     ).unwrap();
-    navigate(`/triggers/${id}`);
+    return `/triggers/${id}`;
   };
 
   const handleChangeDescription = (

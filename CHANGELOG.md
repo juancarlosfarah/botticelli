@@ -128,6 +128,20 @@ Planned as 1.0.0, the first public release.
 - If settings cannot be saved, the page says why.
 - On a Mac, File → Close closes the window: the entry was called "Quit".
 - The window is called Botticelli: it was called Electron.
+- If what a page shows cannot be read, the page says so: before, a list that
+  could not be read looked empty.
+- After one of a participant's Interactions is deleted, the others stay under
+  their own headings in the table of an Experiment or a Simulation: before,
+  each of them moved under the heading of another one.
+- Whoever opens another page while a form is being saved stays there: before,
+  the form led them away again.
+- If a saved API key cannot be removed, the page says why: before, the reason
+  disappeared at once.
+- The page of an Exchange shows everything that can complete it: before, only
+  the first of its criteria, and no time limit.
+- The list of Exchanges no longer offers "Edit", which did nothing.
+- On a Mac, a window that is closed right after the start stays closed: before,
+  it came back after three seconds.
 
 ### Removed
 

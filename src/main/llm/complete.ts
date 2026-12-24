@@ -9,7 +9,7 @@ import {
 } from '../../shared/llm/providers';
 import { ChatMessage } from '../../shared/quiet/promptLayers';
 import { ADAPTERS } from './adapters';
-import { FetchLike, HttpOptions, ProviderError, defaultFetch } from './http';
+import { FetchLike, ProviderError, defaultFetch } from './http';
 
 export type CompletionOutcome = {
   content: string;
@@ -58,16 +58,12 @@ export class MissingApiKeyError extends ProviderError {
 export type CompleteDependencies = {
   getApiKey: ApiKeyLookup;
   fetch?: FetchLike;
-  sleep?: HttpOptions['sleep'];
-  timeoutMs?: number;
 };
 
 /** Builds a Complete function that calls each agent's configured provider. */
 export function createComplete({
   getApiKey,
   fetch = defaultFetch,
-  sleep,
-  timeoutMs,
 }: CompleteDependencies): Complete {
   return async (agent, messages) => {
     const settings = resolveModelSettings(agent);
@@ -81,7 +77,7 @@ export function createComplete({
 
     const result = await ADAPTERS[settings.provider].complete(
       { settings, apiKey, messages },
-      { fetch, sleep, timeoutMs },
+      { fetch },
     );
     // an empty message would stay in the conversation, and some providers
     // refuse every later request that holds one
@@ -107,30 +103,21 @@ export function createComplete({
 export async function listModels(
   provider: ProviderKind,
   connection: { baseUrl?: string | null; apiKey: string | null },
-  {
-    fetch = defaultFetch,
-    sleep,
-  }: Partial<Pick<CompleteDependencies, 'fetch' | 'sleep'>> = {},
+  fetch: FetchLike = defaultFetch,
 ): Promise<string[]> {
   if (!connection.apiKey && requiresApiKey(provider)) {
     throw new MissingApiKeyError(provider);
   }
   return ADAPTERS[provider].listModels(connection, {
     fetch,
-    sleep,
     timeoutMs: 30_000,
     retries: 0,
   });
 }
 
-let defaultComplete: Complete | null = null;
-
 /** Calls the agent's provider with the API key from the credential store. */
 export const complete: Complete = async (agent, messages) => {
-  if (!defaultComplete) {
-    // imported lazily: the credential store needs Electron
-    const { getApiKey } = await import('../credentials');
-    defaultComplete = createComplete({ getApiKey });
-  }
-  return defaultComplete(agent, messages);
+  // imported lazily: the credential store needs Electron
+  const { getApiKey } = await import('../credentials');
+  return createComplete({ getApiKey })(agent, messages);
 };

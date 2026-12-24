@@ -3,7 +3,7 @@
 import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   Cipher,
@@ -57,6 +57,15 @@ describe('CredentialStore', () => {
     if (process.platform !== 'win32') {
       expect((await fs.stat(file)).mode & 0o777).toBe(0o600);
     }
+    // not even for a moment
+    const rename = vi.spyOn(fs, 'rename');
+    let mode = 0;
+    rename.mockImplementationOnce(async (from) => {
+      mode = (await fs.stat(from)).mode & 0o777;
+    });
+    await store.set('google', SECRET);
+    rename.mockRestore();
+    if (process.platform !== 'win32') expect(mode).toBe(0o600);
     // another instance (e.g. after a restart) reads the same file
     expect(await new CredentialStore(file, fakeCipher()).get('anthropic')).toBe(
       SECRET,
@@ -65,10 +74,50 @@ describe('CredentialStore', () => {
 
   it('refuses to save keys without secure storage', async () => {
     const store = new CredentialStore(file, fakeCipher(false));
-    await expect(store.set('openai', SECRET)).rejects.toBeInstanceOf(
+    await expect(store.set('openai', SECRET)).rejects.toMatchObject({
+      name: 'SecureStorageUnavailableError',
+      message:
+        'Secure storage is not available on this system, so API keys cannot be saved. On Linux, install and unlock a keyring (e.g. GNOME Keyring or KWallet).',
+    });
+    await expect(fs.access(file)).rejects.toThrow();
+  });
+
+  it('does not read a saved key without secure storage', async () => {
+    await new CredentialStore(file, fakeCipher()).set('openai', SECRET);
+    const store = new CredentialStore(file, fakeCipher(false));
+    await expect(store.get('openai')).rejects.toBeInstanceOf(
       SecureStorageUnavailableError,
     );
-    await expect(fs.access(file)).rejects.toThrow();
+    // which ones there are is no secret
+    expect(await store.list()).toHaveLength(1);
+  });
+
+  it('leaves a file alone that it cannot read', async () => {
+    const store = new CredentialStore(file, fakeCipher());
+    await fs.mkdir(path.dirname(file));
+    for (const text of [
+      '{"version":2,"entries":{}}',
+      '{"version":1}',
+      '3',
+      'null',
+    ]) {
+      await fs.writeFile(file, text);
+      for (const act of [
+        store.set('openai', SECRET),
+        store.get('openai'),
+        store.delete('openai'),
+        store.list(),
+      ]) {
+        await expect(act).rejects.toThrow(
+          'The credential file has an unknown format.',
+        );
+      }
+      expect(await fs.readFile(file, 'utf8')).toBe(text);
+    }
+    await fs.rm(file);
+    // a folder instead of the file: something else than "there is none"
+    await fs.mkdir(file);
+    await expect(store.get('openai')).rejects.toThrow('EISDIR');
   });
 
   it('rejects empty keys', async () => {

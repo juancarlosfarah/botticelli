@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
 
-import { redactSecrets, redactValue } from './redact';
+import { reasonOf, redactSecrets, redactValue } from './redact';
 
 describe('redactSecrets', () => {
   it.each([
@@ -20,8 +20,12 @@ describe('redactSecrets', () => {
       'GET https://example.org/v1/models?key=[redacted]&alt=json',
     ],
     [
-      'Authorization: Bearer abc.def.ghi-123456',
-      'Authorization: Bearer [redacted]',
+      'GET https://example.org/?token=abc&api_key=d"e and page?apikey=f g',
+      'GET https://example.org/?token=[redacted]&api_key=[redacted]"e and page?apikey=[redacted] g',
+    ],
+    [
+      'Authorization: Bearer  abc.def.ghi-123456',
+      'Authorization: Bearer  [redacted]',
     ],
     ['token ghp_0123456789abcdefghijABCDEFGHIJ', 'token [redacted]'],
   ])('redacts %j', (input, expected) => {
@@ -32,6 +36,20 @@ describe('redactSecrets', () => {
     const text =
       'The model gpt-4o-2024-05-13 is not available (task-specific).';
     expect(redactSecrets(text)).toBe(text);
+  });
+});
+
+describe('reasonOf', () => {
+  it('takes the message of an error, and anything else as it is', () => {
+    expect(reasonOf(new Error('disk full'))).toBe('disk full');
+    expect(reasonOf('disk full')).toBe('disk full');
+    expect(reasonOf(undefined)).toBe('undefined');
+  });
+
+  it('keeps keys to itself', () => {
+    expect(reasonOf(new Error('sk-ant-api03-ABCDEFGHIJKLMNOP refused'))).toBe(
+      '[redacted] refused',
+    );
   });
 });
 
@@ -66,10 +84,46 @@ describe('redactValue', () => {
     });
   });
 
+  it('knows secrets by their names', () => {
+    const secrets = {
+      api_key: 1,
+      'x-goog-api-key': 'a',
+      accessToken: 'b',
+      password: 'c',
+      clientSecret: 'd',
+    };
+    const others = { maxTokens: 100, tokenCount: 7, key: 'Enter' };
+    expect(redactValue({ ...secrets, ...others })).toEqual({
+      ...Object.fromEntries(
+        Object.keys(secrets).map((name) => [name, '[redacted]']),
+      ),
+      ...others,
+    });
+  });
+
+  it('goes as deep as the log, which shows six levels', () => {
+    const secret = { password: 'anything' };
+    expect(
+      JSON.stringify(redactValue({ a: { b: { c: { d: [secret] } } } })),
+    ).toBe('{"a":{"b":{"c":{"d":[{"password":"[redacted]"}]}}}}');
+    // and comes to an end with a value that contains itself
+    const loop: Record<string, unknown> = {};
+    Object.assign(loop, { list: [loop], loop });
+    expect(() => redactValue(loop)).not.toThrow();
+  });
+
+  it('copes with an error that does not say where it comes from', () => {
+    const error = new Error('refused');
+    error.stack = undefined;
+    const copy = redactValue(error) as Error;
+    expect([copy.message, copy.stack]).toEqual(['refused', undefined]);
+  });
+
   it('leaves other values alone', () => {
     const date = new Date(0);
     expect(redactValue(42)).toBe(42);
     expect(redactValue(null)).toBeNull();
+    expect(redactValue(undefined)).toBeUndefined();
     expect(redactValue(date)).toBe(date);
   });
 });

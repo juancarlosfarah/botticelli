@@ -41,10 +41,6 @@ export abstract class GetOneChannel<
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.name}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.name}:response`;
-    }
-
     // some requests are the query themselves
     const query = request.params?.query ?? request.params;
 

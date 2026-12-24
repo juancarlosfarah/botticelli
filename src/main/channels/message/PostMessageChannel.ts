@@ -25,10 +25,6 @@ export class PostMessageChannel implements IpcChannel {
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     if (!request.params) {
       event.sender.send(request.responseChannel, {});
       return;

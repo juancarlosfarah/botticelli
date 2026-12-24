@@ -23,10 +23,6 @@ export class PatchOneHumanParticipantChannel extends PatchOneChannel {
     event: IpcMainEvent,
     request: IpcRequest<PatchOneAgentParams>,
   ): Promise<void> {
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     // todo: error handling
     if (!request.params) {
       event.sender.send(request.responseChannel, {});

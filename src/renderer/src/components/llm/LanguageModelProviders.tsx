@@ -49,10 +49,11 @@ export default function LanguageModelProviders(): ReactElement {
       provider: status.provider,
       baseUrl: status.baseUrl,
     });
+    await refresh();
+    // last, because the list has nothing to say about it
     if (!response.ok) {
       setError(response.error);
     }
-    await refresh();
   };
 
   return (
@@ -98,9 +99,9 @@ export default function LanguageModelProviders(): ReactElement {
               <td>
                 {status.saved
                   ? t('Saved {{date}}', {
-                      date: new Date(status.updatedAt ?? '').toLocaleDateString(
-                        i18n.language,
-                      ),
+                      date: new Date(
+                        status.updatedAt as string,
+                      ).toLocaleDateString(i18n.language),
                     })
                   : requiresApiKey(status.provider)
                     ? t('Not saved')

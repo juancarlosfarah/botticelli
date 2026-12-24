@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { RequestFailure } from '@shared/ipc';
-import { redactSecrets } from '@shared/redact';
+import { reasonOf } from '@shared/redact';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
 
@@ -15,7 +15,7 @@ import { IpcChannel } from '../../interfaces/IpcChannel';
 export async function handleRequest(
   channel: IpcChannel,
   event: IpcMainEvent,
-  request?: IpcRequest<unknown>,
+  request?: Partial<IpcRequest<unknown>>,
 ): Promise<void> {
   const name = channel.getName();
   const responseChannel = request?.responseChannel || `${name}:response`;
@@ -23,9 +23,7 @@ export async function handleRequest(
     await channel.handle(event, { ...request, responseChannel });
   } catch (error) {
     // the message only: the error itself can hold what was to be stored
-    const requestFailed = redactSecrets(
-      error instanceof Error ? error.message : String(error),
-    );
+    const requestFailed = reasonOf(error);
     log.error(`[ipc] ${name} failed: ${requestFailed}`);
     // the window may have been closed in the meantime
     if (!event.sender.isDestroyed()) {

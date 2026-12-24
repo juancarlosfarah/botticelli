@@ -110,3 +110,33 @@ export function mergeCoverage(results) {
     }),
   };
 }
+
+/**
+ * Adds to each gap the reason from `gaps.json` why no test gets there. A
+ * reason that names systems is about code that runs `on` these alone: where
+ * one of them took part, it explains nothing. Returns where a reason is
+ * missing, and the reasons for code that does run.
+ */
+export function explainGaps(files, reasons, platforms) {
+  const valid = reasons.filter(
+    ({ on = [] }) => !on.some((system) => platforms.includes(system)),
+  );
+  const used = new Set();
+  const missing = [];
+  for (const { name, gaps: found } of files) {
+    for (const gap of found) {
+      const known = valid.find(
+        ({ file, kind, code }) =>
+          file === name && kind === gap.kind && code === gap.code,
+      );
+      gap.reason = known
+        ? [known.on && `Only on ${known.on.join(' and ')}.`, known.reason]
+            .filter(Boolean)
+            .join(' ')
+        : null;
+      if (known) used.add(known);
+      else missing.push(`${name}:${gap.line}`);
+    }
+  }
+  return { missing, outdated: valid.filter((reason) => !used.has(reason)) };
+}

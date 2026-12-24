@@ -20,7 +20,7 @@ import {
   save,
   shown,
 } from '../app/pages';
-import { goTo, signIn } from '../app/screens';
+import { goTo, signIn, signOut } from '../app/screens';
 import { expect, test } from '../app/test';
 import { covers } from '../matrix/matrix';
 
@@ -271,5 +271,94 @@ test(
       });
       await expect(field(app, 'Name'), id).toHaveValue('Typed early');
     }
+  },
+);
+
+const LISTS: Pick<Kind, 'id' | 'path' | 'table'>[] = [
+  ...KINDS,
+  { id: 'interactions', path: '/interactions', table: 'interaction' },
+  { id: 'exchanges', path: '/exchanges', table: 'exchange' },
+];
+
+test(
+  'a page whose data cannot be read says so',
+  {
+    annotation: covers(
+      ...LISTS.map(({ id }) => `screens/${id}/unreadable`),
+      'settings/page/unreadable',
+    ),
+  },
+  async ({ app }) => {
+    const problem = main(app).getByRole('alert');
+    const settings = { path: '/settings', table: 'setting' };
+    for (const { path, table } of [settings, ...LISTS]) {
+      await app.database.change(`ALTER TABLE "${table}" RENAME TO elsewhere`);
+      // somebody can sign in although their settings cannot be read
+      if (path === settings.path) await signIn(app);
+      await goTo(app, path);
+      await expect(problem).toHaveText(
+        `This page could not be loaded. Open it again.SQLITE_ERROR: no such table: ${table}`,
+      );
+      await app.database.change(`ALTER TABLE elsewhere RENAME TO "${table}"`);
+      // it is loaded each time the page is opened
+      await goTo(app, '/support');
+      await goTo(app, path);
+      await app.settle();
+      await expect(problem).toHaveCount(0);
+    }
+  },
+);
+
+test(
+  '"Back" leads to where somebody came from, and stores nothing',
+  { annotation: covers('screens/back/pages', 'screens/back/settings') },
+  async ({ app }) => {
+    const ids: Record<string, string> = {};
+    for (const [id, maker] of Object.entries(makers)) {
+      ids[id] = await maker(app, 'As stored');
+    }
+    await make.experiment(app, 'With an interview', {
+      interactionTemplates: [ids['interaction-templates']],
+      participants: [ids['human-participants']],
+    });
+    await signIn(app);
+    const before = await app.database.everything();
+    /** Presses "Back", which has to lead to this page. */
+    const back = async (path: string): Promise<void> => {
+      await main(app)
+        .getByRole('button', { name: 'Back', exact: true })
+        .click();
+      await expect(app.page).toHaveURL(new RegExp(`#${path}$`));
+    };
+
+    for (const kind of KINDS) {
+      await openNewForm(app, kind);
+      await field(app, 'Name').fill('Never saved');
+      await back(kind.path);
+    }
+    const interactions = { id: 'interactions', path: '/interactions' };
+    for (const { path } of [...KINDS, interactions]) {
+      await goTo(app, path);
+      await listRow(app, 'As stored')
+        .getByRole('link', { name: 'View' })
+        .click();
+      await idFromAddress(app, path);
+      await back(path);
+      await fromRowMenu(app, 'As stored', 'Edit');
+      await expect(field(app, 'Name')).toHaveValue('As stored');
+      await field(app, 'Name').fill('Never saved');
+      await back(path);
+    }
+    await goTo(app, '/settings');
+    await main(app).getByRole('link', { name: 'Edit' }).click();
+    await back('/settings');
+    await goTo(app, '/settings/language-models');
+    await back('/settings');
+    expect(await app.database.everything()).toEqual(before);
+
+    // nobody comes from anywhere before signing in
+    await signOut(app);
+    await app.page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(app.page).toHaveURL(/#\/login$/);
   },
 );

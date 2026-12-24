@@ -161,6 +161,16 @@ const meter = (label, value, detail) => html`
   </div>
 `;
 
+/** They are not part of every run: what counts is whether the code is the same. */
+const measuredWhen = ({ current, measuredAt, changed }) =>
+  current
+    ? null
+    : `Measured on ${moment(measuredAt)}. ${
+        changed
+          ? `Since then, ${plural(changed, 'file')} of the core logic changed.`
+          : 'The core logic has not changed since.'
+      }`;
+
 function measures({ entry, coverage, matrix, mutation }) {
   const of = ({ covered, total }) => `${number(covered)} of ${number(total)}`;
   const cases = casesOf(matrix.flatMap(({ rows }) => rows));
@@ -200,16 +210,17 @@ function measures({ entry, coverage, matrix, mutation }) {
       <div>
         <h3>Faults that the tests catch</h3>
         ${mutation
-          ? meter(
-              'Mutation testing',
-              mutation.score,
-              `${number(mutation.detected)} of ${number(
-                mutation.valid,
-              )} faults put into the core logic`,
-            )
+          ? html`${meter(
+                'Mutation testing',
+                mutation.score,
+                `${number(mutation.detected)} of ${number(
+                  mutation.valid,
+                )} faults put into the core logic`,
+              )}
+              <p class="detail">${measuredWhen(mutation)}</p>`
           : html`<p class="empty">
-              Not measured in this run. Mutation tests run by themselves, on a
-              schedule or by hand.
+              Not measured yet. Mutation tests run by themselves, on a schedule
+              or by hand.
             </p>`}
       </div>
     </div>
@@ -506,47 +517,51 @@ function coverageTable({ coverage }) {
 
 function mutationTable({ mutation }) {
   if (!mutation) {
-    return html`<p class="empty">Not measured in this run.</p>`;
+    return html`<p class="empty">Not measured yet.</p>`;
   }
-  return html`<div class="scroll tall">
-    <table class="files">
-      <thead>
-        <tr>
-          <th scope="col">File</th>
-          <th scope="col" class="figure">Caught</th>
-          <th scope="col" class="figure">Faults</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${mutation.files.map(
-          (file) =>
-            html`<tr>
-              <th scope="row">
-                ${file.missed.length
-                  ? html`<details>
-                      <summary>${file.name}</summary>
-                      <ul class="gaps">
-                        ${file.missed.map(
-                          ({ line, original, replacement, reason }) =>
-                            html`<li>
-                              <span class="where">line ${line}</span>
-                              <code>${original}</code> became
-                              <code>${replacement}</code>
-                              ${reason &&
-                              html`<span class="reason">${reason}</span>`}
-                            </li>`,
-                        )}
-                      </ul>
-                    </details>`
-                  : file.name}
-              </th>
-              <td class="figure">${percent(file.score)}</td>
-              <td class="figure">${number(file.valid)}</td>
-            </tr>`,
-        )}
-      </tbody>
-    </table>
-  </div>`;
+  const leftOut = Object.entries(mutation.leftOut).map(
+    ([why, count]) => `${plural(count, 'fault')} not counted: ${why}.`,
+  );
+  return html`<p class="detail">${leftOut.join(' ')}</p>
+    <div class="scroll tall">
+      <table class="files">
+        <thead>
+          <tr>
+            <th scope="col">File</th>
+            <th scope="col" class="figure">Caught</th>
+            <th scope="col" class="figure">Faults</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${mutation.files.map(
+            (file) =>
+              html`<tr>
+                <th scope="row">
+                  ${file.missed.length
+                    ? html`<details>
+                        <summary>${file.name}</summary>
+                        <ul class="gaps">
+                          ${file.missed.map(
+                            ({ line, original, replacement, reason }) =>
+                              html`<li>
+                                <span class="where">line ${line}</span>
+                                <code>${original}</code> became
+                                <code>${replacement}</code>
+                                ${reason &&
+                                html`<span class="reason">${reason}</span>`}
+                              </li>`,
+                          )}
+                        </ul>
+                      </details>`
+                    : file.name}
+                </th>
+                <td class="figure">${percent(file.score)}</td>
+                <td class="figure">${number(file.valid)}</td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>`;
 }
 
 // --------------------------------------------------------------- run times
@@ -768,7 +783,7 @@ export function page(summary) {
             ${section(
               'coverage',
               'Code that did not run',
-              'Counted in the TypeScript of src/, from the end-to-end and the unit tests together.',
+              'Counted in the TypeScript of src/, without the unit tests and what only they use, from the end-to-end and the unit tests together.',
               coverageTable(summary),
             )}
             ${section(

@@ -25,10 +25,6 @@ export class StartInteractionChannel extends StartChannel<Interaction> {
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const interactionRepository = AppDataSource.getRepository(Interaction);
     const interaction = await findOne(Interaction, { id: request.params?.id });
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   TriggerKind,
@@ -143,6 +143,18 @@ describe('msUntilTimeTrigger', () => {
 });
 
 describe('elapsedMs', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts to this moment, unless another one is given', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at(7) });
+    expect(elapsedMs({ participantReplies: 0, startedAt: start })).toBe(7_000);
+    expect(
+      elapsedMs({ participantReplies: 0, startedAt: start, now: at(9) }),
+    ).toBe(9_000);
+  });
+
   it('never returns a negative duration', () => {
     expect(
       elapsedMs({ participantReplies: 0, startedAt: at(10), now: start }),
@@ -177,16 +189,8 @@ describe('parseCriterionVerdict', () => {
     expect(parseCriterionVerdict(answer)).toBe(true),
   );
 
-  it.each([
-    'No',
-    'no.',
-    'Not yet',
-    'Yesterday',
-    '',
-    'The answer is yes',
-    null,
-    undefined,
-  ])('reads %j as not met', (answer) =>
-    expect(parseCriterionVerdict(answer)).toBe(false),
+  it.each(['No', 'no.', 'Not yet', 'Yesterday', '', 'The answer is yes'])(
+    'reads %j as not met',
+    (answer) => expect(parseCriterionVerdict(answer)).toBe(false),
   );
 });

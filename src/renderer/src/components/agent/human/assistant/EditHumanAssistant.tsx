@@ -3,7 +3,7 @@
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -19,6 +19,7 @@ import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import log from 'electron-log/renderer';
 
+import { useRouteIds } from '../../../../utils/routeIds';
 import {
   editHumanAssistant,
   fetchAgent,
@@ -26,14 +27,10 @@ import {
 } from '../../AgentsSlice';
 
 const EditHumanAssistant = (): ReactElement => {
-  const { agentId } = useParams();
+  const { agentId } = useRouteIds<'agentId'>();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
-
-  if (!agentId) {
-    return <div> {t('Invalid Agent ID')}</div>;
-  }
 
   const agent = useSelector((state) => selectAgentById(state, agentId));
   const [name, setName] = useState(agent?.name || '');
@@ -65,7 +62,7 @@ const EditHumanAssistant = (): ReactElement => {
     setName(value);
   };
 
-  const handleEditAgent = async (): Promise<void> => {
+  const handleEditAgent = async (): Promise<string> => {
     await dispatch(
       editHumanAssistant({
         id: agentId,
@@ -73,7 +70,7 @@ const EditHumanAssistant = (): ReactElement => {
         description,
       }),
     ).unwrap();
-    navigate(`/agents/human/assistants/${agentId}`);
+    return `/agents/human/assistants/${agentId}`;
   };
 
   if (!agent) {

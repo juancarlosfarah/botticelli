@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
+import { ChangeEvent, ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -17,7 +17,7 @@ import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
 import SaveButton from '@renderer/components/common/SaveButton';
-import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
+import { useResearcher } from '@renderer/components/user/useResearcher';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 
@@ -27,19 +27,13 @@ const NewArtificialParticipant = (): ReactElement => {
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [modelInstructions, setModelInstructions] = useState('');
 
-  useEffect(() => {
-    if (!currentUser) {
-      navigate('/login');
-    }
-  }, [currentUser, navigate]);
-
-  const handleNewAgent = async (): Promise<void> => {
+  const handleNewAgent = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewArtificialParticipant({
         name,
@@ -48,7 +42,7 @@ const NewArtificialParticipant = (): ReactElement => {
         modelInstructions,
       }),
     ).unwrap();
-    navigate(`/agents/artificial/participants/${id}`);
+    return `/agents/artificial/participants/${id}`;
   };
 
   const handleChangeDescription = (

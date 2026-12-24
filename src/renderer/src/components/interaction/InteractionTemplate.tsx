@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@mui/joy';
 import { LinearProgress } from '@mui/joy';
@@ -18,6 +18,7 @@ import log from 'electron-log/renderer';
 import _ from 'lodash';
 
 import { AppDispatch, RootState } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import {
   fetchInteractionTemplate,
@@ -25,7 +26,7 @@ import {
 } from './InteractionTemplatesSlice';
 
 export default function InteractionTemplate(): ReactElement {
-  const { interactionTemplateId } = useParams();
+  const { interactionTemplateId } = useRouteIds<'interactionTemplateId'>();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -44,10 +45,6 @@ export default function InteractionTemplate(): ReactElement {
     dispatch(fetchInteractionTemplate(query));
   }, [interactionTemplateId]);
 
-  if (!interactionTemplateId) {
-    return <div>{t('InteractionTemplate ID Not Found')}</div>;
-  }
-
   if (!interactionTemplate) {
     if (status === 'failed') {
       return <div>{t('Interaction Template Not Found')}</div>;
@@ -60,7 +57,7 @@ export default function InteractionTemplate(): ReactElement {
     );
   }
 
-  const exchangeTemplates = interactionTemplate.exchangeTemplates || [];
+  const { exchangeTemplates } = interactionTemplate;
 
   return (
     <>
@@ -124,17 +121,19 @@ export default function InteractionTemplate(): ReactElement {
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Exchange Templates')}
       </Typography>
-      <List component="ol" marker="decimal">
-        {_.orderBy(exchangeTemplates, 'order').map(
-          (exchangeTemplate: InteractionTemplateExchangeTemplate) => {
-            return (
-              <ListItem key={exchangeTemplate?.exchangeTemplate?.id}>
-                {exchangeTemplate?.exchangeTemplate?.name || '—'}
+      {exchangeTemplates.length ? (
+        <List component="ol" marker="decimal">
+          {_.orderBy(exchangeTemplates, 'order').map(
+            ({ exchangeTemplate }: InteractionTemplateExchangeTemplate) => (
+              <ListItem key={exchangeTemplate?.id}>
+                {exchangeTemplate?.name || '—'}
               </ListItem>
-            );
-          },
-        ) || '—'}
-      </List>
+            ),
+          )}
+        </List>
+      ) : (
+        <Typography>—</Typography>
+      )}
     </>
   );
 }

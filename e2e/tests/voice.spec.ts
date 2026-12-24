@@ -7,7 +7,7 @@ import path from 'path';
 import type { App } from '../app/app';
 import { chat, doneButton, enter, resume, storedExchanges } from '../app/chat';
 import { fromRowMenu, listRow } from '../app/pages';
-import { type Prepared, prepare } from '../app/prepare';
+import { type Prepared, onFullDisk, prepare } from '../app/prepare';
 import { goTo } from '../app/screens';
 import { test } from '../app/test';
 import {
@@ -166,6 +166,33 @@ test.describe('with everything that voice input needs', () => {
         'Only this.',
       );
       expect(await app.database.all('SELECT id FROM audio')).toEqual([stays]);
+    },
+  );
+
+  test(
+    'a recording that could not be deleted is not sent either',
+    { annotation: covers('voice/failures/not-deleted') },
+    async ({ app }) => {
+      await begin(app);
+      await record(app);
+      await record(app);
+      const [gone, stays] = await app.database.all<{ id: string }>(
+        'SELECT id FROM audio ORDER BY rowid',
+      );
+      await onFullDisk(app, 'audio', async () => {
+        await unsent(app)
+          .first()
+          .locator('xpath=following-sibling::button')
+          .click();
+        await expect(unsent(app)).toHaveCount(1);
+        await app.settle();
+      });
+      await send(app, ' Only this.\n');
+      expect(app.voiceCalls[0].input).toContain(stays.id);
+      expect(app.voiceCalls.map(({ input }) => input).join()).not.toContain(
+        gone.id,
+      );
+      expect(await app.takeErrors()).toEqual([]);
     },
   );
 
@@ -418,19 +445,8 @@ test.describe('with everything that voice input needs', () => {
     },
     async ({ app }) => {
       const alert = app.page.getByRole('alert');
-      const onFullDisk = async (
-        table: string,
-        act: () => Promise<void>,
-      ): Promise<void> => {
-        await app.database.change(
-          `CREATE TRIGGER full BEFORE INSERT ON ${table}
-             BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
-        );
-        await act();
-        await app.database.change('DROP TRIGGER full');
-      };
       await begin(app);
-      await onFullDisk('audio', async () => {
+      await onFullDisk(app, 'audio', async () => {
         await recordButton(app).click();
         await expect(app.page.getByText('Recording: 1s')).toBeVisible();
         await recordButton(app).click();
@@ -441,7 +457,7 @@ test.describe('with everything that voice input needs', () => {
 
       await record(app);
       await expect(alert).toBeHidden();
-      await onFullDisk('message', async () => {
+      await onFullDisk(app, 'message', async () => {
         app.transcripts(' I heard a bell.\n');
         await sendButton(app).click();
         await expect(alert).toContainText('message could not be sent');
