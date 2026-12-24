@@ -89,8 +89,8 @@ fails, until a pull request of its own fixes the bug.
 ## Everything has to stay covered
 
 A run fails if a test fails or passes only when tried again, if no test checks one of the cases in the matrix, or
-if one of the measures falls below `minimum.json`. Raise those numbers when the measures go up. Comments that hide
-code from the count are not used.
+if one of the measures falls below `minimum.json`, however good the reasons for that are. Comments that hide code
+from the count are not used.
 
 Code that no test can reach is listed in `coverage/gaps.json` with the reason, which the dashboard shows. A
 complete run fails if code without a reason never ran, or if code with one did. Some code runs on one system
