@@ -3,7 +3,7 @@
 import type { Locator } from '@playwright/test';
 import { setTimeout as wait } from 'timers/promises';
 
-import type { App } from '../app/app';
+import { App } from '../app/app';
 import { enter, messageBox, reply, say } from '../app/chat';
 import { main } from '../app/pages';
 import { prepare } from '../app/prepare';
@@ -12,6 +12,7 @@ import { expect, test } from '../app/test';
 import { translations } from '../checks/translations';
 import { oneInteraction, shortInterview } from '../experiments/plan';
 import { covers } from '../matrix/matrix';
+import { Files } from '../model/files';
 
 /** The app's window and its menu, and what is kept out of them. */
 
@@ -167,6 +168,8 @@ test.describe('a copy that runs from the source code', () => {
         label: 'Toggle Developer Tools',
         role: 'toggledevtools',
       });
+      // others would come from the internet, and the app goes on without them
+      await expect.poll(() => app.log).toMatch(/An error occurred: .+/);
     },
   );
 });
@@ -286,15 +289,16 @@ test(
     await enter(app, await prepare(app, shortInterview()));
     await reply(app, 'It was quiet.');
     await messageBox(app).fill('And then');
-    const ended = app.electron.waitForEvent('close').then(() => 'ended');
-    await app.electron.evaluate(({ BrowserWindow }) =>
-      setTimeout(() => BrowserWindow.getAllWindows()[0].close()),
-    );
+    const close = (): Promise<unknown> =>
+      app.electron.evaluate(({ BrowserWindow }) =>
+        setTimeout(() => BrowserWindow.getAllWindows()[0].close()),
+      );
     if (!ON_MAC) {
-      expect(await ended).toBe('ended');
+      await Promise.all([app.electron.waitForEvent('close'), close()]);
       expect(app.process.exitCode).toBe(0);
       return;
     }
+    await close();
     const isVisible = (): Promise<boolean> =>
       app.electron.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].isVisible(),
@@ -363,6 +367,29 @@ test(
   { annotation: covers('window/frame/second-copy') },
   async ({ app }) => {
     await signIn(app);
+    /** Starts a second copy, which has to end, and looks at the windows. */
+    const startAgain = async (): Promise<unknown> => {
+      const second = app.startOnItsOwn();
+      const ended = new Promise((go) => second.once('close', go));
+      try {
+        await expect.poll(() => second.exitCode, { timeout: 30_000 }).toBe(0);
+      } finally {
+        second.kill('SIGKILL');
+        await ended;
+      }
+      return app.electron.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().map((window) => ({
+          title: window.getTitle(),
+          isVisible: window.isVisible(),
+        })),
+      );
+    };
+    await app.electron.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].hide(),
+    );
+    expect(await startAgain()).toEqual([
+      { title: 'Botticelli', isVisible: true },
+    ]);
     await app.electron.evaluate(({ BrowserWindow }) => {
       const [window] = BrowserWindow.getAllWindows();
       window.hide();
@@ -370,22 +397,56 @@ test(
       window.isMinimized = (): boolean => true;
       window.restore = (): void => window.setTitle('Restored');
     });
-    const second = app.startOnItsOwn();
-    const ended = new Promise((go) => second.once('close', go));
+    expect(await startAgain()).toEqual([
+      { title: 'Restored', isVisible: true },
+    ]);
+  },
+);
+
+test(
+  'the window does not wait for its page, and is shown only once',
+  { annotation: covers('window/frame/slow') },
+  async () => {
+    const page = '<!doctype html><div id="root"><h1>At last</h1></div>';
+    let sentAt = 0;
+    const server = await Files.start();
+    server.content.set('/', (answer) =>
+      setTimeout(() => {
+        sentAt = Date.now();
+        answer.end(page);
+      }, 1_000),
+    );
+    const app = await App.start({
+      installed: false,
+      env: { ELECTRON_RENDERER_URL: server.url },
+      settings: { expectedHosts: ['clients2.google.com'] },
+    });
     try {
-      await expect.poll(() => second.exitCode).toBe(0);
-      expect(
-        await app.electron.evaluate(({ BrowserWindow }) =>
-          BrowserWindow.getAllWindows().map((window) => ({
-            title: window.getTitle(),
-            isVisible: window.isVisible(),
-          })),
-        ),
-      ).toEqual([{ title: 'Restored', isVisible: true }]);
+      await expect(app.page.getByRole('heading')).toHaveText('At last');
+      const { shown } = app.noted();
+      expect(shown).toHaveLength(1);
+      expect(shown[0]).toBeLessThan(sentAt);
     } finally {
-      second.kill('SIGKILL');
-      await ended;
+      await app.dispose();
+      await server.stop();
     }
+  },
+);
+
+test(
+  'a window that is closed right after the start stays closed',
+  { annotation: covers('window/frame/closed-at-once') },
+  async ({ app }) => {
+    test.skip(!ON_MAC, 'Elsewhere, closing the window ends the app.');
+    const window = (what: 'close' | 'isVisible'): Promise<unknown> =>
+      app.electron.evaluate(
+        ({ BrowserWindow }, name) => BrowserWindow.getAllWindows()[0][name](),
+        what,
+      );
+    await window('close');
+    await expect.poll(() => window('isVisible')).toBe(false);
+    await app.page.waitForTimeout(3_500);
+    expect(await window('isVisible')).toBe(false);
   },
 );
 

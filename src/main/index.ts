@@ -293,7 +293,6 @@ class Main {
     const mainWindow = this.mainWindow;
 
     mainWindow.on('closed', () => {
-      log.info('[DEBUG] mainWindow closed');
       this.mainWindow = null;
     });
 
@@ -325,20 +324,6 @@ class Main {
       if (!isLoop) mainWindow.webContents.reload();
     });
 
-    mainWindow.once('ready-to-show', () => {
-      log.info('[WINDOW] ready-to-show');
-      mainWindow.show();
-      mainWindow.focus();
-    });
-
-    // Fallback: show after timeout if ready-to-show doesn't fire
-    setTimeout(() => {
-      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-        mainWindow.show();
-        mainWindow.focus();
-      }
-    }, 3000);
-
     const menuBuilder = MenuFactory(mainWindow, app.name);
     menuBuilder.buildMenu(i18nextMainBackend);
 
@@ -350,6 +335,7 @@ class Main {
     log.info('[WINDOW] loading', appUrl);
     mainWindow.loadURL(appUrl);
 
+    // at once, in front of the others: the page may take a while
     mainWindow.setAlwaysOnTop(true);
     mainWindow.show();
     mainWindow.focus();
