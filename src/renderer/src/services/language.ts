@@ -18,11 +18,10 @@ export async function showLanguage(language: Language): Promise<void> {
   await IpcService.send(CHANGE_LANGUAGE_CHANNEL, { params: { language } });
 }
 
-/** Calls `listener` with another language that is chosen in the menu. */
+/** Calls `listener` with each language that is chosen in the menu. */
 export const onLanguageChosen = (
   listener: (language: Language) => void,
 ): (() => void) =>
-  window.electron.ipcRenderer.on(LANGUAGE_CHANGED_CHANNEL, (language) => {
-    // the menu also says so when it has followed the interface
-    if (language !== shownLanguage()) listener(language as Language);
-  });
+  window.electron.ipcRenderer.on(LANGUAGE_CHANGED_CHANNEL, (language) =>
+    listener(language as Language),
+  );
