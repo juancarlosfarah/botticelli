@@ -1,0 +1,53 @@
+# Temporary, for a branch that is never merged: how often does the app hang
+# while it quits, without a debugger and with another Electron?
+name: Quitting
+
+on:
+  push:
+    branches: ['check/quit', 'check/quit-45', 'check/quit-fix']
+
+permissions:
+  contents: read
+
+jobs:
+  quit:
+    name: ${{ github.ref_name }} ${{ matrix.variant }} ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(github.ref_name == 'check/quit' && '["alone"]' || github.ref_name == 'check/quit-fix' && '["playwright"]' || '["alone", "playwright"]') }}
+        n: ${{ fromJSON(github.ref_name == 'check/quit' && '[1, 2, 3, 4]' || github.ref_name == 'check/quit-fix' && '[1, 2, 3, 4, 5, 6, 7, 8]' || '[1, 2, 3]') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ github.ref_name == 'check/quit-45' && 24 || 20 }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
+        run: |
+          sudo apt-get install -y gdb > /dev/null
+          corepack enable
+          yarn install | tail -5
+          node -p "require('electron/package.json').version"
+      - run: node e2e/run.mjs --parts=build
+      - name: Quit again and again
+        run: |
+          mkdir -p quit
+          if [ "${{ matrix.variant }}" = alone ]; then args="alone.spec.ts"; else args="-g Restless --repeat-each=150"; fi
+          xvfb-run -a node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --project=app $args --retries=0 > quit/log.txt 2>&1 || true
+          tail -5 quit/log.txt
+          echo "RESULT ${{ github.ref_name }} ${{ matrix.variant }}: $(ls quit | grep -c '^hung' || true) hung, $(grep -cE '^ +✓' quit/log.txt || true) passed, $(cat quit/quits 2>/dev/null | wc -l) quits" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quit-${{ matrix.variant }}-${{ matrix.n }}
+          path: quit
+          retention-days: 3
