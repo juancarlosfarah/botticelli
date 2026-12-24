@@ -584,7 +584,9 @@
             "participants": "Every participant has their own Interactions; what one does changes nothing for the others.",
             "progress": "The table shows each participant's Exchanges in order, which ones are over, and the link that fits: Start, Resume or none.",
             "add-participants": "Participants can join at any time, once each: a list offers only those who have not, and says when nobody is left.",
-            "current-exchange": "The researcher can take a participant to any Exchange that is not over; the interview goes on from there with those that are not over."
+            "current-exchange": "The researcher can take a participant to any Exchange that is not over; the interview goes on from there with those that are not over.",
+            "not-added": "If participants cannot be added, the page says why, nothing is left of the attempt, and one can try again.",
+            "deleted-interaction": "If one of a participant's Interactions is deleted, its place stays empty, and the others stay under their own headings."
           }
         },
         {
@@ -633,7 +635,10 @@
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
             "not-found": "It says so when there is no such thing.",
-            "participants": "The table shows each participant's Exchanges in order, and leads to their Interactions. Simulations cannot run yet: \"Start\" cannot be clicked."
+            "participants": "The table shows each participant's Exchanges in order, and leads to their Interactions. Simulations cannot run yet: \"Start\" cannot be clicked.",
+            "progress": "Once Simulations can run, the table will show which Exchanges have begun and which are over.",
+            "deleted-interaction": "The same as on the page of an Experiment.",
+            "nameless": "An Interaction without a name has a dash as its heading."
           }
         },
         {

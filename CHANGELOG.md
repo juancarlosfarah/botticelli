@@ -148,6 +148,9 @@ Planned as 1.0.0, the first public release.
 - The window is called Botticelli: it was called Electron.
 - If what a page shows cannot be read, the page says so: before, a list that
   could not be read looked empty.
+- After one of a participant's Interactions is deleted, the others stay under
+  their own headings in the table of an Experiment or a Simulation: before,
+  each of them moved under the heading of another one.
 - If a saved API key cannot be removed, the page says why: before, the reason
   disappeared at once.
 - The page of an Exchange shows everything that can complete it: before, only
