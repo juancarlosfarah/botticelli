@@ -96,11 +96,19 @@ Code that no test can reach is listed in `coverage/gaps.json` with the reason, w
 complete run fails if code without a reason never ran, or if code with one did. Some code runs on one system
 only: its reason names the systems with `on`, and counts only where none of them took part.
 
-In CI, several computers share the tests of each system. The last job joins their results, so that the measures
-and the minimum are those of the whole suite. Its dashboard is the artifact `e2e-dashboard` of the workflow run.
-On macOS, the personas, the packed app and the unit tests run on Apple silicon, and the rest on Intel.
-A pull request into the branch of another one is tested on Linux alone, and on macOS and Windows once its base is
+## In CI
+
+Every pull request runs the suite on macOS, Windows and Linux, where several computers share the tests of each
+system. The last job, `Dashboard`, joins their results, so that the measures are those of the whole suite. The page
+of the workflow run shows the outcome in short, and has the dashboard as its artifact `e2e-dashboard`. The earlier
+runs that a dashboard lists are those on `main`.
+
+A pull request into the branch of another one is tested on Linux alone, and on the other two once its base is
 `main`. To test any state on all three, push it to a branch named `ci/…`.
+
+On macOS, the personas, the packed app and the unit tests run on Apple silicon, and the rest on Intel. GitHub
+sometimes has no Mac to spare, mostly of the first kind. It gives up after 15 minutes, and "was not acquired by
+Runner" stands where the job's log would be. "Re-run failed jobs" tries again.
 
 ## Faults on purpose
 
@@ -112,6 +120,9 @@ prompts, storage, Experiment files and providers.
 ```bash
 node e2e/run.mjs --parts=mutation,report
 ```
+
+This takes more than half an hour. In CI, it happens twice a week, when somebody starts the workflow by hand, and
+for a branch named `mutation/…`.
 
 The dashboard shows how many of the faults the tests noticed, and lists the others. Each of those needs a better
 test, simpler code, or an entry in `mutation/survivors.json` that says why it does no harm: without one, the run
