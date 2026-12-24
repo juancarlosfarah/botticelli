@@ -121,11 +121,16 @@ jobs:
           pattern: e2e-*
           path: e2e/.results
 
-      # fails if a test was flaky, or if a measure is below its minimum
+      # fails if a test failed or was flaky, if something was not tested without
+      # a reason, or if a measure is below its minimum
       - name: Write the dashboard
         env:
           E2E_COMPUTERS: ${{ contains(fromJSON('["", "main"]'), github.base_ref) && 9 || 3 }}
         run: node e2e/run.mjs --parts=report
+
+      - name: Show the outcome on the page of this run
+        if: ${{ !cancelled() }}
+        run: cat e2e/.results/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the dashboard
         if: ${{ !cancelled() }}
