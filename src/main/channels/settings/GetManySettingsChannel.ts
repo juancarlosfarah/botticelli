@@ -7,30 +7,22 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
-import { GetManyChannel } from '../common/GetManyChannel';
+import { IpcChannel } from '../../interfaces/IpcChannel';
 
-export class GetManySettingsChannel extends GetManyChannel {
-  constructor() {
-    super({
-      name: GET_MANY_SETTINGS_CHANNEL,
-      entity: Setting,
-    });
+/** Settings belong to one researcher: older ones, of nobody, are no use. */
+export class GetManySettingsChannel implements IpcChannel {
+  getName(): string {
+    return GET_MANY_SETTINGS_CHANNEL;
   }
 
-  async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
-    const { email } = request.params;
-
-    if (!email) {
-      event.sender.send(request.responseChannel, { settings: [] });
-      return;
-    }
-
-    const repository = AppDataSource.getRepository(Setting);
-
-    const settings = await repository.find({
-      where: { email },
-    });
-
+  async handle(
+    event: IpcMainEvent,
+    request: IpcRequest<{ email: string }>,
+  ): Promise<void> {
+    const { email } = request.params ?? {};
+    const settings = email
+      ? await AppDataSource.getRepository(Setting).findBy({ email })
+      : [];
     event.sender.send(request.responseChannel, {
       settings: instanceToPlain(settings),
     });

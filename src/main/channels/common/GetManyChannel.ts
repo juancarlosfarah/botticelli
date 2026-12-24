@@ -4,33 +4,62 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
-import { EntityTarget, ObjectLiteral } from 'typeorm';
+import { EntityTarget, FindOptionsRelations, ObjectLiteral } from 'typeorm';
 
 import { AppDataSource } from '../../data-source';
 import { IpcChannel } from '../../interfaces/IpcChannel';
+import { madeBy } from '../../utils/madeBy';
 
-type GetManyChannelType = {
+type GetManyChannelType<Entity extends ObjectLiteral> = {
   name: string;
-  entity: EntityTarget<ObjectLiteral>;
+  entity: EntityTarget<Entity>;
+  /** What the list is called in the answer. */
+  list: string;
+  /** What the answer holds besides the entries themselves. */
+  relations?: FindOptionsRelations<Entity>;
 };
 
-export abstract class GetManyChannel implements IpcChannel {
+/** Answers with all entries of one kind that a researcher finds in the lists. */
+export abstract class GetManyChannel<
+  Entity extends ObjectLiteral = ObjectLiteral,
+> implements IpcChannel
+{
   name: string;
-  entity: EntityTarget<ObjectLiteral>;
+  entity: EntityTarget<Entity>;
+  list: string;
+  relations?: FindOptionsRelations<Entity>;
 
-  protected constructor({ name, entity }: GetManyChannelType) {
+  protected constructor({
+    name,
+    entity,
+    list,
+    relations,
+  }: GetManyChannelType<Entity>) {
     this.name = name;
     this.entity = entity;
+    this.list = list;
+    this.relations = relations;
   }
 
   getName(): string {
     return this.name;
   }
 
-  async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
+  async handle(
+    event: IpcMainEvent,
+    request: IpcRequest<{ email: string }>,
+  ): Promise<void> {
     log.debug(`handling ${this.name}...`);
 
-    const instances = await AppDataSource.manager.find(this.entity);
-    event.sender.send(request.responseChannel, instanceToPlain(instances));
+    const { email } = request.params ?? {};
+    const entries = email
+      ? await AppDataSource.manager.find<ObjectLiteral>(this.entity, {
+          where: { email: madeBy(email) },
+          relations: this.relations,
+        })
+      : [];
+    event.sender.send(request.responseChannel, {
+      [this.list]: instanceToPlain(entries),
+    });
   }
 }
