@@ -35,6 +35,7 @@ export function UpdateStatusView({
   };
 
   const handleInstall = async (): Promise<void> => {
+    setError('');
     const result = await installUpdate();
     if (!result.ok) setError(result.error);
   };
@@ -129,11 +130,9 @@ export default function UpdateNotice(): ReactElement | null {
 
   useEffect(() => {
     let active = true;
-    getUpdatesStatus()
-      .then((next) => {
-        if (active && !isFailure(next)) setStatus(next);
-      })
-      .catch(() => undefined);
+    void getUpdatesStatus().then((next) => {
+      if (active && !isFailure(next)) setStatus(next);
+    });
     const stop = onUpdatesChanged(setStatus);
     return (): void => {
       active = false;
