@@ -273,3 +273,38 @@ test(
     }
   },
 );
+
+const LISTS: Pick<Kind, 'id' | 'path' | 'table'>[] = [
+  ...KINDS,
+  { id: 'interactions', path: '/interactions', table: 'interaction' },
+  { id: 'exchanges', path: '/exchanges', table: 'exchange' },
+];
+
+test(
+  'a page whose data cannot be read says so',
+  {
+    annotation: covers(
+      ...LISTS.map(({ id }) => `screens/${id}/unreadable`),
+      'settings/page/unreadable',
+    ),
+  },
+  async ({ app }) => {
+    const problem = main(app).getByRole('alert');
+    const settings = { path: '/settings', table: 'setting' };
+    for (const { path, table } of [settings, ...LISTS]) {
+      await app.database.change(`ALTER TABLE "${table}" RENAME TO elsewhere`);
+      // somebody can sign in although their settings cannot be read
+      if (path === settings.path) await signIn(app);
+      await goTo(app, path);
+      await expect(problem).toHaveText(
+        `This page could not be loaded. Open it again.SQLITE_ERROR: no such table: ${table}`,
+      );
+      await app.database.change(`ALTER TABLE elsewhere RENAME TO "${table}"`);
+      // it is loaded each time the page is opened
+      await goTo(app, '/support');
+      await goTo(app, path);
+      await app.settle();
+      await expect(problem).toHaveCount(0);
+    }
+  },
+);

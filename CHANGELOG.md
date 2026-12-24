@@ -146,6 +146,8 @@ Planned as 1.0.0, the first public release.
 - If settings cannot be saved, the page says why.
 - On a Mac, File → Close closes the window: the entry was called "Quit".
 - The window is called Botticelli: it was called Electron.
+- If what a page shows cannot be read, the page says so: before, a list that
+  could not be read looked empty.
 
 ### Removed
 
