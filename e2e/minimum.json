@@ -1,7 +1,7 @@
 {
-  "lines": 90,
-  "branches": 79,
-  "functions": 84,
-  "matrix": 75,
-  "mutation": 80
+  "lines": 99,
+  "branches": 99,
+  "functions": 99,
+  "matrix": 98,
+  "mutation": 98
 }
