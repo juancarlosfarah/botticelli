@@ -68,7 +68,7 @@ export default function EditExperiment(): ReactElement {
     setDescription(value);
   };
 
-  const handleEditExperiment = async (): Promise<void> => {
+  const handleEditExperiment = async (): Promise<string> => {
     await dispatch(
       editExperiment({
         id: experimentId,
@@ -77,7 +77,7 @@ export default function EditExperiment(): ReactElement {
         modelInstructions,
       }),
     ).unwrap();
-    navigate(`/experiments/${experimentId}`);
+    return `/experiments/${experimentId}`;
   };
 
   if (!experiment) {

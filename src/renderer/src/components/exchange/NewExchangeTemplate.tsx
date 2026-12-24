@@ -35,7 +35,6 @@ import { AppDispatch } from '@renderer/store';
 import InputType from '@shared/enums/InputType';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 import capitalize from 'lodash.capitalize';
-import isNull from 'lodash.isnull';
 
 import { fetchAgents, selectAssistants } from '../agent/AgentsSlice';
 import { fetchTriggers, selectTriggers } from '../trigger/TriggersSlice';
@@ -72,7 +71,7 @@ const NewExchangeTemplate = (): ReactElement => {
     dispatch(fetchTriggers({ email: currentUser }));
   }, []);
 
-  const handleNewExchangeTemplate = async (): Promise<void> => {
+  const handleNewExchangeTemplate = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewExchangeTemplate({
         name,
@@ -89,7 +88,7 @@ const NewExchangeTemplate = (): ReactElement => {
         email: currentUser,
       }),
     ).unwrap();
-    navigate(`/exchanges/templates/${id}`);
+    return `/exchanges/templates/${id}`;
   };
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -127,11 +126,8 @@ const NewExchangeTemplate = (): ReactElement => {
     _: SyntheticEvent | null,
     newValue: InputType | null,
   ): void => {
-    if (!isNull(newValue)) {
-      setInputType(newValue);
-    } else {
-      setInputType(InputType.Text);
-    }
+    // one of the options: nothing can clear the field
+    setInputType(newValue as InputType);
   };
 
   const handleChangeTriggers = (

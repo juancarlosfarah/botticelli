@@ -33,7 +33,7 @@ const NewArtificialParticipant = (): ReactElement => {
   const [description, setDescription] = useState('');
   const [modelInstructions, setModelInstructions] = useState('');
 
-  const handleNewAgent = async (): Promise<void> => {
+  const handleNewAgent = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewArtificialParticipant({
         name,
@@ -42,7 +42,7 @@ const NewArtificialParticipant = (): ReactElement => {
         modelInstructions,
       }),
     ).unwrap();
-    navigate(`/agents/artificial/participants/${id}`);
+    return `/agents/artificial/participants/${id}`;
   };
 
   const handleChangeDescription = (

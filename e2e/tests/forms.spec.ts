@@ -29,12 +29,17 @@ import {
   shown,
 } from '../app/pages';
 import { FULL, onFullDisk, saveKeys } from '../app/prepare';
-import { goTo, signIn } from '../app/screens';
+import { API_KEY, RESEARCHER, goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { expectPrompts, expectSession } from '../checks/interview';
 import { sessionsInDatabase } from '../checks/sessions';
 import { NOT_MET } from '../checks/triggers';
-import type { ExperimentPlan, ModelPlan } from '../experiments/plan';
+import {
+  type ExperimentPlan,
+  type ModelPlan,
+  oneInteraction,
+  writeExperiment,
+} from '../experiments/plan';
 import { covers } from '../matrix/matrix';
 import { fixedQuestion } from '../model/simulatedModel';
 import { STUDY_PERSONAS } from '../personas/personas';
@@ -466,6 +471,98 @@ for (const kind of KINDS) {
     },
   );
 }
+
+test(
+  'who opens another page while something is being saved stays there',
+  {
+    annotation: covers(
+      'screens/leaving/new',
+      'screens/leaving/edit',
+      'screens/leaving/settings',
+      'screens/leaving/language-model',
+      'screens/leaving/import',
+    ),
+  },
+  async ({ app }) => {
+    const id = await make.participant(app, 'Robin');
+    await signIn(app);
+    const file = app.file('experiment.botticelli.json');
+    writeExperiment(file, { ...oneInteraction({}), name: 'From a file' });
+
+    /** Does something that is stored as `expected`, and leaves meanwhile. */
+    const leave = async (
+      act: () => Promise<void>,
+      stored: string,
+      expected: Record<string, unknown>,
+    ): Promise<void> => {
+      await app.slowDisk(400);
+      await act();
+      await goTo(app, '/support');
+      await expect
+        .poll(() => app.database.all(stored))
+        .toEqual([expect.objectContaining(expected)]);
+      await app.slowDisk(0);
+      for (let i = 0; i < 5; i += 1) {
+        await app.page.waitForTimeout(100);
+        expect(new URL(app.page.url()).hash, stored).toBe('#/support');
+      }
+    };
+
+    const [people] = KINDS.filter(({ id: of }) => of === 'human-participants');
+    await openNewForm(app, people);
+    await field(app, 'Name').fill('Kim');
+    await leave(() => save(app), `SELECT * FROM agent WHERE name = 'Kim'`, {
+      type: 'HumanParticipant',
+    });
+    await goTo(app, `${people.path}/${id}/edit`);
+    await expect(field(app, 'Name')).toHaveValue('Robin');
+    await field(app, 'Name').fill('Alex');
+    await leave(() => save(app), `SELECT * FROM agent WHERE name = 'Alex'`, {
+      id,
+    });
+    await goTo(app, '/settings/edit');
+    await field(app, 'Model').fill('simulated-small');
+    const setting = `SELECT * FROM setting WHERE email = '${RESEARCHER}'`;
+    await leave(() => save(app), setting, {
+      defaultModel: expect.stringContaining('simulated-small'),
+    });
+    await goTo(app, '/settings/language-models/setup?provider=anthropic');
+    await field(app, 'Model').fill('simulated-large');
+    await main(app).getByLabel('API key').fill(API_KEY);
+    await leave(() => save(app), setting, {
+      defaultModel: expect.stringContaining('anthropic'),
+    });
+    await goTo(app, '/experiments');
+    await app.answerDialog(file);
+    await leave(
+      () => main(app).getByRole('button', { name: 'Import…' }).click(),
+      'SELECT * FROM experiment',
+      { name: 'From a file' },
+    );
+    // it is there when somebody comes back
+    await goTo(app, '/experiments');
+    await expect(listRow(app, 'From a file')).toBeVisible();
+  },
+);
+
+test(
+  'an Exchange can ask for another kind of answer later',
+  { annotation: covers('screens/exchange-templates-edit/choices') },
+  async ({ app }) => {
+    const id = await make.exchangeTemplate(app, 'How it was');
+    await signIn(app);
+    const path = '/exchanges/templates';
+    await goTo(app, `${path}/${id}/edit`);
+    await expect(field(app, 'Name')).toHaveValue('How it was');
+    await choose(app, 'Input Type', 'Scale');
+    await save(app);
+    await idFromAddress(app, path);
+    await expect(shown(app, 'Input Type')).toHaveText('Scale');
+    expect(
+      await app.database.all('SELECT inputType FROM exchange_template'),
+    ).toEqual([{ inputType: 'scale' }]);
+  },
+);
 
 /** What still needs what, from the bottom of an Experiment to its top. */
 test(

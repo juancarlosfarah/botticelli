@@ -68,7 +68,7 @@ const EditArtificialParticipant = (): ReactElement => {
     setName(value);
   };
 
-  const handleEditAgent = async (): Promise<void> => {
+  const handleEditAgent = async (): Promise<string> => {
     await dispatch(
       editArtificialParticipant({
         id: agentId,
@@ -77,7 +77,7 @@ const EditArtificialParticipant = (): ReactElement => {
         modelInstructions,
       }),
     ).unwrap();
-    navigate(`/agents/artificial/participants/${agentId}`);
+    return `/agents/artificial/participants/${agentId}`;
   };
 
   if (!agent) {

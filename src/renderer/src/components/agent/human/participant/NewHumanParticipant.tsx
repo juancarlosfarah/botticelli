@@ -35,7 +35,7 @@ const NewHumanParticipant = (): ReactElement => {
   const [description, setDescription] = useState('');
   const [modelInstructions, setModelInstructions] = useState('');
 
-  const handleNewAgent = async (): Promise<void> => {
+  const handleNewAgent = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewHumanParticipant({
         name,
@@ -44,7 +44,7 @@ const NewHumanParticipant = (): ReactElement => {
         modelInstructions,
       }),
     ).unwrap();
-    navigate(`/agents/human/participants/${id}`);
+    return `/agents/human/participants/${id}`;
   };
 
   const handleChangeDescription = (

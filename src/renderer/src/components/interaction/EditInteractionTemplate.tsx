@@ -62,7 +62,7 @@ export default function EditInteractionTemplate(): ReactElement {
     setDescription(event.target.value);
   };
 
-  const handleEditInteractionTemplate = async (): Promise<void> => {
+  const handleEditInteractionTemplate = async (): Promise<string> => {
     await dispatch(
       editInteractionTemplate({
         id: interactionTemplateId,
@@ -70,7 +70,7 @@ export default function EditInteractionTemplate(): ReactElement {
         description,
       }),
     ).unwrap();
-    navigate(`/interactions/templates/${interactionTemplateId}`);
+    return `/interactions/templates/${interactionTemplateId}`;
   };
 
   if (!interactionTemplate) {

@@ -31,7 +31,7 @@ const NewHumanAssistant = (): ReactElement => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
-  const handleNewAgent = async (): Promise<void> => {
+  const handleNewAgent = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewHumanAssistant({
         name,
@@ -39,7 +39,7 @@ const NewHumanAssistant = (): ReactElement => {
         email: currentUser,
       }),
     ).unwrap();
-    navigate(`/agents/human/assistants/${id}`);
+    return `/agents/human/assistants/${id}`;
   };
 
   const handleChangeDescription = (

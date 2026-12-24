@@ -68,7 +68,7 @@ const EditArtificialEvaluator = (): ReactElement => {
     setName(value);
   };
 
-  const handleEditAgent = async (): Promise<void> => {
+  const handleEditAgent = async (): Promise<string> => {
     await dispatch(
       editArtificialEvaluator({
         id: agentId,
@@ -77,7 +77,7 @@ const EditArtificialEvaluator = (): ReactElement => {
         ...model,
       }),
     ).unwrap();
-    navigate(`/agents/artificial/evaluators/${agentId}`);
+    return `/agents/artificial/evaluators/${agentId}`;
   };
 
   if (!agent) {

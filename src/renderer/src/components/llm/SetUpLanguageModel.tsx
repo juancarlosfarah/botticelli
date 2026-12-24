@@ -24,6 +24,7 @@ import {
   requiresApiKey,
 } from '@shared/llm/providers';
 
+import { useGoOn } from '../../utils/useGoOn';
 import { editSetting, selectDefaultModel } from '../settings/SettingsSlice';
 import { useResearcher } from '../user/useResearcher';
 import ModelSettingsFields, { withProvider } from './ModelSettingsFields';
@@ -47,11 +48,11 @@ const initialSettings = (
       { provider: ProviderKind.OpenAI, model: '' },
       ProviderKind.OpenAI,
     );
-  if (isProviderKind(provider) && provider !== start.provider) {
-    const settings = withProvider(start, provider);
-    return baseUrl ? { ...settings, baseUrl } : settings;
-  }
-  return baseUrl ? { ...start, baseUrl } : start;
+  const settings =
+    isProviderKind(provider) && provider !== start.provider
+      ? withProvider(start, provider)
+      : start;
+  return baseUrl ? { ...settings, baseUrl } : settings;
 };
 
 /**
@@ -68,6 +69,7 @@ export default function SetUpLanguageModel(): ReactElement {
 function SetUpLanguageModelForm(): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goOn = useGoOn();
   const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
   const currentUser = useResearcher();
@@ -123,7 +125,7 @@ function SetUpLanguageModelForm(): ReactElement {
       await dispatch(
         editSetting({ email: currentUser, defaultModel: settings }),
       ).unwrap();
-      navigate('/settings/language-models');
+      goOn('/settings/language-models');
     } catch (error) {
       setStatus({ kind: 'error', message: t((error as Error).message) });
     }

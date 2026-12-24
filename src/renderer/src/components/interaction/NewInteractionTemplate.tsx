@@ -61,7 +61,7 @@ const NewInteractionTemplate = (): ReactElement => {
     dispatch(fetchExchangeTemplates({ email: currentUser }));
   }, []);
 
-  const handleNewInteractionTemplate = async (): Promise<void> => {
+  const handleNewInteractionTemplate = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewInteractionTemplate({
         name,
@@ -73,7 +73,7 @@ const NewInteractionTemplate = (): ReactElement => {
         email: currentUser,
       }),
     ).unwrap();
-    navigate(`/interactions/templates/${id}`);
+    return `/interactions/templates/${id}`;
   };
 
   const handleChangeDescription = (

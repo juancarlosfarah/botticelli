@@ -36,7 +36,7 @@ const NewArtificialAssistant = (): ReactElement => {
   const startingModel = useStartingModelSettings();
   const [model, setModel] = useState<ModelSettings>(startingModel);
 
-  const handleNewAgent = async (): Promise<void> => {
+  const handleNewAgent = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewArtificialAssistant({
         name,
@@ -45,7 +45,7 @@ const NewArtificialAssistant = (): ReactElement => {
         ...model,
       }),
     ).unwrap();
-    navigate(`/agents/artificial/assistants/${id}`);
+    return `/agents/artificial/assistants/${id}`;
   };
 
   const handleChangeName = (event: ChangeEvent<HTMLInputElement>): void => {
