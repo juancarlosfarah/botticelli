@@ -92,6 +92,27 @@ Planned as 1.0.0, the first public release.
   Trigger could be deleted while an Exchange was waiting for it.
 - Forms offer everything there is right after a start, and keep what is typed
   while the stored values are loading.
+- Forms say why something was not saved, ask for a name, and refuse a
+  parameter that is out of its range: before, a temperature of 2.1 was dropped
+  without a word. A double click on "Save" stores one entry.
+- A Trigger needs instructions: before, an Experiment with one that had none
+  was exported as a file that could not be imported.
+- An Experiment, a Simulation or an Interaction template is stored as a whole,
+  or not at all.
+- Simulations copy the input type and the time limit of each Exchange.
+- "Edit" in the list of Interactions opens its form.
+- Lists sort names without regard to capital letters.
+- What a version without accounts had stored is listed again after an
+  upgrade: before, all of it seemed to be gone.
+- If the database cannot be opened, the app says why and ends: before, it ran
+  without a window.
+- On Windows and Linux, starting the app twice shows the window that is open:
+  before, two copies wrote to the same database.
+- If the page crashes, it is loaded again, and an interview goes on where it
+  was.
+- Experiment files with a byte order mark, as some editors on Windows write
+  them, can be imported.
+- "Done" at the end of the set-up leads home: before, to an empty page.
 
 ### Removed
 
@@ -100,6 +121,9 @@ Planned as 1.0.0, the first public release.
 - The API key, provider and model settings stored in plain text (#54).
 - i18next-electron-fs-backend and i18next-fs-backend: the menu's
   translations are bundled with the app (#59).
+- The form "New Interaction": it took Exchanges, with their replies, out of
+  interviews that had been held. Interactions are made when a participant is
+  added to an Experiment.
 
 ### Security
 
@@ -121,6 +145,10 @@ Planned as 1.0.0, the first public release.
   granted, and only to the app's page (#59).
 - electron-builder 24.13.3: the Windows installer made by 24.6.3 could run a
   program placed next to it (GHSA-r4pf-3v7r-hh55) (#59).
+- What is deleted is erased from the database file: before, the text of
+  deleted interviews stayed in it until the space was needed. When this
+  version opens a database for the first time, it writes it anew once, which
+  erases what earlier versions had deleted.
 
 ## Before 1.0.0
 
