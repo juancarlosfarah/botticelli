@@ -12,6 +12,7 @@ import { once } from 'events';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { setTimeout as wait } from 'timers/promises';
 
 import { Files } from '../model/files';
 import { SimulatedModel } from '../model/simulatedModel';
@@ -30,6 +31,8 @@ const COVERAGE = path.join(
 
 /** The app as its installers hold it, with the guard, packed by `run.mjs`. */
 const PACKED = path.join(REPOSITORY, 'e2e', '.build', 'packed');
+/** How long a request that has to work may take, on a slow computer too. */
+export const PATIENCE_MS = 60_000;
 
 /** Where the packed copy has its program, and where everything else. */
 export function packedApp(): { program: string; resources: string } {
@@ -69,10 +72,11 @@ export type AppOptions = {
   /** Files to put in the user data folder before the app starts. */
   userData?: Record<string, string | Buffer>;
   /**
-   * What voice input needs: its two programs, played by `voiceTools.cjs`, and
-   * the model. Nothing is there if this is left out, as in a new copy.
+   * What voice input needs: its two programs, or those that are named, played
+   * by `voiceTools.cjs`, and the model. Nothing is there if this is left out,
+   * as in a new copy.
    */
-  voice?: { programs?: boolean; model?: boolean };
+  voice?: { programs?: boolean | string[]; model?: boolean };
   /** Files that can be downloaded from the start, by path. */
   files?: Record<string, string>;
   /** Entries of the app's `package.json`, such as how it was built. */
@@ -124,6 +128,8 @@ type E2EState = {
 type WithState = { __botticelliE2E: E2EState };
 
 type Noted = {
+  /** When the app showed its window, in milliseconds. */
+  shown: number[];
   refused: string[];
   opened: string[];
   dialogs: {
@@ -247,7 +253,10 @@ export class App {
     if (process.platform === 'linux') write('resources/package-type', 'deb');
     if (voice.programs) {
       const extension = process.platform === 'win32' ? '.exe' : '';
-      for (const program of ['ffmpeg', 'whisper-cli']) {
+      const programs = Array.isArray(voice.programs)
+        ? voice.programs
+        : ['ffmpeg', 'whisper-cli'];
+      for (const program of programs) {
         write(`resources/bin/${program}${extension}`, '', 0o755);
       }
     }
@@ -265,7 +274,8 @@ export class App {
     try {
       await app.open();
     } catch (error) {
-      await app.dispose();
+      // why it did not start matters more than what goes wrong afterwards
+      await app.dispose().catch((reason) => console.error(reason));
       throw error;
     }
     return app;
@@ -357,6 +367,12 @@ export class App {
     this.pid = await this.electron.evaluate(() => process.pid);
   }
 
+  /** Loads the page again. What ran in it until now still counts. */
+  async reload(): Promise<void> {
+    await this.savePageCoverage();
+    await this.page.reload();
+  }
+
   /**
    * Starts the app without Playwright: one that ends at once, or a second
    * copy while the first is running. Whoever does has to end it.
@@ -386,13 +402,23 @@ export class App {
    * also how each test ends: quitting takes a busy computer much longer.
    */
   async kill(): Promise<void> {
-    const ended = this.electron.waitForEvent('close');
-    try {
+    const saved = (async (): Promise<void> => {
       await this.savePageCoverage();
       await this.electron.evaluate(() =>
         (globalThis as unknown as WithState).__botticelliE2E.saveCoverage(),
       );
+    })();
+    try {
+      await Promise.race([
+        saved,
+        wait(30_000, undefined, { ref: false }).then(() => {
+          throw new Error('The app hangs: it has not answered for 30 seconds.');
+        }),
+      ]);
     } finally {
+      // nobody waits for its answer any more
+      saved.catch(() => undefined);
+      const ended = this.electron.waitForEvent('close', { timeout: 0 });
       process.kill(this.pid, 'SIGKILL');
       await ended;
     }
@@ -496,12 +522,18 @@ export class App {
    * addresses, opened links, dialogs and errors that nothing caught.
    */
   noted(): Noted {
-    const noted: Noted = { refused: [], opened: [], dialogs: [], uncaught: [] };
+    const noted: Noted = {
+      shown: [],
+      refused: [],
+      opened: [],
+      dialogs: [],
+      uncaught: [],
+    };
     const file = path.join(this.root, 'noted.jsonl');
     const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
     for (const line of lines.split('\n').filter(Boolean)) {
       const { kind, what } = JSON.parse(line);
-      noted[kind as keyof Noted].push(what);
+      (noted[kind as keyof Noted] as unknown[]).push(what);
     }
     return noted;
   }
@@ -514,7 +546,8 @@ export class App {
   async settle(): Promise<void> {
     // a page asks for its data right after it has been drawn
     await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
-    await this.request('experiment:get:one', { query: { id: 'nothing' } });
+    const nothing = { query: { id: 'nothing' } };
+    await this.request('experiment:get:one', nothing, PATIENCE_MS);
     await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
   }
 

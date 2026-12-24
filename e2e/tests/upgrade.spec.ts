@@ -180,7 +180,7 @@ test.describe('on a database of June 2025', () => {
           }),
         );
       }, OLD_KEY);
-      await app.page.reload();
+      await app.reload();
       const kept = (): Promise<string> =>
         app.page.evaluate(() => JSON.stringify({ ...localStorage }));
       await expect.poll(kept).not.toContain(OLD_KEY);

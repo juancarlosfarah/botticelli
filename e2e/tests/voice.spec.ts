@@ -7,7 +7,7 @@ import path from 'path';
 import type { App } from '../app/app';
 import { chat, doneButton, enter, resume, storedExchanges } from '../app/chat';
 import { fromRowMenu, listRow } from '../app/pages';
-import { type Prepared, prepare } from '../app/prepare';
+import { type Prepared, onFullDisk, prepare } from '../app/prepare';
 import { goTo } from '../app/screens';
 import { test } from '../app/test';
 import {
@@ -421,19 +421,8 @@ test.describe('with everything that voice input needs', () => {
     },
     async ({ app }) => {
       const alert = app.page.getByRole('alert');
-      const onFullDisk = async (
-        table: string,
-        act: () => Promise<void>,
-      ): Promise<void> => {
-        await app.database.change(
-          `CREATE TRIGGER full BEFORE INSERT ON ${table}
-             BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`,
-        );
-        await act();
-        await app.database.change('DROP TRIGGER full');
-      };
       await begin(app);
-      await onFullDisk('audio', async () => {
+      await onFullDisk(app, 'audio', async () => {
         await recordButton(app).click();
         await expect(recordingTime(app)).toBeVisible();
         await recordButton(app).click();
@@ -444,7 +433,7 @@ test.describe('with everything that voice input needs', () => {
 
       await record(app);
       await expect(alert).toBeHidden();
-      await onFullDisk('message', async () => {
+      await onFullDisk(app, 'message', async () => {
         app.transcripts(' I heard a bell.\n');
         await sendButton(app).click();
         await expect(alert).toContainText('message could not be sent');

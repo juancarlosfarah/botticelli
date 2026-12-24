@@ -28,7 +28,7 @@ import {
   save,
   shown,
 } from '../app/pages';
-import { saveKeys } from '../app/prepare';
+import { FULL, onFullDisk, saveKeys } from '../app/prepare';
 import { goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { expectPrompts, expectSession } from '../checks/interview';
@@ -178,7 +178,7 @@ test(
       '/triggers/new': { Evaluator: 'Judge' },
     })) {
       // the interface forgets what it knew, as when the app is started
-      await app.page.reload();
+      await app.reload();
       await signIn(app);
       await goTo(app, route);
       for (const [label, option] of Object.entries(lists)) {
@@ -414,27 +414,6 @@ test(
     expect(await app.database.all('SELECT * FROM trigger')).toEqual([]);
   },
 );
-
-const FULL = 'database or disk is full';
-
-/** Lets nothing be stored in a table while `act` runs. */
-async function onFullDisk(
-  app: App,
-  table: string,
-  act: () => Promise<void>,
-): Promise<void> {
-  const writes = ['INSERT', 'UPDATE'];
-  for (const write of writes) {
-    await app.database.change(
-      `CREATE TRIGGER no_${write} BEFORE ${write} ON "${table}"
-        BEGIN SELECT RAISE(ABORT, '${FULL}'); END`,
-    );
-  }
-  await act();
-  for (const write of writes) {
-    await app.database.change(`DROP TRIGGER no_${write}`);
-  }
-}
 
 for (const kind of KINDS) {
   test(

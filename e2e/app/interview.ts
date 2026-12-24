@@ -91,7 +91,7 @@ async function leave(
   const before = await chat(app);
   const [, experiment] = /experiments\/([^/]+)/.exec(app.page.url()) ?? [];
   if (how === 'reload') {
-    await app.page.reload();
+    await app.reload();
   } else {
     if (how === 'back') {
       await app.page.getByRole('link', { name: 'Back' }).click();

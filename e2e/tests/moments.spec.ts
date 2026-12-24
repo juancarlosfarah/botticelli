@@ -394,7 +394,7 @@ test(
     app.model.hold();
     await say(app, 'It was red.');
     await expect.poll(() => app.model.chats.length).toBe(2);
-    await page.reload();
+    await app.reload();
     await expect.poll(() => chat(app)).toHaveLength(4);
     app.model.releaseAll();
     await expect
