@@ -17,7 +17,7 @@ import type { Row } from '../app/database';
 import { idOf, on } from '../app/earlier';
 import { make } from '../app/make';
 import { fromRowMenu, listRow } from '../app/pages';
-import { ask, prepare } from '../app/prepare';
+import { ask, onFullDisk, prepare } from '../app/prepare';
 import { RESEARCHER, goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { CLOCKS_MS } from '../checks/interview';
@@ -209,6 +209,61 @@ test(
         completed: true,
         messages: [{ content: 'How much?' }, { content: '5' }],
       });
+  },
+);
+
+test(
+  'what somebody does while their reply is being refused is not lost either',
+  { annotation: covers('storage/failures/meanwhile') },
+  async ({ app }) => {
+    const { page } = app;
+    const prepared = await prepare(
+      app,
+      oneInteraction(
+        { cue: 'What did you see?', replies: 1 },
+        { cue: 'How much?', inputType: 'scale' },
+      ),
+    );
+    await enter(app, prepared);
+    const alert = page.getByText('Your message could not be saved.');
+    const messages = async (nth: number): Promise<string[]> =>
+      (await storedExchanges(app))[nth].messages.map(({ content }) => content);
+
+    await onFullDisk(app, 'message', async () => {
+      await app.slowDisk(500);
+      await messageBox(app).pressSequentially('a heron');
+      await page.keyboard.press('Enter');
+      await messageBox(app).pressSequentially('and a boat');
+      await expect(alert).toBeVisible();
+      await expect(messageBox(app)).toHaveValue('a heron\nand a boat');
+      await app.slowDisk(0);
+    });
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => messages(0))
+      .toEqual([
+        'What did you see?',
+        'a heron\nand a boat',
+        expect.any(String),
+      ]);
+    // every key once, those of the refused reply first
+    const written = [...'a heron', 'Enter', ...'and a boat', 'Enter'];
+    await expect
+      .poll(() => app.database.all('SELECT key FROM event ORDER BY timestamp'))
+      .toEqual(written.map((key) => ({ key })));
+
+    await doneButton(app).click();
+    await expect(page.getByText('How much?')).toBeVisible();
+    await onFullDisk(app, 'message', async () => {
+      await app.slowDisk(500);
+      await rate(app, 5);
+      await page.getByRole('radio', { name: '3' }).check();
+      await expect(alert).toBeVisible();
+      await app.slowDisk(0);
+    });
+    await expect(page.getByRole('radio', { name: '3' })).toBeChecked();
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect.poll(() => messages(1)).toEqual(['How much?', '3']);
   },
 );
 
