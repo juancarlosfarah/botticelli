@@ -84,6 +84,14 @@ Planned as 1.0.0, the first public release.
 - A double click no longer changes when an Interaction or an Exchange began
   or ended.
 - The list of Exchanges shows their messages and participants.
+- Saving a change to an Exchange template no longer tries to make a new one as
+  well.
+- If something cannot be loaded or stored, the page says so: before, it could
+  seem to load for ever.
+- Something that is still in use cannot be deleted, and the list says so. A
+  Trigger could be deleted while an Exchange was waiting for it.
+- Forms offer everything there is right after a start, and keep what is typed
+  while the stored values are loading.
 
 ### Removed
 
