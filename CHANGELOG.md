@@ -138,6 +138,14 @@ Planned as 1.0.0, the first public release.
 - Participants are told when their recording cannot be stored.
 - The download of the model for voice input stops if the disk is full: before,
   it never ended.
+- The whole interface is in French, too: about two thirds of the texts existed
+  in English only.
+- The language that a researcher chooses stays, in the menu, on every page and
+  after a restart: before, the interface was in English again after each
+  interview. Only languages that the interface has can be chosen.
+- If settings cannot be saved, the page says why.
+- On a Mac, File → Close closes the window: the entry was called "Quit".
+- The window is called Botticelli: it was called Electron.
 
 ### Removed
 
