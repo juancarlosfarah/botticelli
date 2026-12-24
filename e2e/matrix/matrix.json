@@ -81,7 +81,9 @@
             "several": "A participant goes through all Interactions of an Experiment, one after the other.",
             "several-participants": "Interviews of several participants do not mix, whatever the order in which they are held.",
             "no-exchanges": "An Interaction without Exchanges goes from the instructions to the closing message.",
-            "loading": "The screen never says that something was not found while it is still loading."
+            "loading": "The screen never says that something was not found while it is still loading.",
+            "not-found": "If there is no such Interaction, the screen says so.",
+            "unknown-input": "If a later version has stored a kind of answer that this one does not have, the screen shows the conversation and offers no way to answer."
           }
         },
         {
@@ -468,6 +470,7 @@
             "rating": "The same goes for a rating.",
             "slow-disk": "What is on the screen has been stored by then, however slow the disk is: a crash takes nothing away that somebody has seen.",
             "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them.",
+            "meanwhile": "What the participant types or chooses while their reply is being refused is not lost either.",
             "quit": "If the app is quit while it is storing something, it finishes that first, and does not crash. If its database cannot be closed, it ends all the same."
           }
         },
@@ -2648,7 +2651,8 @@
             "recording-not-stored": "If a recording cannot be stored, the participant is told, and nothing of it is left.",
             "reply-not-stored": "If the reply cannot be stored, the participant is told, and can send it again.",
             "not-linked": "If the app cannot store which reply a recording belongs to, the reply is kept, and the log says why.",
-            "unplugged": "If the microphone is unplugged while recording, what was said until then is kept."
+            "unplugged": "If the microphone is unplugged while recording, what was said until then is kept.",
+            "not-deleted": "If a recording cannot be deleted, it is not sent all the same, and the interview goes on."
           }
         }
       ]

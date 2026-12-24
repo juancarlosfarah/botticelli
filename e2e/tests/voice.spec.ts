@@ -171,6 +171,33 @@ test.describe('with everything that voice input needs', () => {
   );
 
   test(
+    'a recording that could not be deleted is not sent either',
+    { annotation: covers('voice/failures/not-deleted') },
+    async ({ app }) => {
+      await begin(app);
+      await record(app);
+      await record(app);
+      const [gone, stays] = await app.database.all<{ id: string }>(
+        'SELECT id FROM audio ORDER BY rowid',
+      );
+      await onFullDisk(app, 'audio', async () => {
+        await unsent(app)
+          .first()
+          .locator('xpath=following-sibling::button')
+          .click();
+        await expect(unsent(app)).toHaveCount(1);
+        await app.settle();
+      });
+      await send(app, ' Only this.\n');
+      expect(app.voiceCalls[0].input).toContain(stays.id);
+      expect(app.voiceCalls.map(({ input }) => input).join()).not.toContain(
+        gone.id,
+      );
+      expect(await app.takeErrors()).toEqual([]);
+    },
+  );
+
+  test(
     'a recording that was not sent stays out of the next reply',
     { annotation: covers('voice/replies/not-sent') },
     async ({ app }) => {
