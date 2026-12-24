@@ -98,7 +98,7 @@ only: its reason names the systems with `on`, and counts only where none of them
 
 In CI, several computers share the tests of each system. The last job joins their results, so that the measures
 and the minimum are those of the whole suite. Its dashboard is the artifact `e2e-dashboard` of the workflow run.
-On macOS, the packed app and the unit tests run on Apple silicon, and the rest on Intel.
+On macOS, the personas, the packed app and the unit tests run on Apple silicon, and the rest on Intel.
 A pull request into the branch of another one is tested on Linux alone, and on macOS and Windows once its base is
 `main`. To test any state on all three, push it to a branch named `ci/…`.
 

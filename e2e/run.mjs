@@ -242,9 +242,11 @@ let failed = Math.max(
 );
 if (failed) process.exit(failed);
 
-const codes = await Promise.all([
+// One after the other: how well a persona keeps to its rhythm depends on what
+// else the computer has to do.
+const codes = [
   parts.includes('unit') &&
-    run(
+    (await run(
       'unit tests',
       'vitest/vitest.mjs',
       [
@@ -256,15 +258,15 @@ const codes = await Promise.all([
         '--outputFile.json=e2e/.results/unit.json',
       ],
       { log: 'unit.log' },
-    ),
+    )),
   parts.includes('e2e') &&
-    run('end-to-end tests', '@playwright/test/cli.js', [
+    (await run('end-to-end tests', '@playwright/test/cli.js', [
       'test',
       '--config',
       'e2e/playwright.config.ts',
       ...chosen,
-    ]),
-]);
+    ])),
+];
 failed = Math.max(...codes.map(Number));
 if (parts.includes('mutation')) failed ||= await putFaultsIn();
 if (codes.some((code) => code !== false)) {
