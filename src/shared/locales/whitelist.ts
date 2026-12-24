@@ -1,7 +1,5 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { i18n } from 'i18next';
-
 import Language from '../enums/Language';
 
 /** The languages of the interface, as they are called there. */
@@ -18,34 +16,14 @@ export const isLanguage = (value: unknown): value is Language =>
 
 type LanguageMenuItem = { label: string; click: () => void };
 
-const whitelist = (function (): {
-  langs: string[];
-  buildSubmenu: (i18nextMainBackend: i18n) => LanguageMenuItem[];
-} {
-  const keys = whitelistKeys;
-  const clickFunction = function (lng: string, i18nextMainBackend: i18n) {
-    return function (): void {
-      // the main process rebuilds the menu and tells the interface
-      // (languageChanged in src/main/index.ts)
-      i18nextMainBackend.changeLanguage(lng);
-    };
-  };
-
-  return {
-    langs: keys,
-    buildSubmenu: function (i18nextMainBackend: i18n): LanguageMenuItem[] {
-      const submenu: LanguageMenuItem[] = [];
-
-      for (const key of keys) {
-        submenu.push({
-          label: whitelistMap[key],
-          click: clickFunction(key, i18nextMainBackend),
-        });
-      }
-
-      return submenu;
-    },
-  };
-})();
+const whitelist = {
+  langs: whitelistKeys,
+  /** The languages in the menu, and what happens if one is chosen there. */
+  buildSubmenu: (choose: (language: Language) => void): LanguageMenuItem[] =>
+    whitelistKeys.map((language) => ({
+      label: whitelistMap[language],
+      click: (): void => choose(language),
+    })),
+};
 
 export default whitelist;

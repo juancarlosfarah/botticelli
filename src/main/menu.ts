@@ -4,6 +4,7 @@ import { is } from '@electron-toolkit/utils';
 import { Menu } from 'electron';
 import type { i18n } from 'i18next';
 
+import { LANGUAGE_CHANGED_CHANNEL } from '../shared/channels';
 import whitelist from '../shared/locales/whitelist';
 import { HOME_PAGE } from './identity';
 
@@ -199,7 +200,11 @@ const MenuBuilder = function (
       // language menu
       {
         label: i18nextMainBackend.t('Language'),
-        submenu: whitelist.buildSubmenu(i18nextMainBackend),
+        // the interface changes, and then has the menu follow
+        // (ChangeLanguageChannel)
+        submenu: whitelist.buildSubmenu((language) =>
+          mainWindow.webContents.send(LANGUAGE_CHANGED_CHANNEL, language),
+        ),
       },
       // { role: "windowMenu" }
       {
