@@ -12,6 +12,7 @@ import {
   ModelSettings,
   PROVIDER_LABELS,
   ProviderKind,
+  ResolvedModelSettings,
   credentialIdFor,
   describeModelSettings,
   requiresApiKey,
@@ -38,20 +39,13 @@ export const modelSettingsOf = (
         baseUrl?: string | null;
       }
     | undefined,
-): ModelSettings => {
+): ResolvedModelSettings => {
   try {
     return resolveModelSettings(agent ?? null);
   } catch {
-    return { ...LEGACY_MODEL_SETTINGS };
-  }
-};
-
-const savedKeyFor = (settings: ModelSettings, saved: Set<string>): boolean => {
-  try {
-    return saved.has(credentialIdFor(settings.provider, settings.baseUrl));
-  } catch {
-    // an invalid base URL is reported when saving
-    return true;
+    // its server has no usable address: it is shown as it is, to be corrected
+    const { provider, model, parameters, baseUrl } = agent as ModelSettings;
+    return { provider, model, parameters: { ...parameters }, baseUrl };
   }
 };
 
@@ -69,23 +63,21 @@ export default function LanguageModelSection({
   const [saved, setSaved] = useState<Set<string> | null>(null);
 
   useEffect(() => {
-    getProvidersStatus()
-      .then((status) =>
-        setSaved(
-          new Set(
-            (status.providers ?? [])
-              .filter((provider) => provider.saved)
-              .map((provider) => provider.credentialId),
-          ),
+    void getProvidersStatus().then((status) =>
+      setSaved(
+        new Set(
+          (status.providers ?? [])
+            .filter((provider) => provider.saved)
+            .map((provider) => provider.credentialId),
         ),
-      )
-      .catch(() => setSaved(null));
+      ),
+    );
   }, []);
 
   const missingKey =
     saved !== null &&
     requiresApiKey(value.provider) &&
-    !savedKeyFor(value, saved);
+    !saved.has(credentialIdFor(value.provider));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
@@ -127,7 +119,7 @@ export function LanguageModelSummary({
 }): ReactElement {
   const { t } = useTranslation();
   const settings = modelSettingsOf(agent);
-  const parameters = Object.entries(settings.parameters ?? {});
+  const parameters = Object.entries(settings.parameters);
   return (
     <>
       <Typography sx={{ mt: 1 }} level="title-md">

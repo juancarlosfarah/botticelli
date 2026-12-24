@@ -7,7 +7,7 @@ import { App, makeTestFolder } from '../app/app';
 import { chat, doneButton, rate, reply } from '../app/chat';
 import { type EarlierVersion, type Row, writeDatabase } from '../app/database';
 import { earlier, idOf, on } from '../app/earlier';
-import { listRow, main } from '../app/pages';
+import { field, listRow, main, save, shown } from '../app/pages';
 import { ask, saveKeys } from '../app/prepare';
 import { API_KEY, goTo, participantRow, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
@@ -223,6 +223,45 @@ const conversations = ({ interactions }: StoredSession): string[][][] =>
 
 test.describe('on a database of July 2024', () => {
   test.use(on('july-2024'));
+
+  test(
+    'the page of an Interviewer from before providers could be chosen says what it uses',
+    {
+      annotation: covers(
+        'screens/artificial-assistants-page/not-chosen',
+        'screens/artificial-assistants-page/wrong-address',
+      ),
+    },
+    async ({ app }) => {
+      await signIn(app);
+      const path = `/agents/artificial/assistants/${idOf(1)}`;
+      const note =
+        'Not chosen: uses OpenAI, as agents did before providers could be chosen.';
+      await goTo(app, path);
+      await expect(shown(app, 'Language model')).toHaveText(
+        'OpenAI · gpt-4o-2024-11-20',
+      );
+      await expect(main(app)).toContainText(note);
+
+      // nobody can store this, but a file can be damaged
+      await app.database.change(
+        `UPDATE agent SET provider = 'openai-compatible', model = 'any',
+                baseUrl = 'nowhere' WHERE id = ?`,
+        idOf(1),
+      );
+      await app.reload();
+      await signIn(app);
+      await goTo(app, `${path}/edit`);
+      await expect(field(app, 'Base URL')).toHaveValue('nowhere');
+      await save(app);
+      await expect(main(app).getByRole('alert')).toContainText('base URL');
+      await goTo(app, path);
+      await expect(shown(app, 'Language model')).toHaveText(
+        'OpenAI-compatible (nowhere) · any',
+      );
+      await expect(main(app)).not.toContainText(note);
+    },
+  );
 
   test(
     'an interview of an earlier version is shown and exported as it was',
