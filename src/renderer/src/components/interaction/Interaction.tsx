@@ -57,8 +57,7 @@ export default function Interaction(): ReactElement {
     return <div>{t('Interaction Not Found')}</div>;
   }
 
-  // get exchanges from an interaction
-  const exchanges = interaction?.exchanges || [];
+  const { exchanges } = interaction;
 
   return (
     <>
@@ -127,9 +126,9 @@ export default function Interaction(): ReactElement {
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Exchanges')}
       </Typography>
-      <List component="ol" marker="decimal">
-        {_.orderBy(exchanges, 'order', 'asc').map((exchange) => {
-          return (
+      {exchanges.length ? (
+        <List component="ol" marker="decimal">
+          {_.orderBy(exchanges, 'order', 'asc').map((exchange) => (
             <ListItem key={exchange.id}>
               <Link
                 level="body-md"
@@ -139,9 +138,11 @@ export default function Interaction(): ReactElement {
                 {exchange.name}
               </Link>
             </ListItem>
-          );
-        }) || '—'}
-      </List>
+          ))}
+        </List>
+      ) : (
+        <Typography>—</Typography>
+      )}
     </>
   );
 }

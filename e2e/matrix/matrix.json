@@ -682,7 +682,8 @@
           "route": "/interactions/templates/:interactionTemplateId",
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -733,7 +734,8 @@
           "route": "/exchanges/templates/:exchangeTemplateId",
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -784,7 +786,8 @@
           "route": "/triggers/:triggerId",
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -1061,7 +1064,8 @@
           "cases": {
             "normal": "The list shows every Interaction of the researcher's participants, with whose it is, and leads to its page.",
             "delete": "Deleting one removes its Exchanges and messages, and nothing else.",
-            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time.",
+            "missing": "If a participant or an Interviewer is missing, the list shows a dash."
           }
         },
         {
@@ -1071,7 +1075,8 @@
           "route": "/interactions/:interactionId",
           "cases": {
             "normal": "It shows the configuration, the Experiment and the Exchanges in order, with links.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {
@@ -1094,7 +1099,9 @@
           "cases": {
             "normal": "The list shows every Exchange with its number of messages, its Interviewer and its participant, and leads to its page.",
             "delete": "Deleting one removes its messages, and its interview goes on with the others.",
-            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time.",
+            "missing": "If a participant or an Interviewer is missing, the list shows a dash.",
+            "no-form": "An Exchange can be deleted. There is no form to change one, and none is offered."
           }
         },
         {
@@ -1104,7 +1111,8 @@
           "route": "/exchanges/:exchangeId",
           "cases": {
             "normal": "It shows the configuration and the whole conversation, without a way to add to it.",
-            "not-found": "It says so when there is no such thing."
+            "not-found": "It says so when there is no such thing.",
+            "missing": "If something in it is missing, it shows a dash."
           }
         },
         {

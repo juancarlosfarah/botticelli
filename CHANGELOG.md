@@ -150,6 +150,9 @@ Planned as 1.0.0, the first public release.
   could not be read looked empty.
 - If a saved API key cannot be removed, the page says why: before, the reason
   disappeared at once.
+- The page of an Exchange shows everything that can complete it: before, only
+  the first of its criteria, and no time limit.
+- The list of Exchanges no longer offers "Edit", which did nothing.
 
 ### Removed
 
