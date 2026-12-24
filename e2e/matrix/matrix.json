@@ -568,7 +568,8 @@
           "cases": {
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
-            "other-researcher": "Nothing of another researcher is in the list."
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -619,7 +620,8 @@
           "cases": {
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
-            "other-researcher": "Nothing of another researcher is in the list."
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -668,7 +670,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -717,7 +720,8 @@
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
             "in-use": "One that is still in use is not deleted, and the app says why.",
-            "sorting": "The list is in the order of the alphabet; a click on \"Name\" turns it around."
+            "sorting": "The list is in the order of the alphabet; a click on \"Name\" turns it around.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -766,7 +770,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -816,7 +821,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -869,7 +875,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -922,7 +929,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -968,7 +976,8 @@
           "cases": {
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
-            "other-researcher": "Nothing of another researcher is in the list."
+            "other-researcher": "Nothing of another researcher is in the list.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -1015,7 +1024,8 @@
             "normal": "The list shows every one of the researcher, and leads to its page and to its form.",
             "delete": "Deleting one from its menu removes it from the list and from the database, and nothing else.",
             "other-researcher": "Nothing of another researcher is in the list.",
-            "in-use": "One that is still in use is not deleted, and the app says why."
+            "in-use": "One that is still in use is not deleted, and the app says why.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -1060,7 +1070,8 @@
           "route": "/interactions",
           "cases": {
             "normal": "The list shows every Interaction of the researcher's participants, with whose it is, and leads to its page.",
-            "delete": "Deleting one removes its Exchanges and messages, and nothing else."
+            "delete": "Deleting one removes its Exchanges and messages, and nothing else.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -1092,7 +1103,8 @@
           "route": "/exchanges",
           "cases": {
             "normal": "The list shows every Exchange with its number of messages, its Interviewer and its participant, and leads to its page.",
-            "delete": "Deleting one removes its messages, and its interview goes on with the others."
+            "delete": "Deleting one removes its messages, and its interview goes on with the others.",
+            "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time."
           }
         },
         {
@@ -2480,7 +2492,8 @@
           "source": "src/renderer/src/components/settings/Setting.tsx",
           "route": "/settings",
           "cases": {
-            "normal": "It shows who is signed in and the model that new agents start with."
+            "normal": "It shows who is signed in and the model that new agents start with.",
+            "unreadable": "If the settings cannot be read, one can sign in all the same, and the page says so and why."
           }
         },
         {
