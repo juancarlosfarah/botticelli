@@ -1,10 +1,34 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 
-import { isFileId } from './path';
+import { getUserAudioPath, isFileId } from './path';
 
-vi.mock('electron', () => ({ app: {} }));
+const home = vi.hoisted(() => ({ folder: '/nowhere' }));
+vi.mock('electron', () => ({
+  app: {
+    getPath: (name: string): string =>
+      name === 'userData' ? home.folder : '/nowhere',
+  },
+}));
+
+describe('getUserAudioPath', () => {
+  it('makes the folder of the recordings when it is needed', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'botticelli-path-'));
+    try {
+      home.folder = path.join(parent, 'not there yet');
+      const folder = path.join(home.folder, 'saved_audios');
+      expect(getUserAudioPath()).toBe(folder);
+      expect(fs.readdirSync(folder)).toEqual([]);
+      expect(getUserAudioPath('a.webm')).toBe(path.join(folder, 'a.webm'));
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('isFileId', () => {
   it('accepts the ids of recordings and messages', () => {

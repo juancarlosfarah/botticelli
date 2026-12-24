@@ -9,7 +9,6 @@ import installExtension, {
   REDUX_DEVTOOLS,
 } from 'electron-devtools-installer';
 import log from 'electron-log/main';
-import fs from 'fs';
 import path from 'path';
 import { join } from 'path';
 import process from 'process';
@@ -18,7 +17,6 @@ import 'reflect-metadata';
 import { pathToFileURL } from 'url';
 
 import icon from '../../resources/icon.png?asset';
-import { REQUEST_CHANNELS } from '../shared/ipc';
 import i18nextMainBackend from '../shared/locales/i18n.main.config';
 import { DeleteAgentChannel } from './channels/agent/DeleteAgentChannel';
 import { GetAgentChannel } from './channels/agent/GetAgentChannel';
@@ -176,12 +174,9 @@ class Main {
           if (process.platform === 'darwin') {
             systemPreferences
               .askForMediaAccess('microphone')
-              .then((granted) => {
-                log.info('[PERMISSIONS] Microphone access granted:', granted);
-                if (!granted) {
-                  log.warn('[PERMISSIONS] User denied microphone permission');
-                }
-              });
+              .then((granted) =>
+                log.info('[PERMISSIONS] Microphone access granted:', granted),
+              );
           }
 
           this.createWindow();
@@ -211,7 +206,6 @@ class Main {
           }
         });
 
-        app.on('window-all-closed', this.onWindowAllClosed.bind(this));
         app.on('will-quit', this.onWillQuit.bind(this));
 
         // Default open or close DevTools by F12 in development
@@ -224,29 +218,6 @@ class Main {
         this.registerIpcChannels(ipcChannels);
       })
       .catch((error) => this.giveUp(error));
-  }
-
-  /** Without its database, the app can only say why it does not start. */
-  private async giveUp(error: Error): Promise<void> {
-    log.error(error);
-    await app.whenReady();
-    dialog.showErrorBox(
-      `${app.name} cannot start`,
-      `${error.message}\n\nIts database is ${databasePath}`,
-    );
-    app.exit(1);
-  }
-
-  /**
-   * Quit when all windows are closed, except on macOS. There, it's common
-   * for applications and their menu bar to stay active until the user quits
-   * explicitly with Cmd + Q.
-   * @private
-   */
-  private onWindowAllClosed(): void {
-    if (process.platform !== 'darwin') {
-      app.quit();
-    }
   }
 
   /**
@@ -265,15 +236,20 @@ class Main {
     );
   }
 
+  /** Without its database, the app can only say why it does not start. */
+  private async giveUp(error: Error): Promise<void> {
+    log.error(error);
+    await app.whenReady();
+    dialog.showErrorBox(
+      `${app.name} cannot start`,
+      `${error.message}\n\nIts database is ${databasePath}`,
+    );
+    app.exit(1);
+  }
+
   private registerIpcChannels(ipcChannels: IpcChannel[]): void {
     ipcChannels.forEach((channel) => {
       const name = channel.getName();
-      if (!REQUEST_CHANNELS.has(name)) {
-        // the preload script sends only on the channels of channels.ts
-        log.error(
-          `[ipc] the interface cannot use ${name}: add it to src/shared/channels.ts`,
-        );
-      }
       ipcMain.on(name, (event, request) => {
         // only the app's own page may use the main process
         if (!isTrustedSender(event, appUrl)) {
@@ -296,9 +272,6 @@ class Main {
 
     log.info('[WINDOW] createWindow called');
 
-    log.info('[DEBUG] Loading file from:', indexPath);
-    log.info('[CHECK] Attempting to load:', indexPath);
-
     // Create the browser window.
     this.mainWindow = new BrowserWindow({
       width: 900,
@@ -319,19 +292,13 @@ class Main {
 
     const mainWindow = this.mainWindow;
 
-    mainWindow.on('show', () => {
-      log.info('[DEBUG] mainWindow show event');
-    });
-
-    mainWindow.on('ready-to-show', () => {
-      log.info('[DEBUG] mainWindow ready-to-show event');
-    });
-
     mainWindow.on('closed', () => {
       log.info('[DEBUG] mainWindow closed');
       this.mainWindow = null;
     });
 
+    // On a Mac, an app stays open without a window until somebody quits it.
+    // Elsewhere, Electron ends it with its last window.
     mainWindow.on('close', (e) => {
       if (process.platform === 'darwin' && !isQuitting) {
         e.preventDefault();
@@ -380,21 +347,8 @@ class Main {
       menuBuilder.buildMenu(i18nextMainBackend);
     });
 
-    // HMR for renderer base on electron-vite cli.
-    // Load the remote URL for development or the local html file for production.
-    if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-      mainWindow.loadURL(appUrl);
-    } else {
-      if (!fs.existsSync(indexPath)) {
-        log.info('[ERROR] index.html does not exist at', indexPath);
-      } else {
-        log.info('[SUCCESS] index.html found, loading...');
-        log.info('[DEBUG] __dirname:', __dirname);
-        log.info('[DEBUG] Files in same folder:', fs.readdirSync(__dirname));
-
-        mainWindow.loadURL(appUrl);
-      }
-    }
+    log.info('[WINDOW] loading', appUrl);
+    mainWindow.loadURL(appUrl);
 
     mainWindow.setAlwaysOnTop(true);
     mainWindow.show();

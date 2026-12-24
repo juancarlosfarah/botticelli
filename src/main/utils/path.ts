@@ -20,8 +20,6 @@ export const isFileId = (value: unknown): value is string =>
 
 export function getUserAudioPath(subpath: string = ''): string {
   const base = path.join(app.getPath('userData'), SAVED_AUDIOS_DIR_NAME);
-  if (!fs.existsSync(base)) {
-    fs.mkdirSync(base, { recursive: true });
-  }
+  fs.mkdirSync(base, { recursive: true });
   return subpath ? path.join(base, subpath) : base;
 }

@@ -6,8 +6,8 @@ import { POST_AUDIOS_CHANNEL } from '@shared/channels';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
-import * as fs from 'fs';
-import * as path from 'path';
+import fs from 'fs/promises';
+import path from 'path';
 
 import { PostManyAudiosParams } from '../../../shared/interfaces/Audio';
 import { IpcRequest } from '../../../shared/interfaces/IpcRequest';
@@ -16,40 +16,21 @@ import { Audio } from '../../entity/Audio';
 import { IpcChannel } from '../../interfaces/IpcChannel';
 import { findOne } from '../../utils/findOne';
 
-function moveAudioFile(audioId: string, messageId: string): Promise<string> {
-  const initialFilePath = getUserAudioPath(`${audioId}_resampled.wav`);
-  log.debug('[moveAudioFile] Looking for:', initialFilePath);
-  log.debug('[moveAudioFile] File exists:', fs.existsSync(initialFilePath));
-  const targetDir = getUserAudioPath(messageId);
-
-  return new Promise((resolve, reject) => {
-    fs.readFile(initialFilePath, (err, buffer) => {
-      if (err) {
-        log.error('Failed to read source audio:', initialFilePath, err);
-        return reject(err);
-      }
-
-      fs.mkdir(targetDir, { recursive: true }, (err) => {
-        if (err) return reject(err);
-
-        const targetPath = getUserAudioPath(
-          path.join(messageId, `${audioId}.webm`),
-        );
-
-        fs.writeFile(targetPath, buffer, (err) => {
-          if (err) return reject(err);
-
-          // cleanup after copying
-          fs.unlink(initialFilePath, (err) => {
-            if (err) {
-              log.warn('Failed to delete temp resampled file:', err.message);
-            }
-            resolve(targetPath);
-          });
-        });
-      });
-    });
-  });
+/** Moves what was made of a recording into the folder of its reply. */
+async function moveAudioFile(
+  audioId: string,
+  messageId: string,
+): Promise<string> {
+  const source = getUserAudioPath(`${audioId}_resampled.wav`);
+  const target = getUserAudioPath(path.join(messageId, `${audioId}.webm`));
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await fs.copyFile(source, target);
+  try {
+    await fs.unlink(source);
+  } catch (error) {
+    log.warn('a file that is no longer needed could not be deleted:', error);
+  }
+  return target;
 }
 
 export class PostManyAudiosChannel implements IpcChannel {

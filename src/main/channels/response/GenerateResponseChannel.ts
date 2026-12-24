@@ -9,7 +9,7 @@ import {
   GenerateResponseParams,
   MessagesChanged,
 } from '@shared/interfaces/Message';
-import { redactSecrets } from '@shared/redact';
+import { reasonOf } from '@shared/redact';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
@@ -43,7 +43,7 @@ export class GenerateResponseChannel implements IpcChannel {
 
     const { responseChannel } = request;
 
-    const exchangeId = request?.params?.exchangeId;
+    const exchangeId = request.params?.exchangeId;
     if (!exchangeId) {
       event.sender.send(responseChannel, {
         error: 'Missing exchangeId in request',
@@ -77,9 +77,7 @@ export class GenerateResponseChannel implements IpcChannel {
       const changed: MessagesChanged = { exchangeId, messageId: question.id };
       event.sender.send(MESSAGES_CHANGED_CHANNEL, changed);
     } catch (error) {
-      const message = redactSecrets(
-        error instanceof Error ? error.message : String(error),
-      );
+      const message = reasonOf(error);
       log.error(`could not generate a response: ${message}`);
       event.sender.send(responseChannel, {
         error: `Could not generate a response: ${message}`,
