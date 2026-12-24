@@ -2490,6 +2490,7 @@
           "cases": {
             "page": "A language that is chosen on the settings page shows at once.",
             "saved": "A language that is saved with the other settings shows at once.",
+            "twice": "Of two languages that are chosen one right after the other, the last one stays.",
             "restart": "It is still there after a restart.",
             "own": "Each researcher finds the language again that they chose.",
             "offered": "Only languages that the interface has can be chosen.",

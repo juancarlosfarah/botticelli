@@ -18,7 +18,6 @@ import 'reflect-metadata';
 import { pathToFileURL } from 'url';
 
 import icon from '../../resources/icon.png?asset';
-import { LANGUAGE_CHANGED_CHANNEL } from '../shared/channels';
 import { REQUEST_CHANNELS } from '../shared/ipc';
 import i18nextMainBackend from '../shared/locales/i18n.main.config';
 import { DeleteAgentChannel } from './channels/agent/DeleteAgentChannel';
@@ -376,10 +375,9 @@ class Main {
     const menuBuilder = MenuFactory(mainWindow, app.name);
     menuBuilder.buildMenu(i18nextMainBackend);
 
-    // chosen in the menu, or by the interface (ChangeLanguageChannel)
-    i18nextMainBackend.on('languageChanged', (language) => {
+    // the interface is in another language now (ChangeLanguageChannel)
+    i18nextMainBackend.on('languageChanged', () => {
       menuBuilder.buildMenu(i18nextMainBackend);
-      mainWindow.webContents.send(LANGUAGE_CHANGED_CHANNEL, language);
     });
 
     // HMR for renderer base on electron-vite cli.

@@ -6,6 +6,7 @@ import path from 'path';
 
 import type { App } from '../app/app';
 import { PROVIDERS, fillModel } from '../app/build';
+import { staysHidden } from '../app/chat';
 import { make } from '../app/make';
 import { KINDS, choose, field, main, openNewForm } from '../app/pages';
 import { ask, prepare } from '../app/prepare';
@@ -240,6 +241,33 @@ test(
     await signIn(app);
     await goTo(app, '/settings');
     await expect(heading(app)).toHaveText('Settings');
+  },
+);
+
+test(
+  'of two languages chosen one right after the other, the last one stays',
+  { annotation: covers('settings/language/twice') },
+  async ({ app }) => {
+    await signIn(app);
+    await goTo(app, '/settings');
+    // as on a busy computer: whatever the main process says arrives later
+    await app.electron.evaluate(({ BrowserWindow }) => {
+      const { webContents } = BrowserWindow.getAllWindows()[0];
+      const send = webContents.send.bind(webContents);
+      webContents.send = (...said): void =>
+        void setTimeout(() => send(...said), 500);
+    });
+    for (const name of ['Français', 'English']) {
+      await main(app).getByRole('combobox').click();
+      await app.page.getByRole('option', { name }).click();
+    }
+    await expect
+      .poll(() => settingOf(app, RESEARCHER))
+      .toMatchObject({ language: 'en' });
+    // until the page has heard of everything that this has led to
+    for (let times = 0; times < 3; times += 1) await app.settle();
+    await expect(heading(app)).toHaveText('Settings');
+    await staysHidden(main(app).getByText('Paramètres'), 2_000);
   },
 );
 
