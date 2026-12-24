@@ -341,3 +341,15 @@ const holdsLog = (folder) =>
 if (!holdsLog(root)) {
   stop("the app's log is not in the test's folder");
 }
+
+if (process.env.QUIT_AFTER) {
+  const after = Number(process.env.QUIT_AFTER);
+  app.whenReady().then(() => {
+    // loaded again and then quit, as by the persona that hung
+    setTimeout(() => electron.BrowserWindow.getAllWindows()[0]?.webContents.reload(), after - 600);
+    setTimeout(() => {
+      fs.writeSync(1, 'E2E quits\\n');
+      app.quit();
+    }, after);
+  });
+}
