@@ -23,10 +23,6 @@ export class PostOneTriggerChannel extends PostOneChannel {
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { description, criteria, name, evaluator, email } = request.params;
 
     if (!email) {

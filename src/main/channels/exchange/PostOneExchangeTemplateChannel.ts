@@ -27,10 +27,6 @@ export class PostOneExchangeTemplateChannel extends PostOneChannel {
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     // todo: return error
     if (!request.params) {
       event.sender.send(request.responseChannel, {});

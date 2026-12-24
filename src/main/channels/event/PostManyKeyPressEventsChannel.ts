@@ -23,10 +23,6 @@ export class PostManyKeyPressEventsChannel extends PostManyChannel {
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { messageId, keyPressEvents } = request.params;
 
     const message = await findOne(Message, { id: messageId });

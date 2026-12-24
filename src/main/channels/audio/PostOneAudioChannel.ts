@@ -54,10 +54,6 @@ export class PostOneAudioChannel implements IpcChannel {
     log.debug(`post one audio channel`);
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     if (!request.params) {
       event.sender.send(request.responseChannel, {});
       return;

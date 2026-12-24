@@ -15,7 +15,7 @@ import { IpcChannel } from '../../interfaces/IpcChannel';
 export async function handleRequest(
   channel: IpcChannel,
   event: IpcMainEvent,
-  request?: IpcRequest<unknown>,
+  request?: Partial<IpcRequest<unknown>>,
 ): Promise<void> {
   const name = channel.getName();
   const responseChannel = request?.responseChannel || `${name}:response`;

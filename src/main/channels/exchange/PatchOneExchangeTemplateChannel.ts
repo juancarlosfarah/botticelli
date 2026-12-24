@@ -20,10 +20,6 @@ export class PatchOneExchangeTemplateChannel extends PatchOneChannel {
   }
 
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.name}:response`;
-    }
-
     if (!request.params) {
       event.sender.send(request.responseChannel, {
         error: 'Missing parameters',

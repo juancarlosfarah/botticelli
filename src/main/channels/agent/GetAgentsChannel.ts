@@ -19,9 +19,6 @@ export class GetAgentsChannel implements IpcChannel {
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
     const { email } = request.params;
 
     if (!email) {

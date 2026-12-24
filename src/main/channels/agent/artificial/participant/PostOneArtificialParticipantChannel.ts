@@ -18,10 +18,6 @@ export class PostOneArtificialParticipantChannel extends PostOneChannel {
   }
 
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { description, name, email, modelInstructions } = request.params;
 
     if (!email) {

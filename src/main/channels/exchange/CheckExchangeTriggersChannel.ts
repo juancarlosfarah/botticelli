@@ -31,8 +31,7 @@ export class CheckExchangeTriggersChannel implements IpcChannel {
     event: IpcMainEvent,
     request: IpcRequest<CheckExchangeTriggersParams>,
   ): Promise<void> {
-    const responseChannel =
-      request.responseChannel || `${this.getName()}:response`;
+    const { responseChannel } = request;
 
     const id = request?.params?.id;
     const exchange = id ? await loadExchange(id) : null;

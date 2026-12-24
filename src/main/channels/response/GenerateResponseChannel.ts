@@ -41,8 +41,7 @@ export class GenerateResponseChannel implements IpcChannel {
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    const responseChannel =
-      request.responseChannel || `${this.getName()}:response`;
+    const { responseChannel } = request;
 
     const exchangeId = request?.params?.exchangeId;
     if (!exchangeId) {

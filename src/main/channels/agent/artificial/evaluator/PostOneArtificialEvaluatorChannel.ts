@@ -19,10 +19,6 @@ export class PostOneArtificialEvaluatorChannel extends PostOneChannel {
   }
 
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { description, name, email } = request.params;
 
     let modelColumns: ModelColumns | undefined;
