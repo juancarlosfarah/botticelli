@@ -261,19 +261,27 @@ describe('planExperimentImport', () => {
   });
 
   it('says what it leaves out', () => {
-    const file = validated({
-      ...example,
-      participants: [{ key: 'P01', kind: 'human', name: 'P01' }],
-      sessions: [{ participant: 'P01', interactions: [] }],
-    });
-    expect(planExperimentImport(file).notices).toEqual([
-      'Only the configuration was imported, not the conversations of the 1 participant in this file.',
-    ]);
-    expect(
-      planExperimentImport({ ...file, sessions: undefined }).notices,
-    ).toEqual([
-      'Only the configuration was imported, not the 1 participant listed in this file.',
-    ]);
+    for (const [keys, who] of [
+      [['P01'], '1 participant'],
+      [['P01', 'P02'], '2 participants'],
+    ] as const) {
+      const file = validated({
+        ...example,
+        participants: keys.map((key) => ({ key, kind: 'human', name: key })),
+        sessions: keys.map((participant) => ({
+          participant,
+          interactions: [],
+        })),
+      });
+      expect(planExperimentImport(file).notices).toEqual([
+        `Only the configuration was imported, not the conversations of the ${who} in this file.`,
+      ]);
+      expect(
+        planExperimentImport({ ...file, sessions: undefined }).notices,
+      ).toEqual([
+        `Only the configuration was imported, not the ${who} listed in this file.`,
+      ]);
+    }
   });
 });
 
@@ -448,14 +456,16 @@ const ranExperiment = (): ExperimentNode => ({
 
 describe('buildExperimentFile', () => {
   it('exports the configuration only, unless asked for more', () => {
+    const generator = { name: 'Botticelli', version: '1.0.0' };
     const file = buildExperimentFile(
       ranExperiment(),
       {},
-      undefined,
+      generator,
       new Date(0),
     );
     expect(schemaErrors(file)).toBe('');
     expect(file.exportedAt).toBe('1970-01-01T00:00:00.000Z');
+    expect(file.generator).toEqual(generator);
     expect(file).not.toHaveProperty('participants');
     expect(file).not.toHaveProperty('sessions');
     // Exchanges in their order, with keys unique within the file
@@ -542,6 +552,7 @@ describe('buildExperimentFile', () => {
         ['m3', 'interviewer'],
       ],
     );
+    expect(second.messages.map(({ role }) => role)).toEqual(['participant']);
     expect(first.messages[2].generation?.historyMessageIds).toEqual([
       'm1',
       'm2',
@@ -569,6 +580,20 @@ describe('buildExperimentFile', () => {
         createdAt: null,
       },
     ]);
+  });
+
+  it('says what was changed in an Interaction since', () => {
+    const experiment = ranExperiment();
+    const [interaction] = experiment.interactions ?? [];
+    interaction.name = 'Main, once more';
+    interaction.participantInstructions = '';
+    const file = buildExperimentFile(experiment, { sessions: true });
+    expect(schemaErrors(file)).toBe('');
+    expect(file.interactions[0]).toMatchObject({ name: 'Main' });
+    expect(file.sessions?.[0].interactions[0]).toMatchObject({
+      interaction: 'main',
+      changes: { name: 'Main, once more', participantInstructions: '' },
+    });
   });
 
   it('can replace participant names with codes', () => {
@@ -623,6 +648,267 @@ describe('buildExperimentFile', () => {
     });
     // so the app can read what it has written
     expect(validated(file).criteria).toHaveLength(1);
+  });
+
+  it('makes a valid file of an Experiment with nothing in it', () => {
+    const file = buildExperimentFile({ id: 'empty' }, { sessions: true });
+    expect(schemaErrors(file)).toBe('');
+    expect(file).toMatchObject({
+      experiment: {
+        id: 'empty',
+        name: '',
+        description: '',
+        prompt: '',
+        interactions: [],
+      },
+      interactions: [],
+      participants: [],
+      sessions: [],
+    });
+    expect(file).not.toHaveProperty('generator');
+  });
+
+  it('writes the address of a model that has one', () => {
+    const model = {
+      provider: 'openai-compatible',
+      model: 'llama3.1',
+      baseUrl: 'http://localhost:11434/v1',
+    };
+    const file = buildExperimentFile({
+      ...ranExperiment(),
+      interactionTemplates: [
+        {
+          interactionTemplate: {
+            id: 'talk',
+            exchangeTemplates: [
+              {
+                exchangeTemplate: {
+                  id: 'question',
+                  assistant: { id: 'asks', ...model },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect(file.interviewers).toMatchObject([{ model }]);
+    expect(schemaErrors(file)).toBe('');
+  });
+
+  it('gives every component a key of its own', () => {
+    const file = buildExperimentFile({
+      id: 'same names',
+      interactionTemplates: ['a', 'b', 'c'].map((id) => ({
+        interactionTemplate: { id, name: 'Talk' },
+      })),
+    });
+    expect(file.interactions.map(({ id, key }) => [id, key])).toEqual([
+      ['a', 'talk'],
+      ['b', 'talk-2'],
+      ['c', 'talk-3'],
+    ]);
+  });
+
+  it('writes what is there of entries that are not complete', () => {
+    const participant = { id: 'somebody' };
+    const exchangeTemplate = {
+      id: 'question',
+      // the address of its model is none
+      assistant: {
+        id: 'asks',
+        provider: 'openai-compatible',
+        baseUrl: 'somewhere',
+      },
+      triggers: [
+        { id: 'judged', criteria: 'Said where.', evaluator: { id: 'judges' } },
+        // nobody can say whether these are met
+        { id: 'not judged' },
+        { id: 'not said', evaluator: { id: 'judges' } },
+      ],
+    };
+    const template = {
+      id: 'talk',
+      exchangeTemplates: [{ exchangeTemplate }, { exchangeTemplate: null }],
+    };
+    const file = buildExperimentFile(
+      {
+        id: 'sparse',
+        interactionTemplates: [
+          { interactionTemplate: template },
+          { interactionTemplate: null },
+          // the same one twice
+          { interactionTemplate: template },
+          { interactionTemplate: { id: 'without Exchanges' } },
+        ],
+        interactions: [
+          { id: 'of nobody' },
+          { id: 'without a template', participant },
+          {
+            id: 'held',
+            participant,
+            template,
+            exchanges: [
+              { id: 'one', template: exchangeTemplate },
+              {
+                id: 'two',
+                template: { id: 'gone' },
+                messages: [
+                  // what has no time comes first
+                  { id: 'm3', createdAt: new Date(0) },
+                  { id: 'm1', createdAt: 'no date', keyPressEvents: [{}, {}] },
+                  { id: 'm2', sender: 'somebody', inputType: 'drawing' },
+                ],
+              },
+              // as the database has it: nothing is null there, and not missing
+              { id: 'three', template: null, startedAt: null },
+            ],
+          },
+        ],
+      },
+      { sessions: true, keystrokes: true },
+    );
+    expect(schemaErrors(file)).toBe('');
+    validated(file);
+    expect(file.experiment.interactions).toEqual([
+      'interaction-1',
+      'interaction-1',
+      'interaction-2',
+    ]);
+    const blank = {
+      name: '',
+      description: '',
+      prompt: '',
+      participantInstructions: '',
+      participantInstructionsOnComplete: '',
+    };
+    expect(file.interactions).toEqual([
+      {
+        ...blank,
+        key: 'interaction-1',
+        id: 'talk',
+        exchanges: ['exchange-1'],
+      },
+      {
+        ...blank,
+        key: 'interaction-2',
+        id: 'without Exchanges',
+        exchanges: [],
+      },
+    ]);
+    expect(file.exchanges).toEqual([
+      {
+        key: 'exchange-1',
+        id: 'question',
+        name: '',
+        description: '',
+        cue: '',
+        prompt: '',
+        inputType: 'text',
+        interviewer: 'interviewer-1',
+        triggers: { criteria: ['criterion-1'] },
+        messageOnComplete: '',
+        messageOnReplyLimit: '',
+      },
+    ]);
+    expect(file.interviewers).toEqual([
+      { key: 'interviewer-1', id: 'asks', name: '', prompt: '' },
+    ]);
+    expect(file.criteria).toEqual([
+      {
+        key: 'criterion-1',
+        id: 'judged',
+        name: '',
+        description: '',
+        criterion: 'Said where.',
+        evaluator: 'evaluator-1',
+      },
+    ]);
+    expect(file.participants).toEqual([
+      {
+        key: 'participant-1',
+        id: 'somebody',
+        kind: 'human',
+        name: '',
+        description: '',
+        prompt: '',
+      },
+    ]);
+    const nothingYet = {
+      order: 0,
+      started: false,
+      completed: false,
+      startedAt: null,
+      completedAt: null,
+    };
+    const exchange = {
+      ...nothingYet,
+      dismissed: false,
+      dismissedAt: null,
+      completedBy: null,
+    };
+    const keystroke = {
+      key: '',
+      timestamp: 0,
+      timeOrigin: null,
+      createdAt: null,
+    };
+    const message = { content: '', inputType: 'text', createdAt: null };
+    expect(file.sessions).toEqual([
+      {
+        participant: 'participant-1',
+        interactions: [
+          {
+            ...nothingYet,
+            id: 'without a template',
+            interaction: null,
+            exchanges: [],
+          },
+          {
+            ...nothingYet,
+            id: 'held',
+            interaction: 'interaction-1',
+            exchanges: [
+              {
+                ...exchange,
+                id: 'one',
+                exchange: 'exchange-1',
+                // these were taken out of the Exchange since
+                changes: { interviewer: null, triggers: {} },
+                messages: [],
+              },
+              {
+                ...exchange,
+                id: 'two',
+                exchange: null,
+                messages: [
+                  {
+                    ...message,
+                    id: 'm1',
+                    role: 'interviewer',
+                    keystrokes: [keystroke, keystroke],
+                  },
+                  {
+                    ...message,
+                    id: 'm2',
+                    role: 'participant',
+                    keystrokes: [],
+                  },
+                  {
+                    ...message,
+                    id: 'm3',
+                    role: 'interviewer',
+                    createdAt: '1970-01-01T00:00:00.000Z',
+                    keystrokes: [],
+                  },
+                ],
+              },
+              { ...exchange, id: 'three', exchange: null, messages: [] },
+            ],
+          },
+        ],
+      },
+    ]);
   });
 
   it('never writes e-mail addresses or API keys', () => {

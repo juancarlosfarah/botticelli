@@ -212,8 +212,8 @@ export function slugKey(name: string, fallback: string): string {
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/^-/, '')
     .slice(0, 60)
-    .replace(/-+$/g, '');
+    .replace(/-$/, '');
   return slug || fallback;
 }
