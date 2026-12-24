@@ -81,6 +81,8 @@ export type AppOptions = {
     /** How long a provider may take, instead of five minutes. */
     providerTimeoutMs?: number;
     updateCheckMs?: number;
+    /** A disk on which each change of the database takes this much longer. */
+    slowDiskMs?: number;
     /** Hosts that the app may ask for in this test. It gets no answer. */
     expectedHosts?: string[];
     /**
@@ -111,7 +113,11 @@ type PreloadApi = {
   };
 };
 
-type E2EState = { dialogAnswers: unknown[]; saveCoverage(): void };
+type E2EState = {
+  dialogAnswers: unknown[];
+  slowDiskMs: number;
+  saveCoverage(): void;
+};
 type WithState = { __botticelliE2E: E2EState };
 
 type Noted = {
@@ -322,6 +328,7 @@ export class App {
           files: this.files.url,
           coverage: COVERAGE,
           show: process.env.E2E_SHOW === '1',
+          slowDiskMs: Number(process.env.E2E_SLOW_DISK ?? 0),
           ...settings,
         }),
       }),
@@ -519,6 +526,14 @@ export class App {
     const inMainProcess = this.noted().uncaught.slice(this.errorsTaken);
     this.errorsTaken += inMainProcess.length;
     return [...this.pageErrors.splice(0), ...inMainProcess];
+  }
+
+  /** From now on, each change of the database takes this much longer. */
+  async slowDisk(ms: number): Promise<void> {
+    await this.electron.evaluate((_electron, slowDiskMs) => {
+      const state = (globalThis as unknown as WithState).__botticelliE2E;
+      state.slowDiskMs = slowDiskMs;
+    }, ms);
   }
 
   /** Sets what the next recordings say, or why they cannot be understood. */

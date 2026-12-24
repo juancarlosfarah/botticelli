@@ -118,8 +118,41 @@ const state = {
   dialogAnswers: [],
   electron,
   appRequire,
+  /** How long each change of the database takes in addition. */
+  slowDiskMs: settings.slowDiskMs ?? 0,
 };
 globalThis.__botticelliE2E = state;
+
+// ------------------------------------------------------------- a slow disk
+
+// Some things are stored only after they are on the screen. On a slow disk that
+// takes long, and shows which tests, or parts of the app, do not wait for it.
+const slowly = (change) => {
+  if (state.slowDiskMs) setTimeout(change, state.slowDiskMs);
+  else change();
+};
+const { prototype } = sqlite3.Database;
+const { all, run } = prototype;
+let inTransaction = false;
+prototype.all = function (sql, ...rest) {
+  const query = () => all.call(this, sql, ...rest);
+  if (/^(COMMIT|ROLLBACK)$/.test(sql)) {
+    slowly(() => {
+      inTransaction = false;
+      query();
+    });
+  } else {
+    inTransaction ||= /^BEGIN/.test(sql);
+    query();
+  }
+  return this;
+};
+prototype.run = function (sql, ...rest) {
+  const change = () => run.call(this, sql, ...rest);
+  if (inTransaction) change();
+  else slowly(change);
+  return this;
+};
 
 // ---------------------------------------------------------------- no network
 
