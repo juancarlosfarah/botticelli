@@ -20,7 +20,6 @@ import { msUntilTimeTrigger, reachedHardLimit } from '@shared/quiet/triggers';
 
 import robot from '../../assets/robot.png';
 import { AppDispatch, RootState } from '../../store';
-import { MessageProps } from '../../types';
 import AvatarWithStatus from '../Avatars/AvatarWithStatus';
 import Markdown from '../common/Markdown';
 import {
@@ -37,7 +36,6 @@ import {
   fetchMessages,
   generateResponse,
   messagesChanged,
-  saveNewMessage,
   selectMessages,
 } from './MessagesSlice';
 
@@ -52,13 +50,11 @@ export default function MessagesPane({
   exchangeId,
   interactionId,
   participantId,
-  readOnly = false,
+  readOnly,
 }: MessagesPaneProps): React.ReactElement {
   // the Exchanges whose messages are being loaded, saved or answered
   const status = useSelector((state: RootState) => state.messages.status);
   const lastProblem = useSelector((state: RootState) => state.messages.problem);
-
-  const [textAreaValue, setTextAreaValue] = React.useState('');
 
   const dispatch = useDispatch<AppDispatch>();
   const messages = useSelector(selectMessages);
@@ -162,7 +158,6 @@ export default function MessagesPane({
           backgroundColor: 'white',
         }}
       >
-        {/*<MessagesPaneHeader sender={conversation.sender} />*/}
         <Box
           sx={{
             display: 'flex',
@@ -175,48 +170,29 @@ export default function MessagesPane({
           }}
         >
           <Stack spacing={2} justifyContent="flex-end">
-            {messages.map((message: MessageProps, index: number) => {
-              const isYou = message?.sender?.id === participantId;
-
-              {
-                if (message.recordings) {
-                  return (
-                    <Stack
-                      key={index}
-                      direction="row"
-                      spacing={2}
-                      flexDirection="row-reverse"
-                    >
-                      <div>
-                        {message.recordings.map((url) => (
-                          <div key={url}>
-                            <audio controls src={url} />
-                          </div>
-                        ))}
-                      </div>
-                    </Stack>
-                  );
-                } else {
-                  return (
-                    <Stack
-                      key={index}
-                      direction="row"
-                      spacing={2}
-                      flexDirection={isYou ? 'row-reverse' : 'row'}
-                    >
-                      {!isYou && <AvatarWithStatus online src="" />}
-                      <ChatBubble
-                        variant={isYou ? 'sent' : 'received'}
-                        content={message.content}
-                        attachment={false}
-                        sender={message?.sender}
-                        timestamp={message.timestamp}
-                        participantId={participantId}
-                      />
-                    </Stack>
-                  );
-                }
-              }
+            {messages.map(({ id, sender, content, recordings }) => {
+              const isYou = sender?.id === participantId;
+              return (
+                <Stack
+                  key={id}
+                  direction="row"
+                  spacing={2}
+                  flexDirection={isYou ? 'row-reverse' : 'row'}
+                >
+                  {!isYou && <AvatarWithStatus src="" />}
+                  {recordings ? (
+                    <div>
+                      {recordings.map((url) => (
+                        <div key={url}>
+                          <audio controls src={url} />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <ChatBubble isYou={isYou} content={content} />
+                  )}
+                </Stack>
+              );
             })}
             {status.includes(exchangeId) && (
               <Box sx={{ maxWidth: '60%', minWidth: 'auto' }}>
@@ -226,7 +202,7 @@ export default function MessagesPane({
                   spacing={2}
                   sx={{ mb: 0.25 }}
                 >
-                  <AvatarWithStatus online src={robot} />
+                  <AvatarWithStatus src={robot} />
                   <MessageLoader />
                 </Stack>
               </Box>
@@ -284,25 +260,7 @@ export default function MessagesPane({
             participantId={participantId}
             interactionId={interactionId}
             exchangeId={exchangeId}
-            textAreaValue={textAreaValue}
-            setTextAreaValue={setTextAreaValue}
             completed={exchange.completed}
-            onSubmit={(keyPressEvents): void => {
-              dispatch(
-                saveNewMessage({
-                  interactionId,
-                  exchangeId,
-                  keyPressEvents,
-                  content: textAreaValue,
-                  evaluate: true,
-                  inputType: exchange.inputType,
-                  sender: {
-                    id: participantId,
-                    type: 'user',
-                  },
-                }),
-              );
-            }}
           />
         )}
       </Sheet>

@@ -33,7 +33,8 @@ export default function ScaleInput({
   interactionId,
   inputType,
 }: ScaleInputProps): ReactElement {
-  const [value, setValue] = useState<string | null>(null);
+  // empty until something is chosen
+  const [value, setValue] = useState('');
   const [keypressData, setKeypressData] = useState<KeyPressData[]>([]);
 
   const { t } = useTranslation();
@@ -47,30 +48,28 @@ export default function ScaleInput({
   };
 
   const handleSubmit = (): void => {
-    if (value !== null) {
-      dispatch(
-        saveNewMessage({
-          interactionId,
-          exchangeId,
-          inputType,
-          keyPressEvents: keypressData,
-          content: value.toString(),
-          evaluate: false,
-          sender: {
-            id: participantId,
-            type: 'user',
-          },
-        }),
-      )
-        .unwrap()
-        .catch(() => {
-          // not stored: choose it again, unless another one has been chosen
-          setValue((since) => since ?? value);
-          setKeypressData((since) => [...keypressData, ...since]);
-        });
-      setValue(null);
-      setKeypressData([]);
-    }
+    dispatch(
+      saveNewMessage({
+        interactionId,
+        exchangeId,
+        inputType,
+        keyPressEvents: keypressData,
+        content: value,
+        evaluate: false,
+        sender: {
+          id: participantId,
+          type: 'user',
+        },
+      }),
+    )
+      .unwrap()
+      .catch(() => {
+        // not stored: choose it again, unless another one has been chosen
+        setValue((since) => since || value);
+        setKeypressData((since) => [...keypressData, ...since]);
+      });
+    setValue('');
+    setKeypressData([]);
   };
 
   return (
@@ -122,7 +121,7 @@ export default function ScaleInput({
             }}
             endDecorator={<SendRoundedIcon />}
             onClick={handleSubmit}
-            disabled={value === null}
+            disabled={!value}
           >
             {t('Submit')}
           </Button>
