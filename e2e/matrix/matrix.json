@@ -2664,10 +2664,15 @@
           "cases": {
             "name": "It is called Botticelli.",
             "closed": "On a Mac, closing the window hides it, and the interview is there as it was when it is shown again. Elsewhere it ends the app.",
+            "closed-at-once": "On a Mac, a window that is closed right after the start stays closed.",
+            "slow": "It is shown at once, also if its page takes a while to load, and only once.",
             "quit": "The app ends when it is quit, also if it is still cleaning up its memory.",
-            "second-copy": "If the app is started twice, the second one shows the window of the first, and ends.",
+            "second-copy": "If the app is started twice, the second one shows the window of the first, also if that was minimized, and ends.",
             "crash": "If the page crashes, it is loaded again, and the interview goes on.",
             "crash-loop": "If it crashes again at once, it is not loaded over and over."
+          },
+          "only": {
+            "closed-at-once": "macOS"
           }
         },
         {
