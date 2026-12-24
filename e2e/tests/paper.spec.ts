@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { make } from '../app/make';
-import { field, main, save } from '../app/pages';
+import { field, idFromAddress, main, save } from '../app/pages';
 import { ask } from '../app/prepare';
 import { RESEARCHER, goTo, signIn } from '../app/screens';
 import { Talk } from '../app/talk';
@@ -220,17 +220,20 @@ test(
     ];
     expect(await got(early)).toEqual(before);
     await signIn(app);
-    for (const [route, label, text] of [
-      [`/exchanges/templates/${exchangeTemplate}`, 'Cue', 'Which flowers?'],
+    for (const [path, id, label, text] of [
+      ['/exchanges/templates', exchangeTemplate, 'Cue', 'Which flowers?'],
       [
-        `/interactions/templates/${interactionTemplate}`,
+        '/interactions/templates',
+        interactionTemplate,
         'Description',
         'A shorter visit.',
       ],
     ]) {
-      await goTo(app, `${route}/edit`);
+      await goTo(app, `${path}/${id}/edit`);
       await field(app, label).fill(text);
       await save(app);
+      // once it is saved, the app shows its page
+      expect(await idFromAddress(app, path)).toBe(id);
       await expect(main(app)).toContainText(text);
     }
     await ask(app, 'experiment:participants:add', {
