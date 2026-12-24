@@ -38,10 +38,7 @@ export async function applyImportPlan(
     agent.email = email;
     agent.name = item.name;
     agent.description = item.description;
-    if (item.model) {
-      Object.assign(agent, item.model);
-    }
-    return manager.save(agent);
+    return manager.save(Object.assign(agent, item.model));
   };
 
   const interviewers = new Map<string, Agent>();
@@ -120,7 +117,6 @@ export async function applyImportPlan(
   experiment.name = plan.experiment.name;
   experiment.description = plan.experiment.description;
   experiment.modelInstructions = plan.experiment.modelInstructions;
-  experiment.participants = [];
   const savedExperiment = await manager.save(experiment);
   await manager.save(
     plan.experiment.interactionTemplates.map((key, order) => {

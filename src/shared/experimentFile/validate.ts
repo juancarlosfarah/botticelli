@@ -27,6 +27,8 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const isWhole = (value: unknown): value is number => Number.isInteger(value);
+
 /**
  * Checks a parsed experiment file and fills in the optional fields, so that
  * hand-written files can leave out empty texts. The configuration is checked
@@ -53,11 +55,7 @@ export function validateExperimentFile(value: unknown): ValidationResult {
     };
   }
   const version = value.schemaVersion;
-  if (
-    typeof version !== 'number' ||
-    !Number.isInteger(version) ||
-    version < 1
-  ) {
+  if (!isWhole(version) || version < 1) {
     return {
       ok: false,
       errors: ['schemaVersion: must be a whole number from 1.'],
@@ -90,6 +88,7 @@ export function validateExperimentFile(value: unknown): ValidationResult {
     }
     return raw;
   };
+  /** Nothing and 0 mean the same: there is no such condition. */
   const count = (
     object: Json,
     field: string,
@@ -97,11 +96,11 @@ export function validateExperimentFile(value: unknown): ValidationResult {
   ): number | undefined => {
     const raw = object[field];
     if (raw === undefined || raw === null) return undefined;
-    if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0) {
+    if (!isWhole(raw) || raw < 0) {
       fail(`${path}.${field}`, 'must be a whole number, 0 or more');
       return undefined;
     }
-    return raw === 0 ? undefined : raw;
+    return raw;
   };
   const list = (object: Json, field: string, path: string): unknown[] => {
     const raw = object[field];
@@ -149,11 +148,10 @@ export function validateExperimentFile(value: unknown): ValidationResult {
     path: string,
     what: string,
   ): string => {
-    if (typeof raw !== 'string' || !keys.has(raw)) {
+    if (!keys.has(raw as string)) {
       fail(path, `must be the key of one of the ${what}`);
-      return '';
     }
-    return raw;
+    return raw as string;
   };
 
   const model = (raw: unknown, path: string): FileModel | undefined => {
@@ -198,11 +196,7 @@ export function validateExperimentFile(value: unknown): ValidationResult {
         range('topP', 1);
         const maxTokens = (raw.parameters as Json).maxTokens;
         if (maxTokens !== undefined && maxTokens !== null) {
-          if (
-            typeof maxTokens !== 'number' ||
-            !Number.isInteger(maxTokens) ||
-            maxTokens < 1
-          ) {
+          if (!isWhole(maxTokens) || maxTokens < 1) {
             fail(
               `${path}.parameters.maxTokens`,
               'must be a whole number from 1',
@@ -342,12 +336,8 @@ export function validateExperimentFile(value: unknown): ValidationResult {
     }),
   );
 
-  let experiment: ExperimentFile['experiment'] = {
-    name: '',
-    description: '',
-    prompt: '',
-    interactions: [],
-  };
+  // a file without one is refused below
+  let experiment!: ExperimentFile['experiment'];
   if (!isObject(value.experiment)) {
     fail('experiment', 'is required and must be an object');
   } else {

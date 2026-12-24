@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import _ from 'lodash';
+
 import {
   EXPERIMENT_FILE_FORMAT,
   EXPERIMENT_FILE_SCHEMA_VERSION,
@@ -152,44 +154,51 @@ const iso = (value: Timestamp): string | null => {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
-const byOrder = <T extends { order?: number | null }>(items: T[]): T[] =>
-  [...items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const byOrder = <T extends { order?: number | null }>(
+  items: T[] | null | undefined,
+): T[] => _.sortBy(items, ({ order }) => order ?? 0);
 
 const inputTypeOf = (value: string | undefined): FileInputType =>
   INPUT_TYPES.includes(value as FileInputType)
     ? (value as FileInputType)
     : 'text';
 
-/** Gives each component a readable key, unique within its list. */
+/** Gives each component a key, unique within its list. */
 class Keys {
-  private readonly byId = new Map<string, string>();
+  private readonly byId = new Map<string | undefined, string>();
   private readonly used = new Set<string>();
 
-  constructor(private readonly prefix: string) {}
+  /** `keyFor` gets the name of the nth component. */
+  constructor(private readonly keyFor: (name: string, n: number) => string) {}
 
-  has(id: string): boolean {
-    return this.byId.has(id);
+  /** Null for a component that is not in the list. */
+  get(id: string | undefined): string | null {
+    return this.byId.get(id) ?? null;
   }
 
-  get(id: string): string | undefined {
-    return this.byId.get(id);
-  }
-
-  /** `exact`: use the name as it is (it is already a valid key). */
-  assign(id: string, name: string | undefined, exact = false): string {
-    const existing = this.byId.get(id);
-    if (existing) return existing;
-    const base =
-      exact && name
-        ? name
-        : slugKey(name ?? '', `${this.prefix}-${this.byId.size + 1}`);
+  /**
+   * The key of a component. One that is new gets its key now, and `add` puts
+   * it into the list.
+   */
+  of(
+    { id, name }: { id: string; name?: string },
+    add: (key: string) => void,
+  ): string {
+    const known = this.byId.get(id);
+    if (known) return known;
+    const base = this.keyFor(name ?? '', this.byId.size + 1);
     let key = base;
     for (let n = 2; this.used.has(key); n += 1) key = `${base}-${n}`;
     this.used.add(key);
     this.byId.set(id, key);
+    add(key);
     return key;
   }
 }
+
+/** Keys that can be read: they are made from the names. */
+const readableKeys = (prefix: string): Keys =>
+  new Keys((name, n) => slugKey(name, `${prefix}-${n}`));
 
 const modelOf = (agent: AgentNode): FileModel | undefined => {
   // agents saved before providers could be chosen have none: say nothing
@@ -200,7 +209,7 @@ const modelOf = (agent: AgentNode): FileModel | undefined => {
     return {
       provider: settings.provider,
       model: settings.model,
-      ...(settings.parameters && Object.keys(settings.parameters).length
+      ...(Object.keys(settings.parameters).length
         ? { parameters: settings.parameters }
         : {}),
       ...(settings.baseUrl ? { baseUrl: settings.baseUrl } : {}),
@@ -220,11 +229,11 @@ export function buildExperimentFile(
   generator?: { name: string; version: string },
   now: Date = new Date(),
 ): ExperimentFile {
-  const interviewerKeys = new Keys('interviewer');
-  const evaluatorKeys = new Keys('evaluator');
-  const criterionKeys = new Keys('criterion');
-  const exchangeKeys = new Keys('exchange');
-  const interactionKeys = new Keys('interaction');
+  const interviewerKeys = readableKeys('interviewer');
+  const evaluatorKeys = readableKeys('evaluator');
+  const criterionKeys = readableKeys('criterion');
+  const exchangeKeys = readableKeys('exchange');
+  const interactionKeys = readableKeys('interaction');
 
   const interviewers: FileAgent[] = [];
   const evaluators: FileAgent[] = [];
@@ -245,50 +254,38 @@ export function buildExperimentFile(
 
   const interviewerKey = (
     agent: AgentNode | null | undefined,
-  ): string | null => {
-    if (!agent?.id) return null;
-    if (!interviewerKeys.has(agent.id)) {
-      interviewers.push(
-        agentEntry(agent, interviewerKeys.assign(agent.id, agent.name)),
-      );
-    }
-    return interviewerKeys.get(agent.id) ?? null;
-  };
+  ): string | null =>
+    agent?.id
+      ? interviewerKeys.of(agent, (key) =>
+          interviewers.push(agentEntry(agent, key)),
+        )
+      : null;
 
   const criterionKey = (trigger: TriggerNode): string | null => {
     // a file holds only criteria that somebody can judge
-    if (!trigger?.id || !trigger.evaluator?.id || !trigger.criteria?.trim()) {
+    if (!trigger.evaluator?.id || !trigger.criteria?.trim()) {
       return null;
     }
-    if (!criterionKeys.has(trigger.id)) {
-      const evaluator = trigger.evaluator;
-      if (!evaluatorKeys.has(evaluator.id)) {
-        evaluators.push(
-          agentEntry(
-            evaluator,
-            evaluatorKeys.assign(evaluator.id, evaluator.name),
-          ),
-        );
-      }
+    const { evaluator, criteria: criterion } = trigger;
+    return criterionKeys.of(trigger, (key) =>
       criteria.push({
-        key: criterionKeys.assign(trigger.id, trigger.name),
+        key,
         id: trigger.id,
         name: trigger.name ?? '',
         description: trigger.description ?? '',
-        criterion: trigger.criteria,
-        evaluator: evaluatorKeys.get(evaluator.id) as string,
-      });
-    }
-    return criterionKeys.get(trigger.id) ?? null;
+        criterion,
+        evaluator: evaluatorKeys.of(evaluator, (key) =>
+          evaluators.push(agentEntry(evaluator, key)),
+        ),
+      }),
+    );
   };
 
   /** The file's view of an Exchange's settings (template or instance). */
   const exchangeSettings = (
     source: ExchangeSettings,
   ): Omit<FileExchange, 'key' | 'id'> => {
-    const criteriaKeys = (source.triggers ?? [])
-      .map(criterionKey)
-      .filter((key): key is string => Boolean(key));
+    const criteriaKeys = _.compact(_.map(source.triggers, criterionKey));
     return {
       name: source.name ?? '',
       description: source.description ?? '',
@@ -318,32 +315,29 @@ export function buildExperimentFile(
       source.participantInstructionsOnComplete ?? '',
   });
 
-  const exchangeKey = (template: ExchangeTemplateNode): string => {
-    if (!exchangeKeys.has(template.id)) {
-      const key = exchangeKeys.assign(template.id, template.name);
-      exchanges.push({ key, id: template.id, ...exchangeSettings(template) });
-    }
-    return exchangeKeys.get(template.id) as string;
-  };
+  const exchangeKey = (template: ExchangeTemplateNode): string =>
+    exchangeKeys.of(template, (key) =>
+      exchanges.push({ key, id: template.id, ...exchangeSettings(template) }),
+    );
 
   // ---- configuration: the Experiment's Interactions, in order
   const experimentInteractions: string[] = [];
-  for (const link of byOrder(experiment.interactionTemplates ?? [])) {
+  for (const link of byOrder(experiment.interactionTemplates)) {
     const template = link.interactionTemplate;
     if (!template?.id) continue;
-    if (!interactionKeys.has(template.id)) {
-      const key = interactionKeys.assign(template.id, template.name);
-      interactions.push({
-        key,
-        id: template.id,
-        ...interactionSettings(template),
-        exchanges: byOrder(template.exchangeTemplates ?? [])
-          .map((item) => item.exchangeTemplate)
-          .filter((item): item is ExchangeTemplateNode => Boolean(item?.id))
-          .map(exchangeKey),
-      });
-    }
-    experimentInteractions.push(interactionKeys.get(template.id) as string);
+    experimentInteractions.push(
+      interactionKeys.of(template, (key) =>
+        interactions.push({
+          key,
+          id: template.id,
+          ...interactionSettings(template),
+          exchanges: byOrder(template.exchangeTemplates)
+            .map((item) => item.exchangeTemplate)
+            .filter((item): item is ExchangeTemplateNode => Boolean(item?.id))
+            .map(exchangeKey),
+        }),
+      ),
+    );
   }
 
   const file: ExperimentFile = {
@@ -370,44 +364,43 @@ export function buildExperimentFile(
   }
 
   // ---- participants and their conversations
-  const participantKeys = new Keys('participant');
+  const participantKeys = options.pseudonymize
+    ? new Keys((_name, n) => `P${String(n).padStart(2, '0')}`)
+    : readableKeys('participant');
   const participants: FileParticipant[] = [];
-  const participantKey = (agent: AgentNode): string => {
-    if (!participantKeys.has(agent.id)) {
-      const code = `P${String(participants.length + 1).padStart(2, '0')}`;
-      const key = options.pseudonymize
-        ? participantKeys.assign(agent.id, code, true)
-        : participantKeys.assign(agent.id, agent.name);
+  const participantKey = (agent: AgentNode): string =>
+    participantKeys.of(agent, (key) =>
       participants.push({
         key,
         ...(options.pseudonymize ? {} : { id: agent.id }),
         kind: agent.type?.toLowerCase().startsWith('artificial')
           ? 'artificial'
           : 'human',
-        name: options.pseudonymize ? code : agent.name ?? '',
+        name: options.pseudonymize ? key : agent.name ?? '',
         description: options.pseudonymize ? '' : agent.description ?? '',
         prompt: agent.modelInstructions ?? '',
-      });
-    }
-    return participantKeys.get(agent.id) as string;
-  };
-  (experiment.participants ?? []).forEach(participantKey);
+      }),
+    );
+  _.forEach(experiment.participants, participantKey);
 
   // the template each instance came from, to record what was changed since
-  const exchangeTemplates = new Map<string, ExchangeTemplateNode>();
-  const interactionTemplates = new Map<string, InteractionTemplateNode>();
-  for (const link of experiment.interactionTemplates ?? []) {
+  const exchangeTemplates = new Map<string | undefined, ExchangeTemplateNode>();
+  const interactionTemplates = new Map<
+    string | undefined,
+    InteractionTemplateNode
+  >();
+  for (const link of byOrder(experiment.interactionTemplates)) {
     const template = link.interactionTemplate;
     if (!template?.id) continue;
     interactionTemplates.set(template.id, template);
-    for (const item of template.exchangeTemplates ?? []) {
+    for (const item of byOrder(template.exchangeTemplates)) {
       if (item.exchangeTemplate?.id)
         exchangeTemplates.set(item.exchangeTemplate.id, item.exchangeTemplate);
     }
   }
   const changes = <T extends object>(
     actual: T,
-    expected: T | null,
+    expected: T | undefined,
   ): Partial<T> | undefined => {
     if (!expected) return undefined;
     const changed = Object.fromEntries(
@@ -421,17 +414,18 @@ export function buildExperimentFile(
   };
 
   const keystrokesOf = (message: MessageNode): FileKeystroke[] =>
-    [...(message.keyPressEvents ?? [])]
-      .sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
-      .map((event) => ({
+    _.sortBy(
+      _.map(message.keyPressEvents, (event) => ({
         key: event.key ?? '',
         timestamp: event.timestamp ?? 0,
         timeOrigin: event.timeOrigin ?? null,
         createdAt: iso(event.createdAt),
-      }));
+      })),
+      'timestamp',
+    );
 
   const sessionsByParticipant = new Map<string, FileSession>();
-  for (const interaction of byOrder(experiment.interactions ?? [])) {
+  for (const interaction of byOrder(experiment.interactions)) {
     const participant = interaction.participant;
     if (!participant?.id) continue;
     const key = participantKey(participant);
@@ -441,51 +435,46 @@ export function buildExperimentFile(
       sessionsByParticipant.set(key, session);
     }
 
-    const interactionTemplate = interaction.template?.id
-      ? interactionTemplates.get(interaction.template.id) ?? null
-      : null;
+    const interactionTemplate = interactionTemplates.get(
+      interaction.template?.id,
+    );
     const interactionChanges = changes(
       interactionSettings(interaction),
-      interactionTemplate ? interactionSettings(interactionTemplate) : null,
+      interactionTemplate && interactionSettings(interactionTemplate),
     );
 
     const sessionExchanges: FileSessionExchange[] = byOrder(
-      interaction.exchanges ?? [],
+      interaction.exchanges,
     ).map((exchange) => {
-      const template = exchange.template?.id
-        ? exchangeTemplates.get(exchange.template.id) ?? null
-        : null;
+      const template = exchangeTemplates.get(exchange.template?.id);
       const exchangeChanges = changes(
         exchangeSettings(exchange),
-        template ? exchangeSettings(template) : null,
+        template && exchangeSettings(template),
       );
-      const messages: FileMessage[] = [...(exchange.messages ?? [])]
-        .sort((a, b) =>
-          (iso(a.createdAt) ?? '').localeCompare(iso(b.createdAt) ?? ''),
-        )
-        .map((message) => {
-          const senderId =
-            typeof message.sender === 'string'
-              ? message.sender
-              : message.sender?.id;
-          return {
-            id: message.id,
-            role:
-              senderId === participant.id
-                ? ('participant' as const)
-                : ('interviewer' as const),
-            content: message.content ?? '',
-            inputType: inputTypeOf(message.inputType),
-            createdAt: iso(message.createdAt),
-            ...(message.generation ? { generation: message.generation } : {}),
-            ...(options.keystrokes
-              ? { keystrokes: keystrokesOf(message) }
-              : {}),
-          };
-        });
+      const messages: FileMessage[] = _.sortBy(
+        exchange.messages,
+        ({ createdAt }) => iso(createdAt) ?? '',
+      ).map((message) => {
+        const senderId =
+          typeof message.sender === 'string'
+            ? message.sender
+            : message.sender?.id;
+        return {
+          id: message.id,
+          role:
+            senderId === participant.id
+              ? ('participant' as const)
+              : ('interviewer' as const),
+          content: message.content ?? '',
+          inputType: inputTypeOf(message.inputType),
+          createdAt: iso(message.createdAt),
+          ...(message.generation ? { generation: message.generation } : {}),
+          ...(options.keystrokes ? { keystrokes: keystrokesOf(message) } : {}),
+        };
+      });
       return {
         id: exchange.id,
-        exchange: template ? exchangeKeys.get(template.id) ?? null : null,
+        exchange: exchangeKeys.get(exchange.template?.id),
         order: exchange.order ?? 0,
         ...(exchangeChanges ? { changes: exchangeChanges } : {}),
         started: Boolean(exchange.started),
@@ -501,9 +490,7 @@ export function buildExperimentFile(
 
     const entry: FileSessionInteraction = {
       id: interaction.id,
-      interaction: interactionTemplate
-        ? interactionKeys.get(interactionTemplate.id) ?? null
-        : null,
+      interaction: interactionKeys.get(interaction.template?.id),
       order: interaction.order ?? 0,
       ...(interactionChanges ? { changes: interactionChanges } : {}),
       started: Boolean(interaction.started),
