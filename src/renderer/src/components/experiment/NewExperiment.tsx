@@ -29,7 +29,7 @@ import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
 import SaveButton from '@renderer/components/common/SaveButton';
-import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
+import { useResearcher } from '@renderer/components/user/useResearcher';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 
@@ -44,7 +44,7 @@ const NewExperiment = (): ReactElement => {
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
 
   const availableInteractionTemplates = useSelector(selectInteractionTemplates);
   const availableParticipants = useSelector(selectParticipants);
@@ -58,16 +58,8 @@ const NewExperiment = (): ReactElement => {
   const [participants, setParticipants] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!currentUser) {
-      navigate('/login');
-    }
-  }, [currentUser, navigate]);
-
-  useEffect(() => {
-    if (currentUser) {
-      dispatch(fetchAgents({ email: currentUser }));
-      dispatch(fetchInteractionTemplates({ email: currentUser }));
-    }
+    dispatch(fetchAgents({ email: currentUser }));
+    dispatch(fetchInteractionTemplates({ email: currentUser }));
   }, []);
   const handleNewExperiment = async (): Promise<void> => {
     const { id } = await dispatch(

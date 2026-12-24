@@ -26,17 +26,15 @@ export default function Home(): ReactElement {
       return;
     }
     let active = true;
-    getProvidersStatus()
-      .then((status) => {
-        if (!active) return;
-        const anySaved = (status.providers ?? []).some((p) => p.saved);
-        setNeedsSetup(!anySaved);
-        if (!anySaved && !localStorage.getItem(SETUP_PROMPTED_KEY)) {
-          localStorage.setItem(SETUP_PROMPTED_KEY, new Date().toISOString());
-          navigate('/setup');
-        }
-      })
-      .catch(() => undefined);
+    void getProvidersStatus().then((status) => {
+      if (!active) return;
+      const anySaved = (status.providers ?? []).some((p) => p.saved);
+      setNeedsSetup(!anySaved);
+      if (!anySaved && !localStorage.getItem(SETUP_PROMPTED_KEY)) {
+        localStorage.setItem(SETUP_PROMPTED_KEY, new Date().toISOString());
+        navigate('/setup');
+      }
+    });
     return (): void => {
       active = false;
     };

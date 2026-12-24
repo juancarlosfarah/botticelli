@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@mui/joy';
 import Box from '@mui/joy/Box';
@@ -16,6 +16,7 @@ import log from 'electron-log/renderer';
 import capitalize from 'lodash.capitalize';
 
 import { AppDispatch, RootState } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import {
   fetchExchangeTemplate,
@@ -23,14 +24,10 @@ import {
 } from './ExchangeTemplatesSlice';
 
 export default function ExchangeTemplate(): ReactElement {
-  const { exchangeTemplateId } = useParams();
+  const { exchangeTemplateId } = useRouteIds<'exchangeTemplateId'>();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const { t } = useTranslation();
-
-  if (!exchangeTemplateId) {
-    return <div>{t('Invalid Exchange Template ID')}</div>;
-  }
 
   useEffect(() => {
     const query = { id: exchangeTemplateId };

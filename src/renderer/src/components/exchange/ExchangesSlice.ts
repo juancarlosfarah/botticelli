@@ -19,7 +19,7 @@ import log from 'electron-log/renderer';
 
 import { DISMISS_EXCHANGE_CHANNEL } from '../../../../shared/channels';
 import { IpcService } from '../../services/IpcService';
-import { found } from '../../services/answers';
+import { checked, found } from '../../services/answers';
 import { fetchInteraction } from '../interaction/InteractionsSlice';
 
 const exchangesAdapter = createEntityAdapter<Exchange>();
@@ -71,9 +71,11 @@ export const startExchange = createAsyncThunk<ExchangeResponse, string>(
 export const checkExchangeTriggers = createAsyncThunk<ExchangeResponse, string>(
   'exchanges/checkExchangeTriggers',
   async (id) => {
-    const response = await IpcService.send<ExchangeResponse, { id: string }>(
-      CHECK_EXCHANGE_TRIGGERS_CHANNEL,
-      { params: { id } },
+    const response = checked(
+      await IpcService.send<ExchangeResponse, { id: string }>(
+        CHECK_EXCHANGE_TRIGGERS_CHANNEL,
+        { params: { id } },
+      ),
     );
     log.debug(`checkExchangeTriggers response`);
     return response;
@@ -144,10 +146,7 @@ const exchangesSlice = createSlice({
         state.status = 'idle';
       })
       .addCase(checkExchangeTriggers.fulfilled, (state, action) => {
-        // the response is an error object if the exchange was not found
-        if (action.payload && 'id' in action.payload) {
-          exchangesAdapter.setOne(state, action.payload);
-        }
+        exchangesAdapter.setOne(state, action.payload);
       })
       .addCase(deleteOneExchange.fulfilled, exchangesAdapter.removeOne)
       .addMatcher(

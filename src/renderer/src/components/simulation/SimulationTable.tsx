@@ -8,7 +8,6 @@ import { Link as RouterLink } from 'react-router-dom';
 
 // icons
 import Box from '@mui/joy/Box';
-import Checkbox from '@mui/joy/Checkbox';
 import Link from '@mui/joy/Link';
 import Sheet from '@mui/joy/Sheet';
 import Table from '@mui/joy/Table';
@@ -19,6 +18,7 @@ import _ from 'lodash';
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import RowMenu from '../common/RowMenu';
 import SelectAll from '../common/SelectAll';
+import SelectRow from '../common/SelectRow';
 import { deleteSimulation, selectSimulations } from './SimulationsSlice';
 
 export default function SimulationTable(): ReactElement {
@@ -79,19 +79,10 @@ export default function SimulationTable(): ReactElement {
             {stableSort(simulations, getComparator(order, 'id')).map((row) => (
               <tr key={row.id}>
                 <td style={{ textAlign: 'center', width: 120 }}>
-                  <Checkbox
-                    size="sm"
-                    checked={selected.includes(row.id)}
-                    color={selected.includes(row.id) ? 'primary' : undefined}
-                    onChange={(event): void => {
-                      setSelected((ids) =>
-                        event.target.checked
-                          ? ids.concat(row.id)
-                          : ids.filter((itemId) => itemId !== row.id),
-                      );
-                    }}
-                    slotProps={{ checkbox: { sx: { textAlign: 'left' } } }}
-                    sx={{ verticalAlign: 'text-bottom' }}
+                  <SelectRow
+                    id={row.id}
+                    selected={selected}
+                    onSelect={setSelected}
                   />
                 </td>
                 <td>

@@ -29,7 +29,7 @@ import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
 import SaveButton from '@renderer/components/common/SaveButton';
-import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
+import { useResearcher } from '@renderer/components/user/useResearcher';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 
@@ -43,7 +43,7 @@ const NewInteractionTemplate = (): ReactElement => {
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
 
   const availableExchangeTemplates = useSelector(selectAllExchangeTemplates);
 
@@ -58,9 +58,7 @@ const NewInteractionTemplate = (): ReactElement => {
   const [exchangeTemplates, setExchangeTemplates] = useState<string[]>([]);
 
   useEffect(() => {
-    if (currentUser) {
-      dispatch(fetchExchangeTemplates({ email: currentUser }));
-    }
+    dispatch(fetchExchangeTemplates({ email: currentUser }));
   }, []);
 
   const handleNewInteractionTemplate = async (): Promise<void> => {

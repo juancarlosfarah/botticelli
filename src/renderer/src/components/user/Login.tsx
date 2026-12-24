@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2025 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { FormEvent, startTransition, useState } from 'react';
+import { FormEvent, ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +12,7 @@ import { AppDispatch } from '@renderer/store';
 
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 
-const Login = () => {
+const Login = (): ReactElement => {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -24,7 +24,7 @@ const Login = () => {
     return emailRegex.test(email);
   };
 
-  const handleLogin = async (e: FormEvent) => {
+  const handleLogin = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
 
     if (!email.trim()) {
@@ -39,12 +39,8 @@ const Login = () => {
 
     setError('');
 
-    try {
-      await onLoginSuccess(dispatch, email);
-      navigate('/home');
-    } catch (err) {
-      console.error('[Login] Login failed:', err);
-    }
+    await onLoginSuccess(dispatch, email);
+    navigate('/home');
   };
 
   return (
