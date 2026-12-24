@@ -56,4 +56,12 @@ export function fakeFetch(
   return fetch;
 }
 
+/** Never answers, and rejects once the request is aborted, as fetch does. */
+export const silent: FetchLike = (_url, init) =>
+  new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () =>
+      reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+    );
+  });
+
 export const noSleep = async (): Promise<void> => undefined;
