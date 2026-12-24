@@ -1,0 +1,54 @@
+# Temporary, for a branch that is never merged: is the key of safeStorage still
+# there after the packed app was quit on Windows?
+name: Key
+
+on:
+  push:
+    branches: ['check/key']
+
+permissions:
+  contents: read
+
+jobs:
+  key:
+    name: ${{ matrix.state.name }} ${{ matrix.runner }} ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        state:
+          - { name: stage-2, ref: 4221013fb329999e1f953ff3a0297dfdbdae7435 }
+          - { name: line, ref: 2069e6a5021a5c3e9ca41524727b5f09415fcb64 }
+        runner: [windows-2022]
+        part: [1, 2, 3]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: trial
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.state.ref }}
+          path: app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run
+        working-directory: app
+        run: |
+          corepack enable
+          yarn install --immutable | tail -5
+          python ../trial/patch.py
+          node e2e/run.mjs --parts=build,pack
+          node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --project=packed -g "a complete interview" --repeat-each=20 --retries=0 > log.txt 2>&1 || true
+          grep "QUIT" log.txt | sed "s/^/RESULT ${{ matrix.state.name }} /" | sort | uniq -c
+          grep "SAID" log.txt | head -200
+          grep -E "passed|failed|could not generate" log.txt | sort | uniq -c
