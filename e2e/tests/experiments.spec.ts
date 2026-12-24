@@ -3,8 +3,9 @@
 import type { Locator } from '@playwright/test';
 
 import { type HeldInteraction, holdInteraction } from '../app/interview';
+import { make } from '../app/make';
 import { main } from '../app/pages';
-import { ask, prepare } from '../app/prepare';
+import { FULL, ask, onFullDisk, prepare } from '../app/prepare';
 import {
   RESEARCHER,
   addParticipants,
@@ -161,6 +162,71 @@ test(
         { name, order: 1, interaction: 'Second walk', cues: 2 },
       ]),
     );
+  },
+);
+
+test(
+  'participants that could not be added: the page says why, and one can try again',
+  { annotation: covers('screens/experiments-page/not-added') },
+  async ({ app }) => {
+    // an earlier version did not ask for a name
+    const nameless = await make.participant(app, 'Nobody');
+    await app.database.change(`UPDATE agent SET name = ''`);
+    await prepare(app, TWO_INTERVIEWS, []);
+    const add = main(app).getByRole('button', { name: 'Add', exact: true });
+    await app.page
+      .getByRole('combobox', { name: 'Participants to add' })
+      .click();
+    await app.page.getByRole('option', { name: nameless }).click();
+    await app.page.keyboard.press('Escape');
+    const problem = main(app).getByRole('alert').filter({ hasText: FULL });
+    await onFullDisk(app, 'exchange', async () => {
+      await add.click();
+      await expect(problem).toBeVisible();
+    });
+    // nothing is left of the attempt
+    for (const table of ['interaction', 'exchange', 'message']) {
+      expect(await app.database.all(`SELECT * FROM ${table}`)).toEqual([]);
+    }
+    await add.click();
+    await expect(problem).toBeHidden();
+    await expect(main(app)).toContainText(
+      'Every participant is in this Experiment.',
+    );
+    expect(
+      await app.database.all('SELECT DISTINCT participantId FROM interaction'),
+    ).toEqual([{ participantId: nameless }]);
+  },
+);
+
+test(
+  'after an Interaction is deleted, the others stay under their headings',
+  { annotation: covers('screens/experiments-page/deleted-interaction') },
+  async ({ app }) => {
+    const [robin, kim] = ['Robin Example', 'Kim Example'];
+    const { id } = await prepare(
+      app,
+      TWO_INTERVIEWS,
+      [robin, kim].map((name) => ({ name })),
+    );
+    const columns = (name: string): Locator =>
+      participantRow(app, name).locator(':scope > td');
+    const walk = /^Morning\s*StartView$/;
+    const again = /^Noon\s*Night\s*StartView$/;
+    for (const name of [robin, kim]) {
+      await expect(columns(name)).toHaveText([name, walk, again]);
+    }
+    await goTo(app, '/interactions');
+    const row = main(app)
+      .locator('tbody > tr')
+      .filter({ hasText: 'First walk' })
+      .filter({ hasText: robin });
+    await row.getByRole('button').last().click();
+    await app.page.getByRole('menuitem', { name: 'Delete' }).click();
+    await expect(row).toBeHidden();
+    await goTo(app, `/experiments/${id}`);
+    await expect(columns(robin)).toHaveText([robin, '', again]);
+    await expect(columns(kim)).toHaveText([kim, walk, again]);
   },
 );
 

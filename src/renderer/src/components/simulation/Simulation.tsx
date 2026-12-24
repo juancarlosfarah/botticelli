@@ -21,6 +21,7 @@ import _ from 'lodash';
 import { AppDispatch, RootState } from '../../store';
 import { useRouteIds } from '../../utils/routeIds';
 import { Order, getComparator, stableSort } from '../../utils/sort';
+import { underHeadings } from '../../utils/underHeadings';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import { fetchSimulation, selectSimulationById } from './SimulationsSlice';
 
@@ -140,74 +141,72 @@ export default function Simulation(): ReactElement {
                     {_.truncate(row.name, 25)}
                   </Typography>
                 </td>
-                {_.orderBy(
-                  interactions.filter(
-                    (interaction) => interaction?.participant?.id === row?.id,
-                  ),
-                  'order',
-                  'asc',
-                ).map((interaction) => {
-                  const viewParticipantInteractionText = !interaction.started
-                    ? t('Start')
-                    : t('Resume');
-                  return (
-                    <td key={interaction.id} style={{ overflowX: 'scroll' }}>
-                      {_.orderBy(interaction.exchanges, 'order', 'asc').map(
-                        (exchange) => {
-                          let color: ColorPaletteProp = 'primary';
-                          if (exchange.started) {
-                            color = 'warning';
-                          }
-                          if (exchange.completed) {
-                            color = 'success';
-                          }
-                          return (
-                            <tr key={exchange.id}>
-                              <td style={{ border: 'none' }}>
-                                <Chip
-                                  variant="soft"
-                                  color={color}
-                                  key={exchange.id}
+                {underHeadings(interactionTemplates, interactions, row.id).map(
+                  (interaction, column) => {
+                    if (!interaction) return <td key={column} />;
+                    const viewParticipantInteractionText = !interaction.started
+                      ? t('Start')
+                      : t('Resume');
+                    return (
+                      <td key={column} style={{ overflowX: 'scroll' }}>
+                        {_.orderBy(interaction.exchanges, 'order', 'asc').map(
+                          (exchange) => {
+                            let color: ColorPaletteProp = 'primary';
+                            if (exchange.started) {
+                              color = 'warning';
+                            }
+                            if (exchange.completed) {
+                              color = 'success';
+                            }
+                            return (
+                              <tr key={exchange.id}>
+                                <td style={{ border: 'none' }}>
+                                  <Chip
+                                    variant="soft"
+                                    color={color}
+                                    key={exchange.id}
+                                  >
+                                    <Typography level="body-xs">
+                                      {exchange.name}{' '}
+                                      {exchange.dismissed && '✓'}
+                                    </Typography>
+                                  </Chip>
+                                </td>
+                              </tr>
+                            );
+                          },
+                        )}
+                        <table>
+                          <tr>
+                            {!interaction.completed && (
+                              <td>
+                                <Link
+                                  level="body-xs"
+                                  component={RouterLink}
+                                  sx={{ ml: 1 }}
+                                  to={`/simulations/${simulationId}/participants/${row.id}/interactions/${interaction.id}`}
+                                  disabled
                                 >
-                                  <Typography level="body-xs">
-                                    {exchange.name} {exchange.dismissed && '✓'}
-                                  </Typography>
-                                </Chip>
+                                  {viewParticipantInteractionText}
+                                </Link>
                               </td>
-                            </tr>
-                          );
-                        },
-                      )}
-                      <table>
-                        <tr>
-                          {!interaction.completed && (
+                            )}
                             <td>
                               <Link
                                 level="body-xs"
                                 component={RouterLink}
                                 sx={{ ml: 1 }}
-                                to={`/simulations/${simulationId}/participants/${row.id}/interactions/${interaction.id}`}
-                                disabled
+                                to={`/interactions/${interaction.id}`}
                               >
-                                {viewParticipantInteractionText}
+                                {t('View')}
                               </Link>
                             </td>
-                          )}
-                          <td>
-                            <Link
-                              level="body-xs"
-                              component={RouterLink}
-                              sx={{ ml: 1 }}
-                              to={`/interactions/${interaction.id}`}
-                            >
-                              {t('View')}
-                            </Link>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  );
-                })}
+                          </tr>
+                        </table>
+                      </td>
+                    );
+                  },
+                )}
               </tr>
             ))}
           </tbody>
