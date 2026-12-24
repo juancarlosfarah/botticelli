@@ -590,6 +590,41 @@ describe('buildExperimentFile', () => {
     expect(JSON.stringify(file)).not.toMatch(/Alice|agent-alice|campus/);
   });
 
+  it('leaves out criteria that nobody can judge', () => {
+    const evaluator = { id: 'judge', name: 'Judge', description: 'Yes or No?' };
+    const triggers = [
+      {
+        id: 'judged',
+        name: 'Said where',
+        criteria: 'The participant said where it was.',
+        evaluator,
+      },
+      { id: 'empty', name: 'Without instructions', criteria: ' ', evaluator },
+      { id: 'alone', name: 'Without an evaluator', criteria: 'It is over.' },
+    ];
+    const file = buildExperimentFile({
+      ...ranExperiment(),
+      interactionTemplates: [
+        {
+          order: 0,
+          interactionTemplate: {
+            ...interactionTemplate,
+            exchangeTemplates: [
+              { order: 0, exchangeTemplate: { ...open, triggers } },
+            ],
+          },
+        },
+      ],
+    });
+    expect(file.criteria.map(({ id }) => id)).toEqual(['judged']);
+    expect(file.exchanges[0].triggers).toEqual({
+      replies: 2,
+      criteria: ['said-where'],
+    });
+    // so the app can read what it has written
+    expect(validated(file).criteria).toHaveLength(1);
+  });
+
   it('never writes e-mail addresses or API keys', () => {
     const text = JSON.stringify(
       buildExperimentFile(ranExperiment(), {

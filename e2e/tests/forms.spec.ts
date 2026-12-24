@@ -386,8 +386,13 @@ test(
 );
 
 test(
-  'a criterion needs somebody who judges it',
-  { annotation: covers('screens/triggers-new/without-an-evaluator') },
+  'a criterion needs instructions, and somebody who judges it',
+  {
+    annotation: covers(
+      'screens/triggers-new/without-instructions',
+      'screens/triggers-new/without-an-evaluator',
+    ),
+  },
   async ({ app }) => {
     // the first agent that there is must not become the judge
     await make.participant(app, 'Robin');
@@ -395,6 +400,11 @@ test(
     const triggers = KINDS.find(({ id }) => id === 'triggers') as Kind;
     await openNewForm(app, triggers);
     await field(app, 'Name').fill('Goodbye');
+    await field(app, 'Instructions').fill('  ');
+    await save(app);
+    await expect(main(app).getByRole('alert')).toHaveText(
+      'Instructions are required.',
+    );
     await field(app, 'Instructions').fill('The participant says goodbye.');
     await save(app);
     await expect(main(app).getByRole('alert')).toHaveText(
