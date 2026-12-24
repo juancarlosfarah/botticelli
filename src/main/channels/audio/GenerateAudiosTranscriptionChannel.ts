@@ -23,10 +23,6 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
   ): Promise<void> {
     log.debug(`[${this.getName()}] Handling request`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const blobPath = request?.params?.blobPath;
     const exchangeId = request?.params?.exchangeId;
     const participantId = request?.params?.participantId;

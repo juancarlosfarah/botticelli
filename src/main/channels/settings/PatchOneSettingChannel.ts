@@ -29,8 +29,7 @@ export class PatchOneSettingChannel extends PatchOneChannel {
     event: IpcMainEvent,
     request: IpcRequest<PatchOneSettingParams>,
   ): Promise<void> {
-    const responseChannel =
-      request.responseChannel || `${this.getName()}:response`;
+    const { responseChannel } = request;
 
     if (!request.params) {
       event.sender.send(responseChannel, {});

@@ -23,10 +23,6 @@ export class GetManyTriggersChannel extends GetManyChannel {
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.getName()} with params:`, request.params);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const { email } = request.params;
 
     if (!email) {

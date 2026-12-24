@@ -44,8 +44,7 @@ abstract class SetupChannel<Params, Response> implements IpcChannel {
     event: IpcMainEvent,
     request: IpcRequest<Params>,
   ): Promise<void> {
-    const responseChannel =
-      request?.responseChannel || `${this.getName()}:response`;
+    const { responseChannel } = request;
     let response: Response | { ok: false; error: string };
     try {
       response = await this.respond(request?.params, event);

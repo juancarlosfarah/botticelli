@@ -22,7 +22,7 @@ export class ChangeLanguageChannel implements IpcChannel {
     if (isLanguage(language) && language !== i18nextMainBackend.language) {
       await i18nextMainBackend.changeLanguage(language);
     }
-    event.sender.send(responseChannel ?? `${this.getName()}:response`, {
+    event.sender.send(responseChannel, {
       language: i18nextMainBackend.language,
     });
   }

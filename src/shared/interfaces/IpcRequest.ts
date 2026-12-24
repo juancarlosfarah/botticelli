@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 export interface IpcRequest<T> {
-  responseChannel?: string;
+  /** Where the answer goes: `handleRequest` names it if the sender has not. */
+  responseChannel: string;
 
   params?: T;
 }

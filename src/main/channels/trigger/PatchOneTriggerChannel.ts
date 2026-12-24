@@ -22,10 +22,6 @@ export class PatchOneTriggerChannel extends PatchOneChannel {
     event: IpcMainEvent,
     request: IpcRequest<PatchOneTriggerParams>,
   ): Promise<void> {
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     if (!request.params) {
       event.sender.send(request.responseChannel, {});
       return;

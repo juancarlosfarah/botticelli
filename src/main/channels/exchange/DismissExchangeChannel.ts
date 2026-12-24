@@ -27,10 +27,6 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
   ): Promise<void> {
     log.debug(`handling ${this.getName()}...`);
 
-    if (!request.responseChannel) {
-      request.responseChannel = `${this.getName()}:response`;
-    }
-
     const id = request.params?.id;
     // the page can ask twice, even at once: the first time counts
     if (id) {
