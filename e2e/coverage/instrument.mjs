@@ -30,13 +30,17 @@ const instrumenters = {
   '.tsx': createInstrumenter(options(['jsx'])),
 };
 
+/** Files in `src/` that only the unit tests use. */
+const HELPERS = ['src/main/llm/testing.ts'];
+
 /** The name of a file in the report, or null if it is not measured. */
 export function measuredName(file) {
   const name = path.relative(root, file).split(path.sep).join('/');
   const measured =
     name.startsWith('src/') &&
     /\.tsx?$/.test(name) &&
-    !/\.test\.tsx?$|\.d\.ts$/.test(name);
+    !/\.test\.tsx?$|\.d\.ts$/.test(name) &&
+    !HELPERS.includes(name);
   return measured ? name : null;
 }
 

@@ -17,5 +17,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    // no test takes this long, unless the computer has other things to do
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
   },
 });

@@ -1,0 +1,64 @@
+# Puts one small fault after the other into the core of the app, and checks that
+# the unit tests notice each of them (see "Faults on purpose" in e2e/README.md).
+# This takes long, so it happens once a week, when somebody asks for it, and for
+# a branch named mutation/…. The dashboard lists the faults that no test
+# noticed: download "mutation-dashboard" and open dashboard.html.
+name: Mutation tests
+
+on:
+  schedule:
+    # in the night to Monday
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+  push:
+    branches: ['mutation/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Faults on purpose
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # shared with the other workflows
+      - uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+
+      # in case sqlite3 is built from source: node-gyp 9 needs distutils
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      # fails if the tests notice fewer faults than minimum.json asks for
+      - name: Put the faults in
+        run: node e2e/run.mjs --parts=mutation,report
+
+      - name: Keep the dashboard
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-dashboard
+          path: e2e/.results
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 14

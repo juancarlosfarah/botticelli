@@ -2,5 +2,6 @@
   "lines": 90,
   "branches": 79,
   "functions": 84,
-  "matrix": 75
+  "matrix": 75,
+  "mutation": 80
 }

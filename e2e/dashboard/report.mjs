@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { mergeCoverage } from '../coverage/merge.mjs';
+import { explainGaps, mergeCoverage } from '../coverage/merge.mjs';
+import { matrixResults } from '../matrix/results.mjs';
+import { mutationResults } from '../mutation/results.mjs';
 import { page } from './page.mjs';
 
 /**
@@ -139,51 +141,6 @@ const unitTests = (folder, platform) =>
     },
   );
 
-// the worst outcome of the tests of a case is the case's own
-const ORDER = ['failed', 'flaky', 'known bug', 'skipped', 'passed'];
-const worst = (states) =>
-  ORDER.find((state) => states.includes(state)) ?? 'not tested';
-
-/**
- * The matrix, with the tests of each case and what came out of them. A few
- * cases exist on one system only: elsewhere they do not count.
- */
-function matrixResults(matrix, tests, units, bugs, platforms) {
-  // everything else that a test with a known bug checks did hold
-  const stateFor = (id, test) =>
-    test.state === 'known bug' &&
-    !bugs.some((bug) => test.bugs.includes(bug.id) && bug.cases.includes(id))
-      ? 'passed'
-      : test.state;
-  return matrix.areas.map((area) => ({
-    ...area,
-    rows: area.rows.map((row) => ({
-      ...row,
-      cases: Object.entries(row.cases).map(([kind, expected]) => {
-        const id = `${area.id}/${row.id}/${kind}`;
-        const covering = [
-          ...tests.filter(({ covers }) => covers.includes(id)),
-          ...units.filter(({ file, name }) =>
-            (row.unitTests?.[kind] ?? []).includes(`${file} › ${name}`),
-          ),
-        ];
-        const only = row.only?.[kind] ?? null;
-        return {
-          id,
-          kind,
-          expected,
-          only,
-          state:
-            only && !platforms.includes(only)
-              ? 'elsewhere'
-              : worst(covering.map((test) => stateFor(id, test))),
-          tests: [...new Set(covering.map(({ name }) => name))],
-        };
-      }),
-    })),
-  }));
-}
-
 const share = ({ total, covered }) => (total ? (100 * covered) / total : 100);
 /** Never rounds up to 100: a gap must stay visible. */
 export const percent = (value) =>
@@ -219,7 +176,9 @@ export function report(results, computers = 1) {
       units.push(...unitTests(part.folder, platformOf(part)));
     }
   }
-  if (!tests.length) problems.push('No end-to-end test ran.');
+  // mutation tests take long, and run by themselves
+  const [mutated] = findAll(results, 'mutation.json');
+  if (!tests.length && !mutated) problems.push('No end-to-end test ran.');
 
   const count = (list, state) =>
     list.filter((test) => test.state === state).length;
@@ -248,23 +207,47 @@ export function report(results, computers = 1) {
   const covered = cases.filter(({ state }) => state === 'passed').length;
 
   const coverage = mergeCoverage(results);
-  const reasons = data('coverage', 'gaps.json');
-  for (const file of coverage.files) {
-    for (const gap of file.gaps) {
-      gap.reason =
-        reasons.find(
-          (known) =>
-            known.file === file.name &&
-            known.kind === gap.kind &&
-            known.code === gap.code,
-        )?.reason ?? null;
+  const { missing, outdated } = explainGaps(
+    coverage.files,
+    data('coverage', 'gaps.json'),
+    platforms,
+  );
+  if (!partial) {
+    if (missing.length) {
+      problems.push(
+        `Code that never ran, without a reason: ${missing.length} places, such as ${missing[0]}`,
+      );
+    }
+    for (const { file, code } of outdated) {
+      problems.push(`Code that has a reason not to run does: ${file}: ${code}`);
     }
   }
 
-  const mutationFile = findAll(results, 'mutation.json')[0];
-  const mutation = mutationFile
-    ? readJson(path.join(mutationFile, 'mutation.json'))
+  // without new ones, the last count
+  const mutationFile = path.join(
+    mutated ?? path.join(e2e, '.history'),
+    'mutation.json',
+  );
+  const mutation = fs.existsSync(mutationFile)
+    ? { ...mutationResults(mutationFile), current: Boolean(mutated) }
     : null;
+  if (mutated) {
+    const unexplained = mutation.files.flatMap(({ name, missed }) =>
+      missed
+        .filter(({ reason }) => !reason)
+        .map(({ line }) => `${name}:${line}`),
+    );
+    if (unexplained.length) {
+      problems.push(
+        `Faults that no test noticed, without a reason: ${unexplained.length}, such as ${unexplained[0]}`,
+      );
+    }
+    for (const { file, code } of mutation.outdated) {
+      problems.push(
+        `The tests catch a fault that has a reason: ${file}: ${code}`,
+      );
+    }
+  }
 
   const measures = {
     lines: share(coverage.total.lines),
@@ -275,18 +258,27 @@ export function report(results, computers = 1) {
   };
 
   if (!partial) {
+    const open = cases.filter(({ state }) =>
+      ['not tested', 'skipped'].includes(state),
+    );
+    if (open.length) {
+      problems.push(
+        `Cases that no test checks: ${open.length}, such as ${open[0].id}`,
+      );
+    }
     const met = new Set(tests.flatMap((test) => test.bugs));
     for (const { id } of bugs) {
       if (!met.has(id)) problems.push(`No test met the known bug "${id}".`);
     }
-    const minimum = data('minimum.json');
-    for (const [measure, least] of Object.entries(minimum)) {
-      const value = measures[measure];
-      if (value !== null && value < least) {
-        problems.push(
-          `${measure}: ${percent(value)} is below the minimum of ${least}%`,
-        );
-      }
+  }
+  for (const [measure, least] of Object.entries(data('minimum.json'))) {
+    if (measure === 'mutation' ? !mutated : partial) continue;
+    if (measures[measure] < least) {
+      problems.push(
+        `${measure}: ${percent(
+          measures[measure],
+        )} is below the minimum of ${least}%`,
+      );
     }
   }
 
