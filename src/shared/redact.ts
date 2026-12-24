@@ -6,8 +6,7 @@
  * messages. Anything matching is replaced before a message is logged or shown.
  */
 const SECRET_PATTERNS: RegExp[] = [
-  /\bsk-ant-[A-Za-z0-9_-]{8,}/g, // Anthropic
-  /\bsk-[A-Za-z0-9_*.-]{8,}/g, // OpenAI and compatible (including masked keys)
+  /\bsk-[A-Za-z0-9_*.-]{8,}/g, // OpenAI, Anthropic (including masked keys)
   /AIza[0-9A-Za-z_-]{20,}/g, // Google
   /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}/g, // GitHub
   /(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, // authorization headers
@@ -18,10 +17,9 @@ const SECRET_PATTERNS: RegExp[] = [
 export function redactSecrets(text: string): string {
   return SECRET_PATTERNS.reduce(
     (result, pattern) =>
-      result.replace(pattern, (match: string, prefix?: string) =>
-        typeof prefix === 'string' && match.startsWith(prefix)
-          ? `${prefix}[redacted]`
-          : '[redacted]',
+      // without a group, the second one is a place in the text
+      result.replace(pattern, (_match: string, prefix: string | number) =>
+        typeof prefix === 'string' ? `${prefix}[redacted]` : '[redacted]',
       ),
     text,
   );
@@ -35,7 +33,8 @@ const SENSITIVE_KEY = /(api[-_]?key|authorization|password|secret|token)$/i;
 
 /**
  * Redacts secrets in any value about to be logged: strings, errors, and the
- * strings and sensitive fields of plain objects and arrays.
+ * strings and sensitive fields of plain objects and arrays, as deep as the
+ * log shows them.
  */
 export function redactValue(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') {
