@@ -4,7 +4,7 @@ import { ReactElement, useEffect } from 'react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import { Button, Tooltip } from '@mui/joy';
 import Box from '@mui/joy/Box';
@@ -19,6 +19,7 @@ import log from 'electron-log/renderer';
 import _ from 'lodash';
 
 import { AppDispatch } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import { Order, getComparator, stableSort } from '../../utils/sort';
 import { setCurrentExchange } from '../interaction/InteractionsSlice';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
@@ -30,12 +31,12 @@ import {
 import { fetchExperiment, selectExperimentById } from './ExperimentsSlice';
 
 export default function Experiment(): ReactElement {
-  const { experimentId } = useParams();
+  const { experimentId } = useRouteIds<'experimentId'>();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const [order, setOrder] = React.useState<Order>('desc');
+  const [order] = React.useState<Order>('desc');
 
   useEffect(() => {
     const query = { id: experimentId };
@@ -43,14 +44,9 @@ export default function Experiment(): ReactElement {
     dispatch(fetchExperiment(query));
   }, [experimentId]);
 
-  // hooks come before any early return, so that each render calls the same ones
   const experiment = useSelector((state) =>
-    experimentId ? selectExperimentById(state, experimentId) : undefined,
+    selectExperimentById(state, experimentId),
   );
-
-  if (!experimentId) {
-    return <div>{t('Invalid Experiment ID')}</div>;
-  }
 
   if (!experiment) {
     return <div>{t('Experiment Not Found')}</div>;
@@ -62,7 +58,13 @@ export default function Experiment(): ReactElement {
 
   interactionTemplates = _.orderBy(interactionTemplates, 'order', 'asc');
 
-  const handleClickExchange = async ({ interactionId, currentExchangeId }) => {
+  const handleClickExchange = async ({
+    interactionId,
+    currentExchangeId,
+  }: {
+    interactionId: string;
+    currentExchangeId: string;
+  }): Promise<void> => {
     await dispatch(setCurrentExchange({ interactionId, currentExchangeId }));
     dispatch(fetchExperiment({ id: experimentId }));
   };
@@ -185,7 +187,7 @@ export default function Experiment(): ReactElement {
                           // and the interaction has not been completed
                           const handleClick =
                             !exchange.dismissed && !interaction.completed
-                              ? () =>
+                              ? (): Promise<void> =>
                                   handleClickExchange({
                                     interactionId: interaction.id,
                                     currentExchangeId: exchange.id,

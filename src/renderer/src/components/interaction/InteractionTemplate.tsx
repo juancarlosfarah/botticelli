@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@mui/joy';
 import { LinearProgress } from '@mui/joy';
@@ -18,6 +18,7 @@ import log from 'electron-log/renderer';
 import _ from 'lodash';
 
 import { AppDispatch, RootState } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import {
   fetchInteractionTemplate,
@@ -25,7 +26,7 @@ import {
 } from './InteractionTemplatesSlice';
 
 export default function InteractionTemplate(): ReactElement {
-  const { interactionTemplateId } = useParams();
+  const { interactionTemplateId } = useRouteIds<'interactionTemplateId'>();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -43,10 +44,6 @@ export default function InteractionTemplate(): ReactElement {
     log.debug(`fetching interaction template ${interactionTemplateId}`);
     dispatch(fetchInteractionTemplate(query));
   }, [interactionTemplateId]);
-
-  if (!interactionTemplateId) {
-    return <div>{t('InteractionTemplate ID Not Found')}</div>;
-  }
 
   if (!interactionTemplate) {
     if (status === 'failed') {

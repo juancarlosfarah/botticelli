@@ -13,7 +13,6 @@ import { PersistGate } from 'redux-persist/integration/react';
 import App from './App.tsx';
 import Home from './components/Home';
 import NotFound from './components/NotFound';
-import RequireAuth from './components/RequireAuth';
 import Support from './components/Support';
 import ArtificialAssistant from './components/agent/artificial/assistant/ArtificialAssistant';
 import ArtificialAssistants from './components/agent/artificial/assistant/ArtificialAssistants';
@@ -68,7 +67,6 @@ import NewTrigger from './components/trigger/NewTrigger';
 import Trigger from './components/trigger/Trigger';
 import Triggers from './components/trigger/Triggers';
 import Login from './components/user/Login.tsx';
-import { clearSession } from './components/user/UsersSlice.ts';
 import i18n from './config/i18nResources';
 import './index.css';
 import store, { persistor } from './store';
@@ -88,11 +86,7 @@ const router = createHashRouter([
 
       {
         path: 'experiments',
-        element: (
-          <RequireAuth>
-            <Experiments />
-          </RequireAuth>
-        ),
+        element: <Experiments />,
       },
       {
         path: 'experiments/new',
@@ -116,11 +110,7 @@ const router = createHashRouter([
       },
       {
         path: 'exchanges/templates',
-        element: (
-          <RequireAuth>
-            <ExchangeTemplates />
-          </RequireAuth>
-        ),
+        element: <ExchangeTemplates />,
       },
 
       {
@@ -151,11 +141,7 @@ const router = createHashRouter([
 
       {
         path: 'interactions/templates',
-        element: (
-          <RequireAuth>
-            <InteractionTemplates />
-          </RequireAuth>
-        ),
+        element: <InteractionTemplates />,
       },
 
       {
@@ -173,11 +159,7 @@ const router = createHashRouter([
 
       {
         path: 'triggers',
-        element: (
-          <RequireAuth>
-            <Triggers />
-          </RequireAuth>
-        ),
+        element: <Triggers />,
       },
 
       {
@@ -197,11 +179,7 @@ const router = createHashRouter([
       // artificial assistants
       {
         path: 'agents/artificial/assistants',
-        element: (
-          <RequireAuth>
-            <ArtificialAssistants />
-          </RequireAuth>
-        ),
+        element: <ArtificialAssistants />,
       },
 
       {
@@ -219,11 +197,7 @@ const router = createHashRouter([
       // artificial participants
       {
         path: 'agents/artificial/participants',
-        element: (
-          <RequireAuth>
-            <ArtificialParticipants />
-          </RequireAuth>
-        ),
+        element: <ArtificialParticipants />,
       },
 
       {
@@ -241,11 +215,7 @@ const router = createHashRouter([
       // artificial evaluators
       {
         path: 'agents/artificial/evaluators',
-        element: (
-          <RequireAuth>
-            <ArtificialEvaluators />
-          </RequireAuth>
-        ),
+        element: <ArtificialEvaluators />,
       },
 
       {
@@ -263,11 +233,7 @@ const router = createHashRouter([
       // human assistants
       {
         path: 'agents/human/assistants',
-        element: (
-          <RequireAuth>
-            <HumanAssistants />
-          </RequireAuth>
-        ),
+        element: <HumanAssistants />,
       },
 
       {
@@ -286,11 +252,7 @@ const router = createHashRouter([
       // human participants
       {
         path: 'agents/human/participants',
-        element: (
-          <RequireAuth>
-            <HumanParticipants />
-          </RequireAuth>
-        ),
+        element: <HumanParticipants />,
       },
 
       {
@@ -307,11 +269,7 @@ const router = createHashRouter([
       },
       {
         path: 'simulations',
-        element: (
-          <RequireAuth>
-            <Simulations />
-          </RequireAuth>
-        ),
+        element: <Simulations />,
       },
 
       {
@@ -358,27 +316,13 @@ const router = createHashRouter([
   },
 ]);
 
-//this runs once per app launch
-if (!sessionStorage.getItem('hasOpened')) {
-  sessionStorage.setItem('hasOpened', 'true');
-}
-
 // this is a call to add the app at the root of the document
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <I18nextProvider i18n={i18n}>
       <StyledEngineProvider injectFirst>
         <Provider store={store}>
-          <PersistGate
-            loading={null}
-            persistor={persistor}
-            onBeforeLift={() => {
-              const state = store.getState();
-              if (state.user.sessionLoggedIn) {
-                store.dispatch(clearSession());
-              }
-            }}
-          >
+          <PersistGate loading={null} persistor={persistor}>
             <LanguageKeeper />
             {/* until the texts of the language are loaded */}
             <Suspense fallback={null}>

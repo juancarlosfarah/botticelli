@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 
 import Box from '@mui/joy/Box';
 import Link from '@mui/joy/Link';
@@ -13,19 +13,16 @@ import log from 'electron-log/renderer';
 import capitalize from 'lodash.capitalize';
 
 import { AppDispatch, RootState } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import MessagesPane from '../Messages/MessagesPane';
 import { fetchMessages } from '../Messages/MessagesSlice';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import { fetchExchange, selectExchangeById } from './ExchangesSlice';
 
 export default function Exchange(): ReactElement {
-  const { exchangeId } = useParams();
+  const { exchangeId } = useRouteIds<'exchangeId'>();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
-
-  if (!exchangeId) {
-    return <div>{t('Invalid Exchange ID')}</div>;
-  }
 
   useEffect(() => {
     log.debug(`fetching exchange ${exchangeId}`);

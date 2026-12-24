@@ -11,11 +11,7 @@ const Link = ({
   href,
   children,
 }: AnchorHTMLAttributes<HTMLAnchorElement>): ReactElement =>
-  /^https:\/\//i.test(href ?? '') ? (
-    <a href={href}>{children}</a>
-  ) : (
-    <>{children}</>
-  );
+  href?.match(/^https:\/\//i) ? <a href={href}>{children}</a> : <>{children}</>;
 
 /** Shows what a researcher, a participant or a model has written. */
 export default function Markdown({

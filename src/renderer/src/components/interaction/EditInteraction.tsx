@@ -3,7 +3,7 @@
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -18,6 +18,7 @@ import Textarea from '@mui/joy/Textarea';
 import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 
+import { useRouteIds } from '../../utils/routeIds';
 import {
   editInteraction,
   fetchInteraction,
@@ -25,14 +26,10 @@ import {
 } from './InteractionsSlice';
 
 export default function EditInteraction(): ReactElement {
-  const { interactionId } = useParams();
+  const { interactionId } = useRouteIds<'interactionId'>();
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-
-  if (!interactionId) {
-    return <div>{t('Invalid Interaction ID')}</div>;
-  }
 
   const interaction = useSelector((state) =>
     selectInteractionById(state, interactionId),

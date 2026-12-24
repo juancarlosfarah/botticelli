@@ -20,7 +20,7 @@ import { whitelistKeys, whitelistMap } from '@shared/locales/whitelist';
 
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import ModelSettingsFields from '../llm/ModelSettingsFields';
-import { selectCurrentUser } from '../user/UsersSlice';
+import { useResearcher } from '../user/useResearcher';
 import { editSetting, selectSettingByEmail } from './SettingsSlice';
 
 const EditSettings = (): ReactElement => {
@@ -28,8 +28,7 @@ const EditSettings = (): ReactElement => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
 
-  const currentUser = useSelector(selectCurrentUser);
-  if (!currentUser) return <div>{t('Please log in !')}</div>;
+  const currentUser = useResearcher();
   const settings = useSelector((state) =>
     selectSettingByEmail(state, currentUser),
   );

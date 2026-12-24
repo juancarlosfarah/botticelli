@@ -25,7 +25,7 @@ import {
 } from '@shared/llm/providers';
 
 import { editSetting, selectDefaultModel } from '../settings/SettingsSlice';
-import { selectCurrentUser } from '../user/UsersSlice';
+import { useResearcher } from '../user/useResearcher';
 import ModelSettingsFields, { withProvider } from './ModelSettingsFields';
 import { saveCredential, testConnection } from './llmApi';
 
@@ -70,7 +70,7 @@ function SetUpLanguageModelForm(): ReactElement {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
   const defaultModel = useSelector(selectDefaultModel);
 
   const [settings, setSettings] = useState<ModelSettings>(() =>
@@ -119,18 +119,14 @@ function SetUpLanguageModelForm(): ReactElement {
       }
       setApiKey('');
     }
-    if (currentUser) {
-      try {
-        await dispatch(
-          editSetting({ email: currentUser, defaultModel: settings }),
-        ).unwrap();
-      } catch (error) {
-        const { message = '' } = error as Error;
-        setStatus({ kind: 'error', message: t(message) });
-        return;
-      }
+    try {
+      await dispatch(
+        editSetting({ email: currentUser, defaultModel: settings }),
+      ).unwrap();
+      navigate('/settings/language-models');
+    } catch (error) {
+      setStatus({ kind: 'error', message: t((error as Error).message) });
     }
-    navigate('/settings/language-models');
   };
 
   return (

@@ -109,7 +109,7 @@ export default function Sidebar(): ReactElement {
           <RobotIcon />
         </IconButton>
         <Typography level="title-lg">Botticelli</Typography>
-        <ColorSchemeToggle sx={{ ml: 'auto' }} />
+        <ColorSchemeToggle />
       </Box>
       <Input
         size="sm"

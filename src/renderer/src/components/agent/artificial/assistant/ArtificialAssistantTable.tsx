@@ -6,7 +6,6 @@ import { useSelector } from 'react-redux';
 import { Link as RouterLink } from 'react-router-dom';
 
 import Box from '@mui/joy/Box';
-import Checkbox from '@mui/joy/Checkbox';
 import Link from '@mui/joy/Link';
 import Sheet from '@mui/joy/Sheet';
 import Table from '@mui/joy/Table';
@@ -17,6 +16,7 @@ import _ from 'lodash';
 
 import RowMenu from '../../../common/RowMenu';
 import SelectAll from '../../../common/SelectAll';
+import SelectRow from '../../../common/SelectRow';
 import { deleteAgent, selectArtificialAssistants } from '../../AgentsSlice';
 
 function ArtificialAssistantTable(): ReactElement {
@@ -77,19 +77,10 @@ function ArtificialAssistantTable(): ReactElement {
             {stableSort(agents, getComparator(order, 'id')).map((row) => (
               <tr key={row.id}>
                 <td style={{ textAlign: 'center', width: 120 }}>
-                  <Checkbox
-                    size="sm"
-                    checked={selected.includes(row.id)}
-                    color={selected.includes(row.id) ? 'primary' : undefined}
-                    onChange={(event) => {
-                      setSelected((ids) =>
-                        event.target.checked
-                          ? ids.concat(row.id)
-                          : ids.filter((itemId) => itemId !== row.id),
-                      );
-                    }}
-                    slotProps={{ checkbox: { sx: { textAlign: 'left' } } }}
-                    sx={{ verticalAlign: 'text-bottom' }}
+                  <SelectRow
+                    id={row.id}
+                    selected={selected}
+                    onSelect={setSelected}
                   />
                 </td>
                 <td>
