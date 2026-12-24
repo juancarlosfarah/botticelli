@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { explainGaps, mergeCoverage } from '../coverage/merge.mjs';
 import { matrixResults } from '../matrix/results.mjs';
 import { mutationResults } from '../mutation/results.mjs';
-import { page } from './page.mjs';
+import { brief, page } from './page.mjs';
 
 /**
  * Reads the result files of a run, decides what is wrong, and writes the
@@ -332,6 +332,7 @@ export function report(results, computers = 1) {
     path.join(results, 'summary.json'),
     JSON.stringify({ run: summary.run, problems, entry }, null, 2),
   );
+  fs.writeFileSync(path.join(results, 'summary.md'), brief(summary));
   const dashboard = path.join(results, 'dashboard.html');
   fs.writeFileSync(dashboard, page(summary));
   return { problems, dashboard };

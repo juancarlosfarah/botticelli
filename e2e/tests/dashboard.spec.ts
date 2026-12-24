@@ -66,7 +66,12 @@ const base64 = (text: string): string => Buffer.from(text).toString('base64');
 function reportOf(
   results: string,
   computers = 1,
-): { problems: string[]; entry: Record<string, unknown>; page: string } {
+): {
+  problems: string[];
+  entry: Record<string, unknown>;
+  brief: string;
+  page: string;
+} {
   const program = `
     import { report } from ${JSON.stringify(REPORT)};
     report(process.argv[1], Number(process.argv[2]));
@@ -79,7 +84,12 @@ function reportOf(
   const read = (name: string): string =>
     fs.readFileSync(path.join(results, name), 'utf8');
   const { problems, entry } = JSON.parse(read('summary.json'));
-  return { problems, entry, page: read('dashboard.html') };
+  return {
+    problems,
+    entry,
+    brief: read('summary.md'),
+    page: read('dashboard.html'),
+  };
 }
 
 test('the dashboard shows every kind of result', () => {
@@ -144,7 +154,7 @@ test('the dashboard shows every kind of result', () => {
     ],
   });
 
-  const { problems, entry, page } = reportOf(results);
+  const { problems, entry, brief, page } = reportOf(results);
   expect(problems).toEqual([
     'A test file did not load: broken.spec.ts has a typing error',
     'Failed: one that fails',
@@ -171,6 +181,12 @@ test('the dashboard shows every kind of result', () => {
   ]) {
     expect(page).toContain(shown);
   }
+  // the short version, for the page of a run in CI
+  expect(brief).toMatch(
+    /^### ✕ 4 problems\n[^]*\n1 passed, 2 failed, 1 flaky, 1 skipped, in /,
+  );
+  for (const problem of problems) expect(brief).toContain(`\n- ${problem}\n`);
+
   // needs nothing from anywhere else
   expect(page).not.toMatch(/<(script|link|img)[^>]+(src|href)="(?!data:)/);
 });
@@ -220,6 +236,8 @@ test('the results of several computers make one dashboard', () => {
     // they work at the same time
     seconds: 300,
   });
+  // which of the systems
+  expect(page).toContain('one that needs a second try (Windows)</span');
   const [, header] = page.split(/<\/?header>/);
   expect(header).toContain('Linux (x64), Windows (x64) · took 5 min');
 });
