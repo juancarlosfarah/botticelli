@@ -201,7 +201,12 @@ test(
 
 test(
   'after an Interaction is deleted, the others stay under their headings',
-  { annotation: covers('screens/experiments-page/deleted-interaction') },
+  {
+    annotation: covers(
+      'screens/experiments-page/deleted-interaction',
+      'screens/experiments-page/nameless',
+    ),
+  },
   async ({ app }) => {
     const [robin, kim] = ['Robin Example', 'Kim Example'];
     const { id } = await prepare(
@@ -227,6 +232,12 @@ test(
     await goTo(app, `/experiments/${id}`);
     await expect(columns(robin)).toHaveText([robin, '', again]);
     await expect(columns(kim)).toHaveText([kim, walk, again]);
+
+    // an Interaction template needs no name
+    await app.database.change("UPDATE interaction_template SET name = ''");
+    await goTo(app, '/support');
+    await goTo(app, `/experiments/${id}`);
+    await expect(main(app).locator('thead th')).toHaveText(['Name', '—', '—']);
   },
 );
 

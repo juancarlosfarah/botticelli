@@ -216,7 +216,12 @@ test(
 
 test(
   'a narrow window: the sidebar comes when it is called',
-  { annotation: covers('screens/sidebar/narrow-window') },
+  {
+    annotation: covers(
+      'screens/sidebar/narrow-window',
+      'screens/sidebar/keyboard',
+    ),
+  },
   async ({ app }) => {
     const { page } = app;
     await signIn(app);
@@ -237,6 +242,15 @@ test(
     await expect.poll(inView).toBe(false);
     await signOut(app);
     await signIn(app);
+    await expect.poll(inView).toBe(false);
+
+    // with the keyboard, the same button also sends it away
+    const menu = page
+      .getByRole('button')
+      .filter({ has: page.getByTestId('MenuIcon') });
+    await menu.press('Enter');
+    await expect.poll(inView).toBe(true);
+    await menu.press('Enter');
     await expect.poll(inView).toBe(false);
   },
 );

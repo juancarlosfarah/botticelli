@@ -20,7 +20,7 @@ import {
   save,
   shown,
 } from '../app/pages';
-import { goTo, signIn } from '../app/screens';
+import { goTo, signIn, signOut } from '../app/screens';
 import { expect, test } from '../app/test';
 import { covers } from '../matrix/matrix';
 
@@ -306,5 +306,59 @@ test(
       await app.settle();
       await expect(problem).toHaveCount(0);
     }
+  },
+);
+
+test(
+  '"Back" leads to where somebody came from, and stores nothing',
+  { annotation: covers('screens/back/pages', 'screens/back/settings') },
+  async ({ app }) => {
+    const ids: Record<string, string> = {};
+    for (const [id, maker] of Object.entries(makers)) {
+      ids[id] = await maker(app, 'As stored');
+    }
+    await make.experiment(app, 'With an interview', {
+      interactionTemplates: [ids['interaction-templates']],
+      participants: [ids['human-participants']],
+    });
+    await signIn(app);
+    const before = await app.database.everything();
+    /** Presses "Back", which has to lead to this page. */
+    const back = async (path: string): Promise<void> => {
+      await main(app)
+        .getByRole('button', { name: 'Back', exact: true })
+        .click();
+      await expect(app.page).toHaveURL(new RegExp(`#${path}$`));
+    };
+
+    for (const kind of KINDS) {
+      await openNewForm(app, kind);
+      await field(app, 'Name').fill('Never saved');
+      await back(kind.path);
+    }
+    const interactions = { id: 'interactions', path: '/interactions' };
+    for (const { path } of [...KINDS, interactions]) {
+      await goTo(app, path);
+      await listRow(app, 'As stored')
+        .getByRole('link', { name: 'View' })
+        .click();
+      await idFromAddress(app, path);
+      await back(path);
+      await fromRowMenu(app, 'As stored', 'Edit');
+      await expect(field(app, 'Name')).toHaveValue('As stored');
+      await field(app, 'Name').fill('Never saved');
+      await back(path);
+    }
+    await goTo(app, '/settings');
+    await main(app).getByRole('link', { name: 'Edit' }).click();
+    await back('/settings');
+    await goTo(app, '/settings/language-models');
+    await back('/settings');
+    expect(await app.database.everything()).toEqual(before);
+
+    // nobody comes from anywhere before signing in
+    await signOut(app);
+    await app.page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(app.page).toHaveURL(/#\/login$/);
   },
 );

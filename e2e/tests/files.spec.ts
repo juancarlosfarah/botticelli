@@ -605,6 +605,9 @@ test(
     await expect(
       dialog.getByText('Check the file before you share it.'),
     ).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
   },
 );
 

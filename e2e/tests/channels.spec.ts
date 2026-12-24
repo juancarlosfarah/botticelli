@@ -56,6 +56,8 @@ type Kind = {
   links?: Record<string, string>;
   /** The table that is written last when one is made of several parts. */
   last?: string;
+  /** Whether it has a language model of its own. */
+  hasModel?: boolean;
 };
 
 const model = {
@@ -76,6 +78,7 @@ const agent = (
   about: byQuery,
   make: makeOne,
   values: async () => values,
+  hasModel: values === model,
 });
 
 const AGENTS = [
@@ -284,6 +287,21 @@ const deletesOne = (
 const isId = (value: unknown): boolean => /^[0-9a-f-]{36}$/.test(`${value}`);
 
 const ownValues = { name: 'Garden', description: 'About gardens.' };
+
+/** An agent with a model that cannot be used is not stored, not even in part. */
+const refusesModel =
+  (name: string, params: Values): Check =>
+  async (app) => {
+    for (const [wrong, reason] of [
+      [{ provider: 'nobody' }, 'Unknown language model provider: nobody'],
+      [{ ...model, baseUrl: 'nowhere' }, 'base URL'],
+      [{ ...model, parameters: { temperature: 3 } }, 'Temperature'],
+    ] as const) {
+      await refuses(name, { ...params, ...wrong })(app);
+      const { reply } = await app.send(name, { ...params, ...wrong });
+      expect(reply).toEqual({ error: expect.stringContaining(reason) });
+    }
+  };
 const idOf = (reply: unknown): string => {
   const { id, experiment } = reply as { id: string; experiment?: Values };
   return id ?? experiment?.id;
@@ -349,6 +367,14 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
     'no-parameters': refuses(post),
     'no-email': refuses(post, { ...ownValues }),
     'wrong-email': refuses(post, { ...ownValues, email: 'nobody' }),
+    ...(kind.hasModel
+      ? {
+          'wrong-model': refusesModel(post, {
+            email: RESEARCHER,
+            ...ownValues,
+          }),
+        }
+      : {}),
     ...(table === 'agent'
       ? {}
       : {
@@ -390,6 +416,14 @@ for (const kind of [...AGENTS, ...TEMPLATES, ...INSTANCES]) {
     'no-parameters': refuses(patch),
     'no-id': refuses(patch, { name: 'New' }),
     'unknown-id': refuses(patch, { id: NOTHING, name: 'New' }),
+    ...(kind.hasModel
+      ? {
+          async 'wrong-model'(app: App): Promise<void> {
+            const id = await kind.make(app, 'One');
+            await refusesModel(patch, { id, name: 'New' })(app);
+          },
+        }
+      : {}),
   });
 }
 
