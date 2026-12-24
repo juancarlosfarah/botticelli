@@ -104,9 +104,7 @@ export default function ExchangeTable(): ReactElement {
                   </Typography>
                 </td>
                 <td>
-                  <Typography level="body-xs">
-                    {row.messages?.length || 0}
-                  </Typography>
+                  <Typography level="body-xs">{row.messages.length}</Typography>
                 </td>
                 <td>
                   <Typography level="body-xs">
