@@ -151,6 +151,8 @@ Planned as 1.0.0, the first public release.
 - After one of a participant's Interactions is deleted, the others stay under
   their own headings in the table of an Experiment or a Simulation: before,
   each of them moved under the heading of another one.
+- Whoever opens another page while a form is being saved stays there: before,
+  the form led them away again.
 - If a saved API key cannot be removed, the page says why: before, the reason
   disappeared at once.
 - The page of an Exchange shows everything that can complete it: before, only

@@ -61,7 +61,7 @@ const NewExperiment = (): ReactElement => {
     dispatch(fetchAgents({ email: currentUser }));
     dispatch(fetchInteractionTemplates({ email: currentUser }));
   }, []);
-  const handleNewExperiment = async (): Promise<void> => {
+  const handleNewExperiment = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewExperiment({
         name,
@@ -72,7 +72,7 @@ const NewExperiment = (): ReactElement => {
         email: currentUser,
       }),
     ).unwrap();
-    navigate(`/experiments/${id}`);
+    return `/experiments/${id}`;
   };
 
   const handleChangeDescription = (

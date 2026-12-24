@@ -60,7 +60,7 @@ export default function EditSimulation(): ReactElement {
     setDescription(event.target.value);
   };
 
-  const handleEditSimulation = async (): Promise<void> => {
+  const handleEditSimulation = async (): Promise<string> => {
     await dispatch(
       editSimulation({
         id: simulationId,
@@ -68,7 +68,7 @@ export default function EditSimulation(): ReactElement {
         description,
       }),
     ).unwrap();
-    navigate(`/simulations/${simulationId}`);
+    return `/simulations/${simulationId}`;
   };
 
   if (!simulation) {

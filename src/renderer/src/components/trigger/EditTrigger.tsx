@@ -56,7 +56,7 @@ export default function EditTrigger(): ReactElement {
     setDescription(value);
   };
 
-  const handleEditTrigger = async (): Promise<void> => {
+  const handleEditTrigger = async (): Promise<string> => {
     await dispatch(
       editTrigger({
         id: triggerId,
@@ -64,7 +64,7 @@ export default function EditTrigger(): ReactElement {
         description,
       }),
     ).unwrap();
-    navigate(`/triggers/${triggerId}`);
+    return `/triggers/${triggerId}`;
   };
 
   if (!trigger) {

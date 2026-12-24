@@ -63,7 +63,7 @@ const NewSimulation = (): ReactElement => {
     dispatch(fetchInteractionTemplates({ email: currentUser }));
   }, []);
 
-  const handleNewSimulation = async (): Promise<void> => {
+  const handleNewSimulation = async (): Promise<string> => {
     const { id } = await dispatch(
       saveNewSimulation({
         name,
@@ -73,7 +73,7 @@ const NewSimulation = (): ReactElement => {
         email: currentUser,
       }),
     ).unwrap();
-    navigate(`/simulations/${id}`);
+    return `/simulations/${id}`;
   };
 
   const handleChangeDescription = (

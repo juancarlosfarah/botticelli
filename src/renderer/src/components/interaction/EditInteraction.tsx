@@ -62,7 +62,7 @@ export default function EditInteraction(): ReactElement {
     setDescription(event.target.value);
   };
 
-  const handleEditInteraction = async (): Promise<void> => {
+  const handleEditInteraction = async (): Promise<string> => {
     await dispatch(
       editInteraction({
         id: interactionId,
@@ -70,7 +70,7 @@ export default function EditInteraction(): ReactElement {
         description,
       }),
     ).unwrap();
-    navigate(`/interactions/${interactionId}`);
+    return `/interactions/${interactionId}`;
   };
 
   if (!interaction) {

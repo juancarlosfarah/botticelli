@@ -753,7 +753,8 @@
             "not-found": "It says so when there is no such thing.",
             "typed-early": "What somebody types while the stored values are still on their way stays.",
             "no-name": "A name is needed: without one, the form says so and changes nothing.",
-            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in."
+            "not-saved": "If the change cannot be stored, the form says why and keeps what was filled in.",
+            "choices": "The kind of answer can be chosen again."
           }
         },
         {
@@ -1197,6 +1198,18 @@
           "cases": {
             "normal": "The box at the top selects all entries or none, and says whether some are selected.",
             "empty": "It is not ticked when there is nothing to select."
+          }
+        },
+        {
+          "id": "leaving",
+          "name": "Leaving while something is saved",
+          "source": "src/renderer/src/utils/useGoOn.ts",
+          "cases": {
+            "new": "Who opens another page while something new is being saved stays there, and it is saved all the same.",
+            "edit": "The same with changes.",
+            "settings": "The same with settings.",
+            "language-model": "The same with a key and the default model.",
+            "import": "The same with an import. The Experiment is in the list when one comes back."
           }
         }
       ]
