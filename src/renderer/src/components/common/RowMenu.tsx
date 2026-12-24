@@ -26,9 +26,9 @@ import { isRejected } from '@reduxjs/toolkit';
 import { AppDispatch } from '../../store';
 
 type Props = {
-  rowId: string | number;
-  // todo: proper type
-  deleteHandler: Function;
+  rowId: string;
+  deleteHandler: (id: string) => Parameters<AppDispatch>[0];
+  /** The form to change it, if there is one. */
   editPath?: string;
 };
 export default function RowMenu({
@@ -40,14 +40,14 @@ export default function RowMenu({
   const { t } = useTranslation();
   const navigate = useNavigate();
   // why it could not be deleted
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string>();
   const handleDelete = async (): Promise<void> => {
     const result = await dispatch(deleteHandler(rowId));
     if (isRejected(result)) {
-      setFailure(result.error.message ?? '');
+      setFailure(result.error.message);
     }
   };
-  const handleClose = (): void => setFailure(null);
+  const handleClose = (): void => setFailure(undefined);
 
   return (
     <>
@@ -61,14 +61,16 @@ export default function RowMenu({
           <MoreHorizRoundedIcon />
         </MenuButton>
         <Menu size="sm" sx={{ minWidth: 140 }}>
-          <MenuItem onClick={() => navigate(editPath)}>{t('Edit')}</MenuItem>
-          <Divider />
+          {editPath && (
+            <MenuItem onClick={() => navigate(editPath)}>{t('Edit')}</MenuItem>
+          )}
+          {editPath && <Divider />}
           <MenuItem color="danger" onClick={handleDelete}>
             {t('Delete')}
           </MenuItem>
         </Menu>
       </Dropdown>
-      <Modal open={failure !== null} onClose={handleClose}>
+      <Modal open={failure !== undefined} onClose={handleClose}>
         <ModalDialog role="alertdialog">
           <DialogTitle>{t('Not deleted')}</DialogTitle>
           <DialogContent>{failure && t(failure)}</DialogContent>

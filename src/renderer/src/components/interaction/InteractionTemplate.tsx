@@ -57,7 +57,7 @@ export default function InteractionTemplate(): ReactElement {
     );
   }
 
-  const exchangeTemplates = interactionTemplate.exchangeTemplates || [];
+  const { exchangeTemplates } = interactionTemplate;
 
   return (
     <>
@@ -121,17 +121,19 @@ export default function InteractionTemplate(): ReactElement {
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Exchange Templates')}
       </Typography>
-      <List component="ol" marker="decimal">
-        {_.orderBy(exchangeTemplates, 'order').map(
-          (exchangeTemplate: InteractionTemplateExchangeTemplate) => {
-            return (
-              <ListItem key={exchangeTemplate?.exchangeTemplate?.id}>
-                {exchangeTemplate?.exchangeTemplate?.name || '—'}
+      {exchangeTemplates.length ? (
+        <List component="ol" marker="decimal">
+          {_.orderBy(exchangeTemplates, 'order').map(
+            ({ exchangeTemplate }: InteractionTemplateExchangeTemplate) => (
+              <ListItem key={exchangeTemplate?.id}>
+                {exchangeTemplate?.name || '—'}
               </ListItem>
-            );
-          },
-        ) || '—'}
-      </List>
+            ),
+          )}
+        </List>
+      ) : (
+        <Typography>—</Typography>
+      )}
     </>
   );
 }

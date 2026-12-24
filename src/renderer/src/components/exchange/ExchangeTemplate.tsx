@@ -7,11 +7,8 @@ import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@mui/joy';
 import Box from '@mui/joy/Box';
-import List from '@mui/joy/List';
-import ListItem from '@mui/joy/ListItem';
 import Typography from '@mui/joy/Typography';
 
-import Trigger from '@shared/interfaces/Trigger';
 import log from 'electron-log/renderer';
 import capitalize from 'lodash.capitalize';
 
@@ -22,6 +19,7 @@ import {
   fetchExchangeTemplate,
   selectExchangeTemplateById,
 } from './ExchangeTemplatesSlice';
+import TriggerConditions from './TriggerConditions';
 
 export default function ExchangeTemplate(): ReactElement {
   const { exchangeTemplateId } = useRouteIds<'exchangeTemplateId'>();
@@ -42,9 +40,6 @@ export default function ExchangeTemplate(): ReactElement {
   if (!exchangeTemplate) {
     return <div>{t('Exchange Template Not Found')}</div>;
   }
-
-  // extract triggers
-  const { triggers = [] } = exchangeTemplate;
 
   return (
     <>
@@ -109,20 +104,7 @@ export default function ExchangeTemplate(): ReactElement {
       </Typography>
       <Typography>{exchangeTemplate?.assistant?.name || '—'}</Typography>
 
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Trigger: after this many participant replies')}
-      </Typography>
-      <Typography>{exchangeTemplate?.softLimit || '—'}</Typography>
-
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Trigger: after this many seconds')}
-      </Typography>
-      <Typography>{exchangeTemplate?.timeLimit || '—'}</Typography>
-
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Reply limit')}
-      </Typography>
-      <Typography>{exchangeTemplate?.hardLimit || '—'}</Typography>
+      <TriggerConditions of={exchangeTemplate} />
 
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Instructions On Complete')}
@@ -130,15 +112,6 @@ export default function ExchangeTemplate(): ReactElement {
       <Typography>
         {exchangeTemplate.participantInstructionsOnComplete}
       </Typography>
-
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Trigger: criteria judged by a language model')}
-      </Typography>
-      <List component="ol" marker="decimal">
-        {triggers.map((trigger: Trigger) => {
-          return <ListItem key={trigger.id}>{trigger?.name || '—'}</ListItem>;
-        }) || '—'}
-      </List>
     </>
   );
 }

@@ -18,6 +18,7 @@ import MessagesPane from '../Messages/MessagesPane';
 import { fetchMessages } from '../Messages/MessagesSlice';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
 import { fetchExchange, selectExchangeById } from './ExchangesSlice';
+import TriggerConditions from './TriggerConditions';
 
 export default function Exchange(): ReactElement {
   const { exchangeId } = useRouteIds<'exchangeId'>();
@@ -38,9 +39,6 @@ export default function Exchange(): ReactElement {
   if (!exchange) {
     return <div>{t('Exchange Not Found')}</div>;
   }
-
-  // show first trigger only if triggers exist
-  const trigger = exchange?.triggers?.length ? exchange.triggers[0] : null;
 
   return (
     <>
@@ -111,25 +109,12 @@ export default function Exchange(): ReactElement {
       </Typography>
       <Typography>{capitalize(exchange.inputType)}</Typography>
 
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Trigger')}
-      </Typography>
-      <Typography>{trigger?.name || '—'}</Typography>
-
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Soft Limit')}
-      </Typography>
-      <Typography>{exchange?.softLimit || '—'}</Typography>
-
-      <Typography sx={{ mt: 1 }} level="title-md">
-        {t('Hard Limit')}
-      </Typography>
-      <Typography>{exchange?.hardLimit || '—'}</Typography>
+      <TriggerConditions of={exchange} />
 
       <MessagesPane
         exchangeId={exchange.id}
         interactionId={exchange?.interaction?.id}
-        participantId={exchange?.interaction?.participant.id}
+        participantId={exchange?.interaction?.participant?.id}
         readOnly
       />
     </>
