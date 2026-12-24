@@ -108,6 +108,30 @@ async function untilStored(
     .toEqual([{ started: 1, messages }]);
 }
 
+/**
+ * Waits until the app has stored that the Interaction is over. Because of the
+ * known bug `shown-before-stored`, it is on the screen before that, and a
+ * busy computer takes seconds to store the key presses of a long reply.
+ */
+const untilOver = (
+  { database }: App,
+  participant: Participant,
+  interaction: ProtocolInteraction,
+): Promise<void> =>
+  expect
+    .poll(
+      () =>
+        database.all(
+          `SELECT interaction.completed FROM interaction
+             JOIN agent ON agent.id = interaction.participantId
+            WHERE agent.name = ? AND interaction.name = ?`,
+          participant.name,
+          interaction.name,
+        ),
+      { timeout: 30_000 },
+    )
+    .toEqual([{ completed: 1 }]);
+
 /** Goes away from the interview and comes back to it. */
 async function leave(
   app: App,
@@ -353,6 +377,7 @@ export async function holdInteraction(
     .poll(() => shownText(app))
     .toContain(plain(interaction.participantInstructionsOnComplete));
   await app.page.getByRole('link', { name: 'Back' }).click();
+  await untilOver(app, participant, interaction);
   // every request belongs to a reply; a rating leads to none
   const calls = exchanges.flatMap(({ sent }) =>
     sent.flatMap((item) => item.calls),

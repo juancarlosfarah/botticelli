@@ -4,7 +4,14 @@ import fs from 'fs';
 import path from 'path';
 
 import type { App } from '../app/app';
-import { enter, messageBox, storedExchanges } from '../app/chat';
+import {
+  doneButton,
+  enter,
+  messageBox,
+  reply,
+  storedExchanges,
+  storedInteractions,
+} from '../app/chat';
 import type { Row } from '../app/database';
 import { idOf, on } from '../app/earlier';
 import { make } from '../app/make';
@@ -174,24 +181,6 @@ test(
   },
 );
 
-/** A disk that takes this long to complete a change. */
-const slowDisk = ({ electron }: App, ms: number): Promise<void> =>
-  electron.evaluate((_electron, delay) => {
-    const { appRequire } = (
-      globalThis as unknown as {
-        __botticelliE2E: { appRequire: NodeRequire };
-      }
-    ).__botticelliE2E;
-    const { prototype } = appRequire('sqlite3').Database;
-    const { all } = prototype;
-    prototype.all = function (sql: string, ...rest: unknown[]): unknown {
-      const run = (): unknown => all.call(this, sql, ...rest);
-      if (!/^(COMMIT|ROLLBACK)$/.test(sql)) return run();
-      setTimeout(run, delay);
-      return this;
-    };
-  }, ms);
-
 test.describe('on a slow disk', () => {
   const [cue, seen, question] = ['Hello!', 'a heron', fixedQuestion(1)];
   const stored = async (app: App): Promise<string[]> =>
@@ -200,7 +189,7 @@ test.describe('on a slow disk', () => {
   test.beforeEach(async ({ app }) => {
     await enter(app, await prepare(app, oneInteraction({ cue, replies: 2 })));
     await app.settle();
-    await slowDisk(app, 500);
+    await app.slowDisk(500);
   });
 
   test(
@@ -214,6 +203,27 @@ test.describe('on a slow disk', () => {
       await knownBug('shown-before-stored', () =>
         expect(atThatMoment).toEqual([cue, seen, question]),
       );
+    },
+  );
+
+  test(
+    'an Interaction that is over has been stored as such',
+    { annotation: covers('storage/failures/slow-disk') },
+    async ({ app }) => {
+      const { page } = app;
+      await reply(app, seen);
+      // that was one key press, Enter; from here on, storing takes longer
+      // than the participant needs to go on
+      await expect
+        .poll(() => app.database.all('SELECT key FROM event'))
+        .toHaveLength(1);
+      await app.slowDisk(2_000);
+      await messageBox(app).pressSequentially('a boat');
+      await page.keyboard.press('Enter');
+      await doneButton(app).click();
+      await expect(page.getByText('Thank you for the talk.')).toBeVisible();
+      const [{ completed }] = await storedInteractions(app);
+      await knownBug('shown-before-stored', () => expect(completed).toBe(true));
     },
   );
 

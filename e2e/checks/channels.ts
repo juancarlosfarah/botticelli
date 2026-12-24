@@ -101,7 +101,7 @@ async function trySend(
   params?: unknown,
 ): Promise<{ answered: boolean; reply: unknown }> {
   const late = async (): Promise<{ answered: boolean; reply: unknown }> => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 300));
     for (let n = 0; n < 5; n += 1) {
       await app.request('trigger:get:one', byQuery(NOTHING));
     }
