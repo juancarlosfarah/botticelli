@@ -75,6 +75,22 @@ describe('layersForExchange', () => {
       interaction: undefined,
       exchange: 'only this',
     });
+    // as in a Simulation, whose participant has been deleted
+    expect(
+      layersForExchange({
+        interaction: {
+          modelInstructions: 'and this',
+          experiment: null,
+          participant: null,
+        },
+      }),
+    ).toEqual({
+      interviewer: undefined,
+      experiment: undefined,
+      participant: undefined,
+      interaction: 'and this',
+      exchange: undefined,
+    });
   });
 });
 
@@ -132,6 +148,20 @@ describe('chronological', () => {
     ];
     expect(chronological(tied).map((m) => m.id)).toEqual(['a', 'b']);
   });
+
+  it('puts messages first of which nobody knows the time', () => {
+    const [reply] = messages;
+    const undated = [
+      reply,
+      { ...reply, id: 'without a date', createdAt: null },
+      { ...reply, id: 'unreadable', createdAt: 'yesterday' },
+    ];
+    expect(chronological(undated).map(({ id }) => id)).toEqual([
+      'without a date',
+      'unreadable',
+      'm2',
+    ]);
+  });
 });
 
 describe('a message without a sender', () => {
@@ -153,10 +183,23 @@ describe('countParticipantReplies', () => {
     expect(countParticipantReplies(messages)).toBe(1);
     expect(
       countParticipantReplies([
+        { id: 'm0', content: 'by hand', sender: { type: 'HumanAssistant' } },
+      ]),
+    ).toBe(0);
+    expect(
+      countParticipantReplies([
         ...messages,
-        { content: 'simulated', sender: { type: 'ArtificialParticipant' } },
+        {
+          id: 'm4',
+          content: 'simulated',
+          sender: { type: 'ArtificialParticipant' },
+        },
       ]),
     ).toBe(2);
+    // of the sender, only the id is known
+    expect(
+      countParticipantReplies([{ id: 'm5', content: 'yes', sender: 'p1' }]),
+    ).toBe(1);
   });
 });
 
@@ -168,18 +211,33 @@ describe('prepareCriterionCall', () => {
       exchange,
       messages,
     );
-    expect(call[0]).toEqual({ role: 'system', content: 'Answer Yes or No.' });
-    expect(call[1]).toEqual({
-      role: 'user',
-      content: 'The participant gave a location.',
-    });
-    expect(call[2].content).toBe("Assistant's Description: Interviewer prompt");
-    expect(call[3].content).toBe(
-      'Instructions: Interaction prompt Exchange prompt',
-    );
-    expect(call[4].content).toBe(`Conversation: ${toTranscript(messages)}`);
-    expect(toTranscript(messages)).toBe(
-      'Assistant: What did you feel?\n\nParticipant: I felt a touch.\n\nAssistant: Where?\n\n',
-    );
+    expect(call).toEqual([
+      { role: 'system', content: 'Answer Yes or No.' },
+      { role: 'user', content: 'The participant gave a location.' },
+      {
+        role: 'user',
+        content: "Assistant's Description: Interviewer prompt",
+      },
+      {
+        role: 'user',
+        content: 'Instructions: Interaction prompt Exchange prompt',
+      },
+      {
+        role: 'user',
+        content:
+          'Conversation: Assistant: What did you feel?\n\nParticipant: I felt a touch.\n\nAssistant: Where?\n\n',
+      },
+    ]);
+  });
+
+  it('leaves empty what has not been filled in', () => {
+    const call = prepareCriterionCall('Yes or No?', 'It is over.', {}, []);
+    expect(call.map(({ content }) => content)).toEqual([
+      'Yes or No?',
+      'It is over.',
+      "Assistant's Description: ",
+      'Instructions:  ',
+      'Conversation: ',
+    ]);
   });
 });

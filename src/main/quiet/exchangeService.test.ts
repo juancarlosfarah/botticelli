@@ -18,11 +18,12 @@ import {
 const db = vi.hoisted(() => ({
   updates: [] as { criteria: unknown; values: Record<string, unknown> }[],
   saved: [] as Record<string, unknown>[],
+  isLosing: false,
 }));
 
 vi.mock('../data-source', () => ({
   AppDataSource: {
-    getRepository: () => ({
+    getRepository: (): Record<string, unknown> => ({
       update: async (
         criteria: unknown,
         values: Record<string, unknown>,
@@ -34,7 +35,7 @@ vi.mock('../data-source', () => ({
         entity: Record<string, unknown>,
       ): Promise<Record<string, unknown>> => {
         const saved = { ...entity, id: `saved-${db.saved.length + 1}` };
-        db.saved.push(saved);
+        if (!db.isLosing) db.saved.push(saved);
         return saved;
       },
       findOneBy: async ({
@@ -130,6 +131,7 @@ const calls = (complete: unknown): { type?: string }[] =>
 beforeEach(() => {
   db.updates.length = 0;
   db.saved.length = 0;
+  db.isLosing = false;
 });
 
 describe('firedCountOrTime', () => {
@@ -225,6 +227,13 @@ describe('generateQuestion', () => {
     expect(Date.parse(generation?.requestedAt ?? '')).not.toBeNaN();
     expect(JSON.stringify(generation)).not.toMatch(/key|token|secret/i);
   });
+
+  it('hands out no Question that is not in the database', async () => {
+    db.isLosing = true;
+    await expect(
+      generateQuestion(makeExchange(), conversation(1), fakeComplete()),
+    ).rejects.toThrow('message saved-1 was saved but could not be read back');
+  });
 });
 
 describe('respondToParticipant', () => {
@@ -289,13 +298,21 @@ describe('respondToParticipant', () => {
         : outcome('Anything else?'),
     ) as unknown as Complete;
 
-    await respondToParticipant(exchange, conversation(2), complete);
+    await respondToParticipant(exchange, conversation(1), complete);
 
     expect(calls(complete).map(({ type }) => type)).toEqual([
       'ArtificialEvaluator',
       'ArtificialAssistant',
       'ArtificialEvaluator',
     ]);
+    // what the Evaluator reads, before and after
+    const { calls: asked } = vi.mocked(complete).mock;
+    const before =
+      'Conversation: Assistant: message q0\n\nParticipant: message r1\n\n';
+    expect(asked[0][1].at(-1)?.content).toBe(before);
+    expect(asked[2][1].at(-1)?.content).toBe(
+      `${before}Assistant: Anything else?\n\n`,
+    );
     expect(db.updates).toHaveLength(1);
     expect(db.updates[0].values).toMatchObject({
       completedBy: TriggerKind.Criterion,
@@ -334,6 +351,29 @@ describe('respondToParticipant', () => {
     expect(db.updates[0].values).toMatchObject({
       completedBy: TriggerKind.Criterion,
     });
+  });
+
+  it('goes on without criteria, or if nobody can judge them', async () => {
+    const nobody = { id: 't1', criteria: 'It is over.' };
+    for (const triggers of [
+      [],
+      [nobody],
+      // of the evaluator, only the id is known
+      [{ ...nobody, evaluator: 'ev1' }],
+    ]) {
+      const complete = fakeComplete('Yes');
+      const exchange = makeExchange({ triggers });
+      const question = await respondToParticipant(
+        exchange,
+        conversation(1),
+        complete,
+      );
+      expect(question?.content).toBe('Could you tell me more?');
+      expect(calls(complete).map(({ type }) => type)).toEqual([
+        'ArtificialAssistant',
+      ]);
+      expect(exchange.completed).toBe(false);
+    }
   });
 
   it('asks no model in an Exchange without an Interviewer', async () => {

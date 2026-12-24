@@ -21,7 +21,7 @@ export type SenderLike =
   | undefined;
 
 export type MessageLike = {
-  id?: string;
+  id: string;
   content: string;
   sender: SenderLike;
   createdAt?: Date | string | null;
@@ -42,12 +42,9 @@ export type ExchangeLike = {
   } | null;
 };
 
-const senderType = (sender: SenderLike): string | undefined =>
-  sender && typeof sender === 'object' ? sender.type : undefined;
-
 /** Only the cue of an Exchange without an Interviewer has no sender. */
-export const isFromAssistant = (message: MessageLike): boolean =>
-  !message.sender || isAssistant(senderType(message.sender) ?? '');
+export const isFromAssistant = ({ sender }: MessageLike): boolean =>
+  !sender || (typeof sender === 'object' && isAssistant(sender.type));
 
 /**
  * The five QuIET prompt layers for a call made in the given Exchange:
@@ -64,11 +61,9 @@ export function layersForExchange(exchange: ExchangeLike): PromptLayers {
   };
 }
 
-const time = (value: MessageLike['createdAt']): number => {
-  if (!value) return 0;
-  const millis = new Date(value).getTime();
-  return Number.isNaN(millis) ? 0 : millis;
-};
+/** When a message was sent, or 0 if nobody knows. */
+const time = ({ createdAt }: MessageLike): number =>
+  new Date(createdAt ?? NaN).getTime() || 0;
 
 /**
  * Orders messages by creation time. The sort is stable, so messages created
@@ -76,7 +71,7 @@ const time = (value: MessageLike['createdAt']): number => {
  * them (insertion order), as in the version of the app used in the study.
  */
 export function chronological<T extends MessageLike>(messages: T[]): T[] {
-  return [...messages].sort((a, b) => time(a.createdAt) - time(b.createdAt));
+  return [...messages].sort((a, b) => time(a) - time(b));
 }
 
 /** The conversation history of an Exchange in the chat format of LLM APIs. */
@@ -111,9 +106,7 @@ export function prepareQuestionCall(
   return {
     messages: composeMessages(layers, toChatHistory(ordered)),
     layers: orderedLayers(layers),
-    historyMessageIds: ordered
-      .map((message) => message.id)
-      .filter((id): id is string => typeof id === 'string'),
+    historyMessageIds: ordered.map(({ id }) => id),
   };
 }
 

@@ -54,9 +54,8 @@ export async function instantiateInteraction(
   log.debug(`saved interaction ${savedInteraction.id}`);
 
   // saved from last to first, so that each Exchange can point to the next
-  const links = _.orderBy(template.exchangeTemplates ?? [], 'order', 'desc');
-  const savedExchanges: Exchange[] = [];
-  for (const link of links) {
+  let next: Exchange | undefined;
+  for (const link of _.orderBy(template.exchangeTemplates, 'order', 'desc')) {
     const exchangeTemplate = link.exchangeTemplate;
     const exchange = new Exchange();
     exchange.template = exchangeTemplate;
@@ -79,27 +78,24 @@ export async function instantiateInteraction(
       exchangeTemplate.participantInstructionsOnHardComplete;
     exchange.interaction = savedInteraction;
     exchange.email = email;
-    const next = savedExchanges[savedExchanges.length - 1];
     if (next) {
       exchange.next = next.id;
     }
-    const savedExchange = await manager.save(exchange);
-    savedExchanges.push(savedExchange);
+    next = await manager.save(exchange);
 
     // todo: create the cue when the Exchange starts (its createdAt is now
     // the time the Interaction was created)
     if (exchange.cue) {
       const message = new Message();
-      message.exchange = savedExchange;
+      message.exchange = next;
       message.content = exchange.cue;
       message.sender = exchange.assistant;
       await manager.save(message);
     }
   }
 
-  if (savedExchanges.length) {
-    savedInteraction.currentExchange =
-      savedExchanges[savedExchanges.length - 1].id;
+  if (next) {
+    savedInteraction.currentExchange = next.id;
   }
   return manager.save(savedInteraction);
 }
@@ -128,8 +124,7 @@ export async function addParticipantsToExperiment(
   participantIds: string[],
   email: string,
 ): Promise<number> {
-  // without its eager Interactions: saving an Experiment with a stale list
-  // of Interactions would detach the ones created here
+  // without its Interactions, which can be many
   const experiment = await manager.findOne(Experiment, {
     where: { id: experimentId },
     relations: {
@@ -141,9 +136,7 @@ export async function addParticipantsToExperiment(
   if (!experiment) {
     throw new Error('Experiment not found.');
   }
-  const existing = new Set(
-    (experiment.participants ?? []).map((agent) => agent.id),
-  );
+  const existing = new Set(_.map(experiment.participants, 'id'));
   const newIds = [...new Set(participantIds)].filter((id) => !existing.has(id));
   if (!newIds.length) {
     return 0;
@@ -157,11 +150,7 @@ export async function addParticipantsToExperiment(
   }
 
   const templates: { template: InteractionTemplate; order: number }[] = [];
-  for (const link of _.orderBy(
-    experiment.interactionTemplates ?? [],
-    'order',
-    'asc',
-  )) {
+  for (const link of _.sortBy(experiment.interactionTemplates, 'order')) {
     if (!link.interactionTemplate?.id) continue;
     const template = await loadInteractionTemplate(
       manager,

@@ -4,7 +4,6 @@ import { CHECK_EXCHANGE_TRIGGERS_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
-import log from 'electron-log/main';
 
 import { IpcChannel } from '../../interfaces/IpcChannel';
 import {
@@ -33,19 +32,17 @@ export class CheckExchangeTriggersChannel implements IpcChannel {
   ): Promise<void> {
     const { responseChannel } = request;
 
-    const id = request?.params?.id;
+    const id = request.params?.id;
     const exchange = id ? await loadExchange(id) : null;
     if (!exchange) {
       event.sender.send(responseChannel, { error: 'Exchange not found' });
       return;
     }
 
-    if (!exchange.completed) {
-      const fired = firedCountOrTime(exchange, await loadMessages(exchange.id));
-      if (fired) {
-        log.debug(`exchange ${exchange.id}: ${fired} trigger fired`);
-        await completeExchange(exchange, fired);
-      }
+    const fired = firedCountOrTime(exchange, await loadMessages(exchange.id));
+    if (fired) {
+      // one that is over stays as it ended
+      await completeExchange(exchange, fired);
     }
 
     const updated = await loadExchange(exchange.id);
