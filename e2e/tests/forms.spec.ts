@@ -124,25 +124,16 @@ test(
         ? verdicts.shift() ?? NOT_MET
         : fixedQuestion(n);
 
-    await knownBug(
-      'nothing-to-choose',
-      async () => {
-        const { protocol } = await buildInForms(app, BY_HAND, [participant]);
-        const held: HeldInteraction[] = [];
-        for (const interaction of protocol.interactions) {
-          held.push(
-            await holdInteraction(app, persona, participant, interaction),
-          );
-        }
-        expect(verdicts).toEqual([]);
-        expectPrompts(protocol, participant, held);
-        const [stored, ...others] = await sessionsInDatabase(app.database);
-        expect(others).toEqual([]);
-        expectSession(protocol, participant, held, stored);
-      },
-      // the list of evaluators was last opened before this one was made
-      /the option "Evaluator 1\.1\.2" of "Evaluator"/,
-    );
+    const { protocol } = await buildInForms(app, BY_HAND, [participant]);
+    const held: HeldInteraction[] = [];
+    for (const interaction of protocol.interactions) {
+      held.push(await holdInteraction(app, persona, participant, interaction));
+    }
+    expect(verdicts).toEqual([]);
+    expectPrompts(protocol, participant, held);
+    const [stored, ...others] = await sessionsInDatabase(app.database);
+    expect(others).toEqual([]);
+    expectSession(protocol, participant, held, stored);
     await app.takeErrors();
   },
 );

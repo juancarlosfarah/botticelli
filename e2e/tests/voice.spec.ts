@@ -261,11 +261,8 @@ test.describe('with everything that voice input needs', () => {
       app.transcripts({ error: 'error: failed to read the audio' });
       await sendButton(app).click();
       await expect.poll(() => app.voiceCalls.length).toBe(2);
-      await knownBug('voice-failure-silent', () =>
-        expect(app.page.getByRole('alert')).toContainText(
-          'could not be turned into text',
-          { timeout: 2_000 },
-        ),
+      await expect(app.page.getByRole('alert')).toContainText(
+        'could not be turned into text',
       );
       // nothing is lost: it can be sent again
       await expect(unsent(app)).toHaveCount(1);
@@ -289,11 +286,8 @@ test.describe('with everything that voice input needs', () => {
           );
       });
       await recordButton(app).click();
-      await knownBug('voice-failure-silent', () =>
-        expect(app.page.getByRole('alert')).toContainText(
-          'microphone could not be used',
-          { timeout: 2_000 },
-        ),
+      await expect(app.page.getByRole('alert')).toContainText(
+        'microphone could not be used',
       );
       await expect(app.page.getByText('Click to record')).toBeVisible();
     },
@@ -308,11 +302,8 @@ test(
     await record(app);
     await sendButton(app).click();
     await expect.poll(() => app.log).toContain('Voice input is not set up');
-    await knownBug('voice-failure-silent', () =>
-      expect(app.page.getByRole('alert')).toContainText(
-        'could not be turned into text',
-        { timeout: 2_000 },
-      ),
+    await expect(app.page.getByRole('alert')).toContainText(
+      'could not be turned into text',
     );
     await expect(unsent(app)).toHaveCount(1);
     expect(app.model.chats).toEqual([]);

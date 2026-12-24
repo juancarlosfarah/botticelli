@@ -119,9 +119,7 @@ test(
 
     await choose(app, 'Help', 'Learn More');
     await expect.poll(() => app.noted().opened).toHaveLength(1);
-    await knownBug('menu-says-something-else', () =>
-      expect(app.noted().opened[0]).toMatch(/botticelli/i),
-    );
+    expect(app.noted().opened[0]).toMatch(/botticelli/i);
 
     const inPage = <T>(
       what: (contents: Electron.WebContents) => T,
