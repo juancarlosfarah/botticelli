@@ -34,10 +34,11 @@ const PACKED = path.join(REPOSITORY, 'e2e', '.build', 'packed');
 /** Where the packed copy has its program, and where everything else. */
 export function packedApp(): { program: string; resources: string } {
   const name = 'botticelli-e2e';
+  // electron-builder makes the app's icon in a hidden folder beside it
   const folder = fs.existsSync(PACKED)
     ? fs
         .readdirSync(PACKED, { withFileTypes: true })
-        .find((entry) => entry.isDirectory())
+        .find((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
     : undefined;
   if (!folder) {
     throw new Error('Pack the app first: node e2e/run.mjs --parts=build,pack');
