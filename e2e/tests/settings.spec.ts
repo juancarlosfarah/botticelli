@@ -150,6 +150,43 @@ test(
 );
 
 test(
+  'a default model that has lost the address of its server',
+  { annotation: covers('settings/edit/no-address') },
+  async ({ app }) => {
+    const model = { provider: 'openai-compatible', model: 'simulated-small' };
+    const save = async (baseUrl: string): Promise<void> => {
+      await field(app, 'Base URL').fill(baseUrl);
+      await button(app, 'Save').click();
+      await expect(main(app)).toContainText(
+        `OpenAI-compatible (${baseUrl}) · simulated-small`,
+      );
+      const { defaultModel } = (await settingOf(app, RESEARCHER)) as {
+        defaultModel: string;
+      };
+      expect(JSON.parse(defaultModel)).toMatchObject({ ...model, baseUrl });
+    };
+    await signIn(app);
+    await goTo(app, '/settings/edit');
+    await fillModel(app, model);
+    await save('http://localhost:1234/v1');
+
+    // nobody can store this, but a file can be damaged
+    await app.database.change(
+      "UPDATE setting SET defaultModel = json_remove(defaultModel, '$.baseUrl')",
+    );
+    await app.reload();
+    await signIn(app);
+    await goTo(app, '/settings');
+    await expect(main(app)).toContainText(
+      'OpenAI-compatible · simulated-small',
+    );
+    await goTo(app, '/settings/edit');
+    await expect(field(app, 'Base URL')).toHaveValue('');
+    await save('http://localhost:5678/v1');
+  },
+);
+
+test(
   'the language of the interface',
   {
     annotation: covers(
@@ -597,6 +634,7 @@ test(
   {
     annotation: covers(
       'settings/keys/own-servers',
+      'settings/keys/own-server-again',
       'settings/model/no-key',
       'settings/model/not-now',
     ),
@@ -634,18 +672,16 @@ test(
     const servers = [
       { server: model, apiKey: 'sk-one-0123456789' },
       { server: second, apiKey: 'sk-two-0123456789' },
-    ];
+    ].map((own) => ({ ...own, baseUrl: own.server.compatibleBaseUrl }));
     try {
-      for (const { server, apiKey } of servers) {
-        await set(server.compatibleBaseUrl, apiKey);
+      for (const { baseUrl, apiKey } of servers) {
+        await set(baseUrl, apiKey);
         await button(app, 'Save').click();
-        await expect(row(app, server.compatibleBaseUrl)).toContainText('Saved');
+        await expect(row(app, baseUrl)).toContainText('Saved');
       }
-      for (const { server, apiKey } of servers) {
-        await ask(app, 'llm:connection:test', {
-          provider: 'openai-compatible',
-          baseUrl: server.compatibleBaseUrl,
-        });
+      for (const { server, baseUrl, apiKey } of servers) {
+        const provider = 'openai-compatible';
+        await ask(app, 'llm:connection:test', { provider, baseUrl });
         expect(server.calls[server.calls.length - 1].headers).toMatchObject({
           authorization: `Bearer ${apiKey}`,
         });
@@ -653,6 +689,25 @@ test(
     } finally {
       await second.stop();
     }
+    await goTo(app, '/setup');
+    for (const { baseUrl } of servers) {
+      await expect(main(app)).toContainText(`OpenAI-compatible (${baseUrl})`);
+    }
+    // each has a form of its own, whatever new agents start with
+    const expectForm = async (): Promise<void> => {
+      await goTo(app, '/settings/language-models');
+      await row(app, model.compatibleBaseUrl)
+        .getByRole('button', { name: 'Replace key' })
+        .click();
+      await expect(field(app, 'Base URL')).toHaveValue(model.compatibleBaseUrl);
+    };
+    await expectForm();
+    const defaultModel = { provider: 'openai', model: 'simulated-large' };
+    await ask(app, 'setting:patch:one', { email: RESEARCHER, defaultModel });
+    await app.reload();
+    await signIn(app);
+    await expectForm();
+    await goTo(app, '/settings/language-models');
     await answerQuestion(app, true);
     await other.getByRole('button', { name: 'Remove key' }).click();
     await expect(other).toHaveCount(0);
@@ -849,8 +904,11 @@ for (const installed of [true, false]) {
 
 // ---------------------------------------------------------- the set-up page
 
-const MODEL_PATH =
-  '/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin';
+const MODEL = {
+  path: '/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin',
+  bytes: 147_951_465,
+  sha256: '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe',
+};
 
 test(
   'the set-up page says what is ready and what is missing',
@@ -891,7 +949,7 @@ test.describe('with the programs for voice input', () => {
         'speech recognition model (148 MB)',
       );
       let finish = (): void => undefined;
-      app.files.content.set(MODEL_PATH, (answer) => {
+      app.files.content.set(MODEL.path, (answer) => {
         answer.writeHead(200);
         answer.write(Buffer.alloc(74_000_000));
         // the app tells how far it is each time something arrives, but at
@@ -911,17 +969,94 @@ test.describe('with the programs for voice input', () => {
       // the connection ends too early
       finish();
       await expect(status(app)).toContainText('The download stopped early');
-      await expect(button(app, 'Download the model')).toBeVisible();
 
-      // once the model is there, everything is ready
-      fs.writeFileSync(path.join(app.userData, 'models/ggml-base.bin'), '');
+      // now all of it arrives. It is not the model, so its checksum has to be
+      // taken for that of the model
+      const models = path.join(app.userData, 'models');
+      expect(fs.readdirSync(models)).toEqual([]);
+      app.files.content.set(MODEL.path, (answer) =>
+        answer.writeHead(200).end(Buffer.alloc(MODEL.bytes)),
+      );
+      await app.electron.evaluate((_electron, sha256) => {
+        const { __botticelliE2E: state } = globalThis as unknown as {
+          __botticelliE2E: { appRequire: NodeRequire };
+        };
+        const crypto = state.appRequire('crypto');
+        const { createHash } = crypto;
+        crypto.createHash = (name: string): unknown =>
+          Object.assign(createHash(name), { digest: () => sha256 });
+      }, MODEL.sha256);
+      await button(app, 'Download the model').click();
+      await expect(main(app)).toContainText('Voice input is ready.', {
+        timeout: 60_000,
+      });
+      await expect(status(app)).toHaveCount(0);
+      await expect(button(app, 'Download the model')).toHaveCount(0);
+      expect(fs.readdirSync(models)).toEqual(['ggml-base.bin']);
+      expect(fs.statSync(path.join(models, 'ggml-base.bin')).size).toBe(
+        MODEL.bytes,
+      );
       await goTo(app, '/home');
       await goTo(app, '/setup');
       await expect(main(app)).toContainText('Voice input is ready.');
-      await expect(button(app, 'Download the model')).toHaveCount(0);
     },
   );
 });
+
+for (const [there, missing] of [
+  ['ffmpeg', 'whisper.cpp'],
+  ['whisper-cli', 'ffmpeg'],
+]) {
+  test.describe(`with ${there} alone`, () => {
+    test.use({ appOptions: { voice: { programs: [there] } } });
+
+    test(
+      `the set-up page says that ${missing} is missing`,
+      { annotation: covers('settings/setup/one-program') },
+      async ({ app }) => {
+        await signIn(app);
+        await expect(main(app)).toContainText(
+          `This copy of Botticelli does not include ${missing}, so voice input is unavailable here.`,
+        );
+        await expect(button(app, 'Download the model')).toHaveCount(0);
+      },
+    );
+  });
+}
+
+test(
+  'the set-up page says what it could not find out, and what it could not do',
+  { annotation: covers('settings/setup/failed') },
+  async ({ app }) => {
+    await signIn(app);
+    await expect(heading(app)).toHaveText('Set up Botticelli');
+    const toggle = field(app, 'Check for updates when Botticelli starts');
+    const unblock = block(app, 'preferences.json.tmp');
+    await expect(toggle).toBeChecked({ checked: false });
+    await toggle.click();
+    await expect(status(app)).toContainText('EISDIR');
+    // it shows what is stored
+    await expect(toggle).not.toBeChecked();
+    unblock();
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect(status(app)).toHaveCount(0);
+
+    await refuse(app, 'updates:check', 'Nobody knows.');
+    await button(app, 'Check now').click();
+    await expect(status(app)).toHaveText('Nobody knows.');
+
+    await refuse(app, 'voice:status', 'Nobody has looked.');
+    await refuse(app, 'updates:status', 'Nobody has asked.');
+    await goTo(app, '/home');
+    await expect(main(app)).toContainText('Welcome to Botticelli');
+    await goTo(app, '/setup');
+    await expect(status(app)).toHaveText([
+      'Nobody has looked.',
+      'Nobody has asked.',
+    ]);
+  },
+);
 
 // ------------------------------------------------------------------ updates
 
@@ -934,11 +1069,9 @@ test(
       'settings/updates/asked',
       'settings/updates/failed',
       'settings/updates/switch',
-      'settings/updates/download-page',
     ),
   },
   async ({ app }) => {
-    test.skip(process.platform === 'win32', 'Windows installs updates itself');
     await signIn(app);
     await expect(heading(app)).toHaveText('Set up Botticelli');
     await button(app, 'Check now').click();
@@ -958,12 +1091,6 @@ test(
     await expect(main(app)).toContainText(
       `${NEWS} You have ${currentVersion}.`,
     );
-    await button(app, 'Open the download page').click();
-    await expect
-      .poll(() => app.noted().opened)
-      .toEqual([
-        'https://github.com/juancarlosfarah/botticelli/releases/tag/v99.0.0',
-      ]);
 
     // the switch is stored for the next start
     const toggle = field(app, 'Check for updates when Botticelli starts');
@@ -978,6 +1105,23 @@ test(
     await toggle.click();
     await expect(toggle).not.toBeChecked();
     expect(stored()).toEqual({ checkForUpdates: false });
+  },
+);
+
+test(
+  'a copy that cannot install an update opens the page of the new version',
+  { annotation: covers('settings/updates/download-page') },
+  async ({ app }) => {
+    test.skip(process.platform === 'win32', 'Windows installs updates itself');
+    publish(app, '99.0.0');
+    await signIn(app);
+    await button(app, 'Check now').click();
+    await button(app, 'Open the download page').click();
+    await expect
+      .poll(() => app.noted().opened)
+      .toEqual([
+        'https://github.com/juancarlosfarah/botticelli/releases/tag/v99.0.0',
+      ]);
   },
 );
 

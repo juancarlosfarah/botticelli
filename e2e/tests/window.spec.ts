@@ -175,6 +175,31 @@ test.describe('a copy that runs from the source code', () => {
 });
 
 test(
+  'while it is being developed, the app shows the page of the development server',
+  { annotation: covers('window/frame/development') },
+  async () => {
+    const page = '<!doctype html><div id="root"><h1>From the server</h1></div>';
+    const server = await Files.start({ '/': page });
+    const app = await App.start({
+      installed: false,
+      env: { ELECTRON_RENDERER_URL: server.url },
+      settings: { expectedHosts: ['clients2.google.com'] },
+    });
+    try {
+      await expect(app.page.getByRole('heading')).toHaveText('From the server');
+      // the log says why the window is empty
+      await server.stop();
+      await app.reload().catch(() => undefined);
+      await expect
+        .poll(() => app.log)
+        .toMatch(/\[LOAD FAIL\] Code -\d+ on http:.*ERR_CONNECTION_REFUSED/);
+    } finally {
+      await app.dispose();
+    }
+  },
+);
+
+test(
   'a language chosen in the menu',
   {
     annotation: covers(
@@ -219,6 +244,25 @@ test(
       .toContain('File');
     await choose(app, 'Language', 'Français');
     await expect(heading).toHaveText('Paramètres');
+  },
+);
+
+test(
+  'a language chosen before anybody has signed in',
+  { annotation: covers('settings/language/signed-out') },
+  async ({ app }) => {
+    await choose(app, 'Language', 'Français');
+    await expect(
+      app.page.getByRole('button', { name: 'Connexion' }),
+    ).toBeVisible();
+    // it is nobody's choice yet
+    expect(await app.database.all('SELECT * FROM setting')).toEqual([]);
+    await signIn(app);
+    await goTo(app, '/settings');
+    await expect(main(app).getByRole('heading', { level: 2 })).toHaveText(
+      'Paramètres',
+    );
+    expect(await app.takeErrors()).toEqual([]);
   },
 );
 
