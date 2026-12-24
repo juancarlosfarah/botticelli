@@ -2571,7 +2571,8 @@
             "normal": "The model that new Interviewers and evaluators start with is stored with its parameters, and fills in their forms.",
             "reset": "\"Reset to Default Settings\" takes it back.",
             "own": "Each researcher has settings of their own.",
-            "wrong-address": "An address that is no web address is refused, and the page says so."
+            "wrong-address": "An address that is no web address is refused, and the page says so.",
+            "no-address": "If the stored model has lost the address of its server, the page opens, and one can enter it again."
           }
         },
         {
@@ -2591,6 +2592,7 @@
             "interview": "Participants read their screens in the chosen language.",
             "afterwards": "After an interview, the language is still the one that was chosen.",
             "meanwhile": "A language that is chosen in the menu during an interview shows at once.",
+            "signed-out": "A language that is chosen before anybody has signed in shows at once, and is still there after signing in.",
             "translated": "Every text of the interface exists in every language.",
             "pages": "No page shows English texts if another language is chosen.",
             "answers": "What the main process says is in the chosen language, too, with what a provider said as it is."
@@ -2617,7 +2619,8 @@
             "environment": "A copy that runs from source takes keys from the environment as well.",
             "environment-installed": "An installed copy does not.",
             "not-removed": "If a key cannot be removed, the page says why, and the key is still there.",
-            "no-answer": "If the system does not say whether it has a secure storage, the pages can be used all the same."
+            "no-answer": "If the system does not say whether it has a secure storage, the pages can be used all the same.",
+            "own-server-again": "Each of them has a form of its own, with its address filled in, whatever new agents start with."
           }
         },
         {
@@ -2645,7 +2648,9 @@
             "come-back": "The download goes on without the page. After coming back, the page says how far it is, and how it ended.",
             "cut-short": "A file that holds only a part of the model counts as none.",
             "ready": "Once everything is there, it says that voice input is ready.",
-            "from-source": "A copy that runs from source says that it does not look for updates, and does not."
+            "from-source": "A copy that runs from source says that it does not look for updates, and does not.",
+            "failed": "The page says what it could not find out, and what it could not do.",
+            "one-program": "If only one of the two programs is missing, it names that one."
           }
         },
         {
@@ -2731,7 +2736,8 @@
             "second-copy": "If the app is started twice, the second one shows the window of the first, also if that was minimized, and ends.",
             "crash": "If the page crashes, it is loaded again, and the interview goes on.",
             "crash-loop": "If it crashes again at once, it is not loaded over and over.",
-            "crash-again": "It is loaded again when somebody starts the app again."
+            "crash-again": "It is loaded again when somebody starts the app again.",
+            "development": "While the app is being developed, it shows the page of the development server. If that is gone, the log says so."
           },
           "only": {
             "closed-at-once": "macOS"
