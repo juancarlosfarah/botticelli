@@ -810,6 +810,12 @@ test.describe('voice input', () => {
           expect(reply).toMatchObject({ error: 'Transcription failed' });
           expect(app.voiceCalls).toHaveLength(length);
         },
+        'wrong-id': refuses(understand, {
+          audioId: '../other',
+          blobPath: 'other.webm',
+          exchangeId: NOTHING,
+          participantId: NOTHING,
+        }),
         async missing(app) {
           const { reply } = await app.send(understand, {
             audioId: NOTHING,
@@ -1097,10 +1103,11 @@ test(
   'every channel that the interface may use is answered',
   { annotation: covers('channels/all/answered') },
   async ({ sharedApp }) => {
-    const names = await listening(sharedApp);
-    expect(
-      [...REQUEST_CHANNELS].filter((name) => !names.includes(name)),
-    ).toEqual([]);
+    // `electron-log` has a channel of its own, and Electron listens to errors
+    const names = (await listening(sharedApp)).filter(
+      (name) => name !== 'error' && !name.startsWith('__ELECTRON_LOG'),
+    );
+    expect(names.sort()).toEqual([...REQUEST_CHANNELS].sort());
   },
 );
 

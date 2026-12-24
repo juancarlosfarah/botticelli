@@ -1182,7 +1182,8 @@
           "cases": {
             "normal": "Every entry leads to its page.",
             "groups": "Groups close and open.",
-            "narrow-window": "In a narrow window, the sidebar comes and goes when it is called."
+            "narrow-window": "In a narrow window, the sidebar comes and goes when it is called.",
+            "keyboard": "In a narrow window, the button that calls the sidebar also sends it away."
           }
         },
         {
@@ -1201,6 +1202,15 @@
           "cases": {
             "normal": "The box at the top selects all entries or none, and says whether some are selected.",
             "empty": "It is not ticked when there is nothing to select."
+          }
+        },
+        {
+          "id": "back",
+          "name": "The button \"Back\"",
+          "source": "src/renderer/src/components/experiment/EditExperiment.tsx",
+          "cases": {
+            "pages": "On every page and form of something that is set up, it leads to where one came from. What was typed is not stored.",
+            "settings": "The same on the pages for settings and keys. Before anybody has signed in, it leads nowhere."
           }
         },
         {
@@ -1250,7 +1260,8 @@
             "normal": "It stores everything that it is given.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-email": "Without an e-mail address: nothing is stored.",
-            "wrong-email": "With something that is no e-mail address: nothing is stored."
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -1272,7 +1283,8 @@
             "normal": "It changes what it is told to change, and nothing else.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without an id: nothing changes.",
-            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -1304,7 +1316,8 @@
             "normal": "It stores everything that it is given.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-email": "Without an e-mail address: nothing is stored.",
-            "wrong-email": "With something that is no e-mail address: nothing is stored."
+            "wrong-email": "With something that is no e-mail address: nothing is stored.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -1326,7 +1339,8 @@
             "normal": "It changes what it is told to change, and nothing else.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without an id: nothing changes.",
-            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made."
+            "unknown-id": "With the id of something that does not exist: nothing changes, and nothing new is made.",
+            "wrong-model": "With a provider, an address or parameters that cannot be used: nothing is stored, and the answer says why."
           }
         },
         {
@@ -2173,7 +2187,8 @@
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without a recording: it answers, and does nothing.",
             "outside": "Files outside the folder for recordings are not read.",
-            "missing": "With a recording that does not exist: it says so."
+            "missing": "With a recording that does not exist: it says so.",
+            "wrong-id": "With something that is no id of a recording: it does nothing."
           }
         },
         {
@@ -2272,7 +2287,7 @@
             ]
           },
           "cases": {
-            "answered": "Every channel that the interface may use is answered.",
+            "answered": "Every channel that the interface may use is answered, and no other one.",
             "failed": "If a request fails, the interface hears why. Neither the answer nor the log holds what was to be stored.",
             "window-gone": "If the window is closed before the answer comes, nothing goes wrong.",
             "others": "The interface can neither send nor listen on any other channel.",
