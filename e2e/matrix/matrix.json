@@ -511,7 +511,13 @@
             "schema": "Each file fits the JSON Schema that comes with the documentation.",
             "screen": "The dialog starts with the configuration only. With conversations, it suggests codes instead of names, and warns about their content.",
             "canceled": "If no file is chosen, nothing is saved or said.",
-            "failed": "If the file cannot be saved, the app says why."
+            "failed": "If the file cannot be saved, the app says why.",
+            "nothing-to-judge": "A criterion without instructions or without an evaluator, as earlier versions could store it, is left out. The app would refuse a file with one."
+          },
+          "unitTests": {
+            "nothing-to-judge": [
+              "src/main/experimentFile/experimentFile.test.ts › buildExperimentFile leaves out criteria that nobody can judge"
+            ]
           }
         },
         {
@@ -761,7 +767,8 @@
             "no-name": "A name is needed: without one, the form says so and stores nothing.",
             "not-saved": "If it cannot be stored, the form says why and keeps what was filled in.",
             "twice": "A double click on \"Save\" stores one.",
-            "without-an-evaluator": "Without an evaluator, the form asks for one and stores nothing."
+            "without-an-evaluator": "Without an evaluator, the form asks for one and stores nothing.",
+            "without-instructions": "Without instructions, there is nothing to judge: the form asks for them and stores nothing."
           }
         },
         {

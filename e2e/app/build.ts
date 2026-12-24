@@ -57,9 +57,14 @@ export async function makeNeeded(app: App, { id }: Kind): Promise<void> {
   if (id === 'triggers') await make.evaluator(app, JUDGE);
 }
 
-/** Chooses it in the form. */
+/** Chooses it in the form, and fills in what else has to be there. */
 export async function chooseNeeded(app: App, { id }: Kind): Promise<void> {
-  if (id === 'triggers') await choose(app, 'Evaluator', JUDGE);
+  if (id !== 'triggers') return;
+  await choose(app, 'Evaluator', JUDGE);
+  const instructions = field(app, 'Instructions');
+  if (!(await instructions.inputValue())) {
+    await instructions.fill('Has this been said?');
+  }
 }
 
 type Texts = Record<string, string | undefined>;
