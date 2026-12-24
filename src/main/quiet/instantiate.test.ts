@@ -9,6 +9,7 @@ import { Experiment } from '../entity/Experiment';
 import { Interaction } from '../entity/Interaction';
 import { InteractionTemplate } from '../entity/InteractionTemplate';
 import { Message } from '../entity/Message';
+import { Simulation } from '../entity/Simulation';
 import {
   addParticipantsToExperiment,
   instantiateInteraction,
@@ -155,6 +156,35 @@ describe('instantiateInteraction', () => {
       ['Cue 1', interviewer],
     ]);
   });
+
+  it('makes one for a Simulation, too', async () => {
+    const simulation = Object.assign(new Simulation(), { id: 'simulation' });
+    const interaction = await instantiateInteraction(fakeManager(), {
+      simulation,
+      template: template(),
+      order: 0,
+      participant: Object.assign(new Agent(), { id: 'participant' }),
+      email: 'researcher@example.org',
+    });
+    expect(interaction.simulation).toBe(simulation);
+    expect(interaction.experiment).toBeUndefined();
+  });
+
+  it('makes an Interaction without Exchanges, too', async () => {
+    const manager = fakeManager();
+    const empty = Object.assign(template(), { exchangeTemplates: undefined });
+    const interaction = await instantiateInteraction(manager, {
+      template: empty,
+      order: 0,
+      participant: Object.assign(new Agent(), { id: 'participant' }),
+      email: 'researcher@example.org',
+    });
+    expect(interaction.name).toBe('Main');
+    expect(interaction.currentExchange).toBeUndefined();
+    expect(interaction.experiment).toBeUndefined();
+    expect(interaction.simulation).toBeUndefined();
+    expect(new Set(manager.saved)).toEqual(new Set([interaction]));
+  });
 });
 
 describe('addParticipantsToExperiment', () => {
@@ -221,6 +251,34 @@ describe('addParticipantsToExperiment', () => {
     ).toBe(0);
     expect(manager.saved).toEqual([]);
     expect(manager.linked).toEqual([]);
+  });
+
+  it('adds the first ones to an Experiment, whatever it lacks', async () => {
+    const { manager, experiment } = setUp();
+    Object.assign(experiment, { participants: undefined });
+    const links = experiment.interactionTemplates;
+    const nothing = { order: 2, interactionTemplate: null };
+    const gone = { order: 3, interactionTemplate: { id: 'nowhere' } };
+    for (const [interactionTemplates, made] of [
+      [undefined, 0],
+      [[nothing, gone], 0],
+      [[nothing, gone, ...links], 2],
+    ] as const) {
+      manager.saved.length = 0;
+      Object.assign(experiment, { interactionTemplates });
+      expect(
+        await addParticipantsToExperiment(
+          manager,
+          'experiment',
+          ['new'],
+          'a@b.c',
+        ),
+      ).toBe(1);
+      const interactions = manager.saved.filter(
+        (item) => item instanceof Interaction,
+      );
+      expect(new Set(interactions).size).toBe(made);
+    }
   });
 
   it('refuses unknown experiments and participants', async () => {

@@ -44,22 +44,18 @@ export type ExchangeProgress = {
 };
 
 const positive = (value: number | null | undefined): number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+  Math.max(0, value ?? 0);
 
 const toMillis = (value: Date | string | number): number =>
   value instanceof Date ? value.getTime() : new Date(value).getTime();
 
 /** Milliseconds elapsed since the Exchange started, or null if it has not. */
-export function elapsedMs(progress: ExchangeProgress): number | null {
-  if (progress.startedAt === null || progress.startedAt === undefined) {
-    return null;
-  }
-  const started = toMillis(progress.startedAt);
-  if (Number.isNaN(started)) {
-    return null;
-  }
-  const now = progress.now === undefined ? Date.now() : toMillis(progress.now);
-  return Math.max(0, now - started);
+export function elapsedMs({
+  startedAt,
+  now = Date.now(),
+}: ExchangeProgress): number | null {
+  const started = toMillis(startedAt ?? NaN);
+  return Number.isNaN(started) ? null : Math.max(0, toMillis(now) - started);
 }
 
 /**
@@ -75,14 +71,7 @@ export function evaluateCountAndTime(
   if (afterReplies && progress.participantReplies >= afterReplies) {
     return TriggerKind.Replies;
   }
-  const afterSeconds = positive(settings.afterSeconds);
-  if (afterSeconds) {
-    const elapsed = elapsedMs(progress);
-    if (elapsed !== null && elapsed >= afterSeconds * 1000) {
-      return TriggerKind.Time;
-    }
-  }
-  return null;
+  return msUntilTimeTrigger(settings, progress) === 0 ? TriggerKind.Time : null;
 }
 
 /**
@@ -116,11 +105,5 @@ export function reachedHardLimit(
  * to answer "Yes" or "No"; this accepts "Yes", "yes.", "**Yes**" or
  * "Yes, the participant ..." and treats anything else as "No".
  */
-export function parseCriterionVerdict(
-  answer: string | null | undefined,
-): boolean {
-  if (typeof answer !== 'string') {
-    return false;
-  }
-  return /^[^a-z0-9]*yes\b/i.test(answer.trim());
-}
+export const parseCriterionVerdict = (answer: string): boolean =>
+  /^[^a-z0-9]*yes\b/i.test(answer);
