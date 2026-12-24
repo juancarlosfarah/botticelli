@@ -1,0 +1,177 @@
+[
+  {
+    "reason": "The entity loads this by itself (`eager`). The code names it all the same, so as not to depend on that.",
+    "faults": [
+      {
+        "file": "src/main/quiet/exchangeService.ts",
+        "code": "assistant: true,",
+        "replacement": "false"
+      },
+      {
+        "file": "src/main/quiet/exchangeService.ts",
+        "code": "triggers: { evaluator: true },",
+        "replacement": "{}"
+      },
+      {
+        "file": "src/main/quiet/exchangeService.ts",
+        "code": "triggers: { evaluator: true },",
+        "replacement": "false"
+      },
+      {
+        "file": "src/main/quiet/exchangeService.ts",
+        "code": "interaction: { experiment: true, participant: true },",
+        "replacement": "false"
+      },
+      {
+        "file": "src/main/quiet/exchangeService.ts",
+        "code": "relations: { sender: true },",
+        "replacement": "{}"
+      },
+      {
+        "file": "src/main/quiet/exchangeService.ts",
+        "code": "relations: { sender: true },",
+        "replacement": "false"
+      }
+    ]
+  },
+  {
+    "reason": "More is loaded than is needed, which only takes longer.",
+    "faults": [
+      {
+        "file": "src/main/channels/exchange/DeleteOneExchangeChannel.ts",
+        "code": "loadEagerRelations: false,",
+        "replacement": "true"
+      },
+      {
+        "file": "src/main/quiet/instantiate.ts",
+        "code": "loadEagerRelations: false,",
+        "replacement": "true"
+      },
+      {
+        "file": "src/main/quiet/progress.ts",
+        "code": "loadEagerRelations: false,",
+        "replacement": "true"
+      },
+      {
+        "file": "src/main/utils/recordings.ts",
+        "code": "(await AppDataSource.manager.find(Audio, { select: { id: true } })).map(",
+        "replacement": "{}"
+      },
+      {
+        "file": "src/main/utils/recordings.ts",
+        "code": "(await AppDataSource.manager.find(Audio, { select: { id: true } })).map(",
+        "replacement": "{}"
+      },
+      {
+        "file": "src/main/utils/recordings.ts",
+        "code": "(await AppDataSource.manager.find(Audio, { select: { id: true } })).map(",
+        "replacement": "false"
+      }
+    ]
+  },
+  {
+    "reason": "What is undefined is not stored, as if it had not been set.",
+    "faults": [
+      {
+        "file": "src/main/quiet/instantiate.ts",
+        "code": "if (experiment) interaction.experiment = experiment;",
+        "replacement": "true"
+      },
+      {
+        "file": "src/main/quiet/instantiate.ts",
+        "code": "if (simulation) interaction.simulation = simulation;",
+        "replacement": "true"
+      }
+    ]
+  },
+  {
+    "reason": "The list gets a text. A text has no type and no ID, so it is passed over like everything that the app does not know.",
+    "faults": [
+      {
+        "file": "src/main/llm/adapters/anthropic.ts",
+        "code": "const content = (response.content ?? [])",
+        "replacement": "[\"Stryker was here\"]"
+      },
+      {
+        "file": "src/main/llm/adapters/anthropic.ts",
+        "code": "return (response.data ?? [])",
+        "replacement": "[\"Stryker was here\"]"
+      },
+      {
+        "file": "src/main/llm/adapters/google.ts",
+        "code": "const content = (candidate?.content?.parts ?? [])",
+        "replacement": "[\"Stryker was here\"]"
+      },
+      {
+        "file": "src/main/llm/adapters/google.ts",
+        "code": "return (response.models ?? [])",
+        "replacement": "[\"Stryker was here\"]"
+      },
+      {
+        "file": "src/main/llm/adapters/openai.ts",
+        "code": "return (response.data ?? [])",
+        "replacement": "[\"Stryker was here\"]"
+      }
+    ]
+  },
+  {
+    "reason": "If only the ID of the sender is known, it has no type, and so it is no Interviewer either way.",
+    "faults": [
+      {
+        "file": "src/main/quiet/conversation.ts",
+        "code": "!sender || (typeof sender === 'object' && isAssistant(sender.type));",
+        "replacement": "true"
+      }
+    ]
+  },
+  {
+    "reason": "The function ends there, and answers nothing either way.",
+    "faults": [
+      {
+        "file": "src/main/experimentFile/buildExperimentFile.ts",
+        "code": "} catch {",
+        "replacement": "{}"
+      }
+    ]
+  },
+  {
+    "reason": "Without an encoding, the file is read as bytes. `JSON.parse` takes them for UTF-8, too.",
+    "faults": [
+      {
+        "file": "src/main/credentials/CredentialStore.ts",
+        "code": "raw = await fs.readFile(this.file, 'utf8');",
+        "replacement": "\"\""
+      }
+    ]
+  },
+  {
+    "reason": "An update without an ID changes nothing either way, as TypeORM then looks for the ID `NULL`. The code does not count on that, because its searches do the opposite.",
+    "faults": [
+      {
+        "file": "src/main/channels/exchange/DismissExchangeChannel.ts",
+        "code": "if (id) {",
+        "replacement": "true"
+      },
+      {
+        "file": "src/main/channels/exchange/StartExchangeChannel.ts",
+        "code": "if (id) {",
+        "replacement": "true"
+      },
+      {
+        "file": "src/main/channels/interaction/StartInteractionChannel.ts",
+        "code": "if (id) {",
+        "replacement": "true"
+      }
+    ]
+  },
+  {
+    "reason": "It does not matter what is encrypted to see how the system does it.",
+    "faults": [
+      {
+        "file": "src/main/credentials/index.ts",
+        "code": "const sample = await safeStorage.encryptStringAsync('sample');",
+        "replacement": "\"\""
+      }
+    ]
+  }
+]
