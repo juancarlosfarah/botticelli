@@ -837,7 +837,9 @@
           "cases": {
             "normal": "It shows every value as it is stored, as plain text.",
             "not-found": "It says so when there is no such thing.",
-            "choices": "It shows the provider and the model."
+            "choices": "It shows the provider and the model.",
+            "not-chosen": "An Interviewer from before providers could be chosen: the page says what it uses.",
+            "wrong-address": "If its server has an address that cannot be used, the page shows it, and the form asks for a better one."
           }
         },
         {

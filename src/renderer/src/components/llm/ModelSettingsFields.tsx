@@ -39,13 +39,9 @@ type ModelSettingsFieldsProps = {
   showParameters?: boolean;
 };
 
-const parseNumber = (value: string): number | undefined => {
-  if (value.trim() === '') {
-    return undefined;
-  }
-  const number = Number(value);
-  return Number.isFinite(number) ? number : undefined;
-};
+/** What a number field holds: the browser lets nothing else in. */
+const parseNumber = (value: string): number | undefined =>
+  value === '' ? undefined : Number(value);
 
 /** The settings with another provider, its suggested model and base URL. */
 export const withProvider = (
