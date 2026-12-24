@@ -21,7 +21,11 @@ Everything after the command goes to [Playwright](https://playwright.dev/docs/te
 yarn test:e2e -g "Brief"     # only the tests with this name
 E2E_SHOW=1 yarn test:e2e     # show the app's windows, which are invisible otherwise
 E2E_WORKERS=1 yarn test:e2e  # one app at a time, on a busy computer
+E2E_SLOW_DISK=300 yarn test:e2e  # each change of the database takes 300 ms longer
 ```
+
+Some things are stored only after they are on the screen. A test that does not wait for that passes most of the
+time, and fails every time on a slow disk.
 
 `node e2e/run.mjs --parts=e2e` runs one part alone: `build`, `pack`, `unit`, `e2e` or `report`.
 

@@ -46,11 +46,14 @@ test(
     await reply(app, 'And a bridge.');
     await doneButton(app).click();
     await expect.poll(() => texts(app)).toEqual([third.cue]);
-    expect(await storedExchanges(app)).toMatchObject([
-      { completedBy: 'replies', dismissed: true, messages: { length: 3 } },
-      { completedBy: 'replies', dismissed: true, messages: { length: 3 } },
-      { started: true, completed: false, dismissed: false },
-    ]);
+    // an Exchange starts once it is on the screen, so that is stored later
+    await expect
+      .poll(() => storedExchanges(app))
+      .toMatchObject([
+        { completedBy: 'replies', dismissed: true, messages: { length: 3 } },
+        { completedBy: 'replies', dismissed: true, messages: { length: 3 } },
+        { started: true, completed: false, dismissed: false },
+      ]);
     expect(first.cue).not.toBe(second.cue);
   },
 );
