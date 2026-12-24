@@ -113,6 +113,13 @@ Planned as 1.0.0, the first public release.
 - Experiment files with a byte order mark, as some editors on Windows write
   them, can be imported.
 - "Done" at the end of the set-up leads home: before, to an empty page.
+- Each recording is stored with the reply that it belongs to, and with its
+  text: before, one that had not been sent went with a later reply.
+- A recording is no longer lost if it is made while another one is being sent,
+  or if the microphone is unplugged.
+- Participants are told when their recording cannot be stored.
+- The download of the model for voice input stops if the disk is full: before,
+  it never ended.
 
 ### Removed
 
@@ -149,6 +156,10 @@ Planned as 1.0.0, the first public release.
   deleted interviews stayed in it until the space was needed. When this
   version opens a database for the first time, it writes it anew once, which
   erases what earlier versions had deleted.
+- The microphone goes off when a participant leaves in the middle of a
+  recording: before, it stayed on until the page was loaded again.
+- Recordings of participants, and the text files with what was understood, are
+  deleted with their interview: before, they stayed on the disk.
 
 ## Before 1.0.0
 
