@@ -3,28 +3,25 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@mui/joy';
 import Box from '@mui/joy/Box';
 import Typography from '@mui/joy/Typography';
 
+import { useRouteIds } from '../../utils/routeIds';
 import CustomBreadcrumbs from '../layout/CustomBreadcrumbs';
-import { selectCurrentUser } from '../user/UsersSlice';
 import { fetchTrigger, selectTriggerById } from './TriggersSlice';
 
 export default function Trigger(): ReactElement {
-  const { triggerId } = useParams();
+  const { triggerId } = useRouteIds<'triggerId'>();
   const dispatch = useDispatch();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const email = useSelector(selectCurrentUser);
 
   useEffect(() => {
-    if (triggerId && email) {
-      dispatch(fetchTrigger({ id: triggerId }));
-    }
-  }, [triggerId, email]);
+    dispatch(fetchTrigger({ id: triggerId }));
+  }, [triggerId]);
   const trigger = useSelector((state) => selectTriggerById(state, triggerId));
 
   if (!trigger) {

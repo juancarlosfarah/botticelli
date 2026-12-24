@@ -28,7 +28,7 @@ import Select from '@mui/joy/Select';
 import Textarea from '@mui/joy/Textarea';
 
 import SaveButton from '@renderer/components/common/SaveButton';
-import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
+import { useResearcher } from '@renderer/components/user/useResearcher';
 import { AppDispatch } from '@renderer/store';
 
 import {
@@ -44,7 +44,7 @@ import { saveNewSimulation } from './SimulationsSlice';
 const NewSimulation = (): ReactElement => {
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
 
   const navigate = useNavigate();
 
@@ -59,16 +59,8 @@ const NewSimulation = (): ReactElement => {
   const [participants, setParticipants] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!currentUser) {
-      navigate('/login');
-    }
-  }, [currentUser, navigate]);
-
-  useEffect(() => {
-    if (currentUser) {
-      dispatch(fetchAgents({ email: currentUser }));
-      dispatch(fetchInteractionTemplates({ email: currentUser }));
-    }
+    dispatch(fetchAgents({ email: currentUser }));
+    dispatch(fetchInteractionTemplates({ email: currentUser }));
   }, []);
 
   const handleNewSimulation = async (): Promise<void> => {

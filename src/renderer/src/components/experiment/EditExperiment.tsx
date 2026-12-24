@@ -3,7 +3,7 @@
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -20,6 +20,7 @@ import SaveButton from '@renderer/components/common/SaveButton';
 import { AppDispatch } from '@renderer/store';
 import { PromptLayer } from '@shared/quiet/promptLayers';
 
+import { useRouteIds } from '../../utils/routeIds';
 import {
   editExperiment,
   fetchExperiment,
@@ -27,14 +28,10 @@ import {
 } from './ExperimentsSlice';
 
 export default function EditExperiment(): ReactElement {
-  const { experimentId } = useParams();
+  const { experimentId } = useRouteIds<'experimentId'>();
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-
-  if (!experimentId) {
-    return <div>{t('Invalid Experiment ID')}</div>;
-  }
 
   const experiment = useSelector((state) =>
     selectExperimentById(state, experimentId),

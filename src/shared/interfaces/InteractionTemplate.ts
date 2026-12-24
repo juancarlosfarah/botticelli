@@ -26,7 +26,9 @@ export type PostOneInteractionTemplateParams = {
 
 export type PostOneInteractionTemplateResponse = InteractionTemplate;
 
-export type GetManyInteractionTemplatesResponse = InteractionTemplate[];
+export type GetManyInteractionTemplatesResponse = {
+  interactionTemplates: InteractionTemplate[];
+};
 
 export type GetOneInteractionTemplateResponse = InteractionTemplate;
 

@@ -58,25 +58,21 @@ export default function SetUp(): ReactElement {
   };
 
   useEffect(() => {
-    getProvidersStatus()
-      .then((status) =>
-        setProviders(
-          (status.providers ?? [])
-            .filter((provider) => provider.saved)
-            .map((provider) =>
-              provider.baseUrl
-                ? `${PROVIDER_LABELS[provider.provider]} (${provider.baseUrl})`
-                : PROVIDER_LABELS[provider.provider],
-            ),
-        ),
-      )
-      .catch(() => setProviders([]));
+    void getProvidersStatus().then((status) =>
+      setProviders(
+        (status.providers ?? [])
+          .filter((provider) => provider.saved)
+          .map((provider) =>
+            provider.baseUrl
+              ? `${PROVIDER_LABELS[provider.provider]} (${provider.baseUrl})`
+              : PROVIDER_LABELS[provider.provider],
+          ),
+      ),
+    );
     void refreshVoice();
-    getUpdatesStatus()
-      .then((status) =>
-        isFailure(status) ? setUpdatesError(status.error) : setUpdates(status),
-      )
-      .catch(() => undefined);
+    void getUpdatesStatus().then((status) =>
+      isFailure(status) ? setUpdatesError(status.error) : setUpdates(status),
+    );
     const stopProgress = onVoiceModelProgress(setProgress);
     const stopUpdates = onUpdatesChanged(setUpdates);
     return (): void => {
@@ -85,9 +81,9 @@ export default function SetUp(): ReactElement {
     };
   }, []);
 
-  const handleDownload = async (): Promise<void> => {
+  const handleDownload = async (total: number): Promise<void> => {
     setVoiceError('');
-    setProgress({ received: 0, total: voice?.modelSize ?? 0 });
+    setProgress({ received: 0, total });
     const result = await downloadVoiceModel();
     setProgress(null);
     if (!result.ok) setVoiceError(result.error);
@@ -189,11 +185,7 @@ export default function SetUp(): ReactElement {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <LinearProgress
                   determinate
-                  value={
-                    progress.total
-                      ? Math.floor((100 * progress.received) / progress.total)
-                      : 0
-                  }
+                  value={Math.floor((100 * progress.received) / progress.total)}
                 />
                 <Typography level="body-sm">
                   {t('{{received}} of {{total}} MB', {
@@ -204,7 +196,10 @@ export default function SetUp(): ReactElement {
               </Box>
             ) : (
               <Box>
-                <Button variant="outlined" onClick={handleDownload}>
+                <Button
+                  variant="outlined"
+                  onClick={() => handleDownload(voice.modelSize)}
+                >
                   {t('Download the model')}
                 </Button>
               </Box>

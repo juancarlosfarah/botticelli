@@ -49,7 +49,7 @@ const REMOVED_SETTING_FIELDS = ['apiKey', 'modelProvider', 'model'];
 const migrations = {
   1: (state: PersistedState): PersistedState => {
     const settings = (state as { settings?: { entities?: object } })?.settings;
-    for (const entity of Object.values(settings?.entities ?? {})) {
+    for (const entity of Object.values({ ...settings?.entities })) {
       for (const field of REMOVED_SETTING_FIELDS) {
         delete (entity as Record<string, unknown>)[field];
       }

@@ -3,7 +3,7 @@
 import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -21,6 +21,7 @@ import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 
 import { AppDispatch } from '../../../../store';
+import { useRouteIds } from '../../../../utils/routeIds';
 import LanguageModelSection, {
   modelSettingsOf,
 } from '../../../llm/LanguageModelSection';
@@ -31,14 +32,10 @@ import {
 } from '../../AgentsSlice';
 
 const EditArtificialAssistant = (): ReactElement => {
-  const { agentId } = useParams();
+  const { agentId } = useRouteIds<'agentId'>();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
-
-  if (!agentId) {
-    return <div>{t('Invalid Agent ID')}</div>;
-  }
 
   const agent = useSelector((state) => selectAgentById(state, agentId));
 

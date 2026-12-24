@@ -3,7 +3,7 @@
 import { ReactElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 
 import CloseIcon from '@mui/icons-material/Close';
 import { Button, LinearProgress } from '@mui/joy';
@@ -12,6 +12,7 @@ import Link from '@mui/joy/Link';
 import Typography from '@mui/joy/Typography';
 
 import { AppDispatch, RootState } from '../../store';
+import { useRouteIds } from '../../utils/routeIds';
 import MessagesPane from '../Messages/MessagesPane';
 import Markdown from '../common/Markdown';
 import {
@@ -22,13 +23,11 @@ import {
 } from './InteractionsSlice';
 
 export default function ParticipantInteraction(): ReactElement {
-  const { experimentId, participantId, interactionId } = useParams();
+  const { experimentId, participantId, interactionId } = useRouteIds<
+    'experimentId' | 'participantId' | 'interactionId'
+  >();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
-
-  if (!experimentId || !participantId || !interactionId) {
-    return <div>{t('Interaction Not Found')}</div>;
-  }
 
   const interaction = useSelector((state: RootState) =>
     selectInteractionById(state, interactionId),
@@ -126,7 +125,6 @@ export default function ParticipantInteraction(): ReactElement {
           interactionId={interactionId}
           exchangeId={interaction.currentExchange}
           participantId={participantId}
-          readOnly={false}
         />
       )}
     </>

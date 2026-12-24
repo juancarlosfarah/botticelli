@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -31,6 +31,7 @@ import { PromptLayer } from '@shared/quiet/promptLayers';
 import log from 'electron-log/renderer';
 import capitalize from 'lodash.capitalize';
 
+import { useRouteIds } from '../../utils/routeIds';
 import {
   editExchangeTemplate,
   fetchExchangeTemplate,
@@ -39,7 +40,7 @@ import {
 import TriggerConditionFields from './TriggerConditionFields';
 
 export default function EditExchangeTemplate(): ReactElement {
-  const { exchangeTemplateId } = useParams<{ exchangeTemplateId: string }>();
+  const { exchangeTemplateId } = useRouteIds<'exchangeTemplateId'>();
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
@@ -62,7 +63,6 @@ export default function EditExchangeTemplate(): ReactElement {
   const [hardLimit, setHardLimit] = useState(0);
 
   useEffect(() => {
-    if (!exchangeTemplateId) return;
     log.debug('Fetching ExchangeTemplate with id:', exchangeTemplateId);
     dispatch(fetchExchangeTemplate({ id: exchangeTemplateId }));
   }, [dispatch, exchangeTemplateId]);

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ChangeEvent, ReactElement, useEffect, useState } from 'react';
+import { ChangeEvent, ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -16,7 +16,7 @@ import Input from '@mui/joy/Input';
 import Textarea from '@mui/joy/Textarea';
 
 import SaveButton from '@renderer/components/common/SaveButton';
-import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
+import { useResearcher } from '@renderer/components/user/useResearcher';
 import { AppDispatch } from '@renderer/store';
 import { ModelSettings } from '@shared/llm/providers';
 
@@ -34,13 +34,7 @@ const NewArtificialEvaluator = (): ReactElement => {
   const [description, setDescription] = useState('');
   const startingModel = useStartingModelSettings();
   const [model, setModel] = useState<ModelSettings>(startingModel);
-  const currentUser = useSelector(selectCurrentUser);
-
-  useEffect(() => {
-    if (!currentUser) {
-      navigate('/login');
-    }
-  }, [currentUser, navigate]);
+  const currentUser = useResearcher();
 
   const handleNewAgent = async (): Promise<void> => {
     const { id } = await dispatch(

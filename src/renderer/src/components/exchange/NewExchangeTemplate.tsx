@@ -30,7 +30,7 @@ import Textarea from '@mui/joy/Textarea';
 
 import PromptField from '@renderer/components/common/PromptField';
 import SaveButton from '@renderer/components/common/SaveButton';
-import { selectCurrentUser } from '@renderer/components/user/UsersSlice';
+import { useResearcher } from '@renderer/components/user/useResearcher';
 import { AppDispatch } from '@renderer/store';
 import InputType from '@shared/enums/InputType';
 import { PromptLayer } from '@shared/quiet/promptLayers';
@@ -50,7 +50,7 @@ const NewExchangeTemplate = (): ReactElement => {
   const availableTriggers = useSelector(selectTriggers);
   // for string enums, Object.values outputs the right side of the value
   const inputTypes = Object.values(InputType);
-  const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useResearcher();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -68,16 +68,8 @@ const NewExchangeTemplate = (): ReactElement => {
   const [inputType, setInputType] = useState<InputType>(InputType.Text);
 
   useEffect(() => {
-    if (!currentUser) {
-      navigate('/login');
-    }
-  }, [currentUser, navigate]);
-
-  useEffect(() => {
-    if (currentUser) {
-      dispatch(fetchAgents({ email: currentUser }));
-      dispatch(fetchTriggers({ email: currentUser }));
-    }
+    dispatch(fetchAgents({ email: currentUser }));
+    dispatch(fetchTriggers({ email: currentUser }));
   }, []);
 
   const handleNewExchangeTemplate = async (): Promise<void> => {

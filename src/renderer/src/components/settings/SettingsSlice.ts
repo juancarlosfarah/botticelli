@@ -96,7 +96,7 @@ const settingsSlice = createSlice({
 export default settingsSlice.reducer;
 
 const selectors = settingsAdapter.getSelectors<RootState>(
-  (state) => state.settings || initialState,
+  (state) => state.settings,
 );
 
 export const selectAllSettings = selectors.selectAll;

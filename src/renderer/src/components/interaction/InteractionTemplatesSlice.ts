@@ -49,13 +49,14 @@ export const fetchInteractionTemplate = createAsyncThunk<
 });
 
 export const fetchInteractionTemplates = createAsyncThunk<
-  GetManyInteractionTemplatesResponse,
+  InteractionTemplate[],
   { email: string }
 >('interactionTemplates/fetchInteractionTemplates', async ({ email }) => {
-  return await IpcService.send<GetManyInteractionTemplatesResponse>(
-    GET_MANY_INTERACTION_TEMPLATES_CHANNEL,
-    { params: { email } },
-  );
+  const { interactionTemplates } = await IpcService.send<
+    GetManyInteractionTemplatesResponse,
+    { email: string }
+  >(GET_MANY_INTERACTION_TEMPLATES_CHANNEL, { params: { email } });
+  return interactionTemplates;
 });
 
 export const saveNewInteractionTemplate = createAsyncThunk<
