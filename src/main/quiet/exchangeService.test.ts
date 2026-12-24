@@ -353,6 +353,36 @@ describe('respondToParticipant', () => {
     });
   });
 
+  it('asks no second Question if only what follows the first one failed', async () => {
+    const exchange = makeExchange({
+      triggers: [{ id: 't1', criteria: 'Criterion', evaluator }],
+    });
+    const asked = Object.assign(message('q1', interviewer, 15), {
+      generation: { historyMessageIds: ['q0', 'r1'] },
+    });
+    const complete = fakeComplete('No');
+
+    const question = await respondToParticipant(
+      exchange,
+      [...conversation(1), asked],
+      complete,
+    );
+
+    expect(question).toBe(asked);
+    expect(db.saved).toEqual([]);
+    expect(calls(complete).map(({ type }) => type)).toEqual([
+      'ArtificialEvaluator',
+      'ArtificialEvaluator',
+    ]);
+    // the Evaluator reads it once
+    for (const [, messages] of vi.mocked(complete).mock.calls) {
+      expect(messages.at(-1)?.content).toBe(
+        'Conversation: Assistant: message q0\n\nParticipant: message r1\n\n' +
+          'Assistant: message q1\n\n',
+      );
+    }
+  });
+
   it('goes on without criteria, or if nobody can judge them', async () => {
     const nobody = { id: 't1', criteria: 'It is over.' };
     for (const triggers of [

@@ -125,9 +125,9 @@ describe('writeInTurn, after a write that failed', () => {
     await app.query('PRAGMA max_page_count = 1');
     await expect(save('long '.repeat(2_000))).rejects.toThrow('SQLITE_FULL');
     await app.query('PRAGMA max_page_count = 1000000');
-    await expect(refuse()).rejects.toThrow('This cannot be imported.');
     // both or none
     await expect(save('a boat', null)).rejects.toThrow('NOT NULL');
+    await expect(refuse()).rejects.toThrow('This cannot be imported.');
     await save('a heron');
     expect(await stored()).toEqual(['a heron']);
   });
