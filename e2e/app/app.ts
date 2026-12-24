@@ -5,6 +5,7 @@ import {
   type Page,
   _electron,
 } from '@playwright/test';
+import { execFileSync } from 'child_process';
 import { type ChildProcess, spawn } from 'child_process';
 import { randomInt, randomUUID } from 'crypto';
 import electronPath from 'electron';
@@ -377,7 +378,20 @@ export class App {
   /** Quits the app as a person would, and waits until it has ended. */
   async close(): Promise<void> {
     await this.savePageCoverage();
+    const { pid } = this;
+    fs.appendFileSync('quit/quits', `${pid}\n`);
+    let hung = false;
+    const slow = setTimeout(() => {
+      hung = true;
+      try {
+        execFileSync('bash', ['e2e/diagnose.sh', String(pid)]);
+      } finally {
+        process.kill(pid, 'SIGKILL');
+      }
+    }, 20_000);
     await this.electron.close();
+    clearTimeout(slow);
+    if (hung) throw new Error('it hung');
   }
 
   /**
