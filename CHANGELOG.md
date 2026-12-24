@@ -158,6 +158,8 @@ Planned as 1.0.0, the first public release.
 - The page of an Exchange shows everything that can complete it: before, only
   the first of its criteria, and no time limit.
 - The list of Exchanges no longer offers "Edit", which did nothing.
+- On a Mac, a window that is closed right after the start stays closed: before,
+  it came back after three seconds.
 
 ### Removed
 
