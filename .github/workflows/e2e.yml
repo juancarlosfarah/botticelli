@@ -121,6 +121,22 @@ jobs:
           pattern: e2e-*
           path: e2e/.results
 
+      # What the dashboard says about the runs on main before this one. GitHub
+      # deletes what nobody has read for a week: mutation.yml reads it, too.
+      - name: Get the results of earlier runs
+        uses: actions/cache/restore@v4
+        with:
+          path: e2e/.history/runs.json
+          key: e2e-runs-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: e2e-runs-
+
+      - name: Get the results of the latest mutation tests
+        uses: actions/cache/restore@v4
+        with:
+          path: e2e/.history/mutation.json
+          key: e2e-mutation-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: e2e-mutation-
+
       # fails if a test failed or was flaky, if something was not tested without
       # a reason, or if a measure is below its minimum
       - name: Write the dashboard
@@ -131,6 +147,13 @@ jobs:
       - name: Show the outcome on the page of this run
         if: ${{ !cancelled() }}
         run: cat e2e/.results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results for later runs
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@v4
+        with:
+          path: e2e/.history/runs.json
+          key: e2e-runs-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Keep the dashboard
         if: ${{ !cancelled() }}

@@ -1,14 +1,14 @@
 # Puts one small fault after the other into the core of the app, and checks that
 # the unit tests notice each of them (see "Faults on purpose" in e2e/README.md).
-# This takes long, so it happens once a week, when somebody asks for it, and for
+# This takes long, so it happens twice a week, when somebody asks for it, and for
 # a branch named mutation/…. The dashboard lists the faults that no test
 # noticed: download "mutation-dashboard" and open dashboard.html.
 name: Mutation tests
 
 on:
   schedule:
-    # in the night to Monday
-    - cron: '23 2 * * 1'
+    # in the nights to Monday and Thursday
+    - cron: '23 2 * * 1,4'
   workflow_dispatch:
   push:
     branches: ['mutation/**']
@@ -49,13 +49,29 @@ jobs:
           corepack enable
           yarn install --immutable
 
-      # fails if the tests notice fewer faults than minimum.json asks for
+      # Not needed here. But GitHub deletes what nobody has read for a week, and
+      # the dashboards of e2e.yml would forget the runs before that.
+      - name: Read the results of earlier runs
+        uses: actions/cache/restore@v4
+        with:
+          path: e2e/.history/runs.json
+          key: e2e-runs-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: e2e-runs-
+
+      # fails if the tests missed a fault without a reason in survivors.json
       - name: Put the faults in
         run: node e2e/run.mjs --parts=mutation,report
 
       - name: Show the outcome on the page of this run
         if: ${{ !cancelled() }}
         run: cat e2e/.results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results for the dashboards of e2e.yml
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@v4
+        with:
+          path: e2e/.history/mutation.json
+          key: e2e-mutation-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Keep the dashboard
         if: ${{ !cancelled() }}
