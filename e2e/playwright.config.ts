@@ -32,9 +32,11 @@ export default defineConfig({
   // far more than most tests need, except on a computer that is very busy
   timeout: 120_000,
   expect: { timeout: 10_000 },
-  // CI runs them on different computers, as only the second needs a packed app
+  // CI runs them on different computers: the interviews of the personas take
+  // almost as long as everything else. Only the last tests need a packed app.
   projects: [
-    { name: 'app', testIgnore: '**/packed.spec.ts' },
+    { name: 'personas', testMatch: '**/personas.spec.ts' },
+    { name: 'app', testIgnore: ['**/personas.spec.ts', '**/packed.spec.ts'] },
     { name: 'packed', testMatch: '**/packed.spec.ts' },
   ],
   reporter: [
