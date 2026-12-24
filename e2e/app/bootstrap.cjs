@@ -25,6 +25,7 @@ process.getBuiltinModule ??= (id) => require(id);
 const childProcess = require('child_process');
 const electron = require('electron');
 const fs = require('fs');
+const inspector = require('inspector');
 const { createRequire } = require('module');
 const net = require('net');
 const os = require('os');
@@ -347,6 +348,22 @@ state.saveCoverage = () => {
   );
 };
 process.on('exit', () => state.saveCoverage());
+
+// ------------------------------------------------------------------ quitting
+
+// Playwright controls the app through Node's debugger, and would let go of it
+// at the very moment at which the app shuts down. Electron 25 can then run in
+// circles for ever, on Linux in about one of 70 cases. So the app asks
+// Playwright to let go first, in the words that it listens for, and shuts down
+// after that. An app that nobody controls just quits.
+app.on('will-quit', (event) => {
+  if (!inspector.url()) return;
+  event.preventDefault();
+  fs.writeSync(2, 'Waiting for the debugger to disconnect...\n');
+  inspector.close();
+  // in here, the app still counts as quitting and would not start again
+  setImmediate(() => app.quit());
+});
 
 // ------------------------------------------------------------------- the app
 
