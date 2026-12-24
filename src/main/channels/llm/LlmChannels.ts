@@ -24,7 +24,7 @@ import {
   isProviderKind,
   normalizeBaseUrl,
 } from '@shared/llm/providers';
-import { redactSecrets } from '@shared/redact';
+import { reasonOf } from '@shared/redact';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
 
@@ -42,7 +42,7 @@ const COMPATIBLE_PREFIX = `${ProviderKind.OpenAICompatible}:`;
 
 const failure = (error: unknown): { ok: false; error: string } => ({
   ok: false,
-  error: redactSecrets(error instanceof Error ? error.message : String(error)),
+  error: reasonOf(error),
 });
 
 /** Validates the provider (and base URL) sent by the renderer. */

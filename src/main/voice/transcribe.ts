@@ -14,11 +14,7 @@ import { readFile } from 'fs/promises';
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
-type Run = (
-  file: string,
-  args: string[],
-  timeoutMs: number,
-) => Promise<{ stderr: string }>;
+type Run = (file: string, args: string[], timeoutMs: number) => Promise<void>;
 
 const run: Run = (file, args, timeoutMs) =>
   new Promise((resolve, reject) => {
@@ -27,21 +23,17 @@ const run: Run = (file, args, timeoutMs) =>
       args,
       { timeout: timeoutMs, windowsHide: true, maxBuffer: 32 * 1024 * 1024 },
       (error, _stdout, stderr) => {
-        if (error) {
-          const tail = String(stderr ?? '')
-            .trim()
-            .split(/\r?\n/)
-            .slice(-5)
-            .join('\n');
-          const reason = error.killed
-            ? 'it took too long'
-            : `exit code ${error.code ?? 'unknown'}`;
-          reject(
-            new Error(`${file} failed (${reason})${tail ? `:\n${tail}` : ''}`),
-          );
+        if (!error) {
+          resolve();
           return;
         }
-        resolve({ stderr: String(stderr ?? '') });
+        const tail = stderr.trim().split(/\r?\n/).slice(-5).join('\n');
+        const reason = error.killed
+          ? 'it took too long'
+          : `exit code ${error.code ?? 'unknown'}`;
+        reject(
+          new Error(`${file} failed (${reason})${tail ? `:\n${tail}` : ''}`),
+        );
       },
     );
   });

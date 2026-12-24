@@ -9,38 +9,13 @@ import { instanceToPlain } from 'class-transformer';
 import { randomUUID } from 'crypto';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
-import * as fs from 'fs';
+import fs from 'fs/promises';
 
 import { AppDataSource } from '../../data-source';
 import { Audio } from '../../entity/Audio';
 import { Exchange } from '../../entity/Exchange';
 import { findOne } from '../../utils/findOne';
 import { deleteRecordingFiles } from '../../utils/recordings';
-
-async function saveAudio(
-  arrayBuffer: ArrayBuffer,
-  filename: string,
-): Promise<string> {
-  const buffer = Buffer.from(arrayBuffer);
-
-  const safeName = filename.endsWith('.webm') ? filename : `${filename}.webm`;
-  const filePath = getUserAudioPath(safeName);
-
-  return new Promise<string>((resolve, reject) => {
-    fs.mkdir(getUserAudioPath(), { recursive: true }, (err) => {
-      if (err) {
-        return reject(err);
-      }
-      fs.writeFile(filePath, buffer, (err) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(filePath);
-        }
-      });
-    });
-  });
-}
 
 export class PostOneAudioChannel implements IpcChannel {
   getName(): string {
@@ -71,7 +46,8 @@ export class PostOneAudioChannel implements IpcChannel {
     audio.id = randomUUID();
     audio.exchange = exchange;
     audio.transcription = '';
-    audio.blobPath = await saveAudio(blobBuffer, `${audio.id}.webm`);
+    audio.blobPath = getUserAudioPath(`${audio.id}.webm`);
+    await fs.writeFile(audio.blobPath, Buffer.from(blobBuffer));
     try {
       await AppDataSource.manager.save(audio);
     } catch (error) {

@@ -24,7 +24,9 @@ export type DownloadProgress = { received: number; total: number };
 /** The part of a response body that is read: `ReadableStream<Uint8Array>`. */
 type ByteStream = {
   getReader(): {
-    read(): Promise<{ done: boolean; value?: Uint8Array }>;
+    read(): Promise<
+      { done: true; value?: undefined } | { done: false; value: Uint8Array }
+    >;
     cancel(): Promise<void>;
   };
 };
@@ -83,7 +85,6 @@ export async function downloadVerified({
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (!value) continue;
       received += value.byteLength;
       if (received > size) {
         throw new Error('The download is larger than expected.');

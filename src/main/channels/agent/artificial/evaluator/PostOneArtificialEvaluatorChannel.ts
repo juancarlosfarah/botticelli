@@ -50,9 +50,7 @@ export class PostOneArtificialEvaluatorChannel extends PostOneChannel {
     agent.name = name;
     agent.description = description;
     agent.email = email;
-    if (modelColumns) {
-      Object.assign(agent, modelColumns);
-    }
+    Object.assign(agent, modelColumns);
 
     await AppDataSource.manager.save(agent);
     event.sender.send(request.responseChannel, instanceToPlain(agent));

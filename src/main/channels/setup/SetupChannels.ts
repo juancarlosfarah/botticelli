@@ -17,6 +17,7 @@ import {
   UpdatesStatusResponse,
   VoiceStatusResponse,
 } from '@shared/interfaces/Setup';
+import { reasonOf } from '@shared/redact';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
 
@@ -49,7 +50,7 @@ abstract class SetupChannel<Params, Response> implements IpcChannel {
     try {
       response = await this.respond(request?.params, event);
     } catch (error) {
-      const text = error instanceof Error ? error.message : String(error);
+      const text = reasonOf(error);
       log.warn(`${this.getName()} failed: ${text}`);
       response = { ok: false, error: text };
     }

@@ -77,6 +77,18 @@ describe('language model channels', () => {
       'openai-compatible:https://llm.example/v1',
       SECRET,
     );
+    // without an address, it is a server on this computer
+    for (const baseUrl of [undefined, ' ']) {
+      await call(new SaveLlmCredentialChannel(), {
+        provider: 'openai-compatible',
+        baseUrl,
+        apiKey: SECRET,
+      });
+      expect(mocks.store.set).toHaveBeenLastCalledWith(
+        'openai-compatible:http://localhost:11434/v1',
+        SECRET,
+      );
+    }
   });
 
   it('rejects unknown providers and empty keys', async () => {
