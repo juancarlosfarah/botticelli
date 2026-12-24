@@ -1,1 +1,176 @@
-[]
+[
+  {
+    "reason": "The tools for developers come from Google's store, and the tests never leave this computer.",
+    "places": [
+      {
+        "file": "src/main/index.ts",
+        "kind": "function",
+        "code": ".then((name) => log.debug(`Added Extension:  ${name}`))"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "statement",
+        "code": ".then((name) => log.debug(`Added Extension:  ${name}`))"
+      }
+    ]
+  },
+  {
+    "reason": "A Mac asks whether an app may use the microphone.",
+    "on": ["macOS"],
+    "places": [
+      {
+        "file": "src/main/index.ts",
+        "kind": "branch",
+        "code": "if (process.platform === 'darwin') {"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "statement",
+        "code": "systemPreferences"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "statement",
+        "code": "log.info('[PERMISSIONS] Microphone access granted:', granted),"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "function",
+        "code": ".then((granted) =>"
+      }
+    ]
+  },
+  {
+    "reason": "There, no app has to ask for the microphone.",
+    "on": ["Windows", "Linux"],
+    "places": [
+      {
+        "file": "src/main/index.ts",
+        "kind": "branch",
+        "code": "if (process.platform === 'darwin') {"
+      }
+    ]
+  },
+  {
+    "reason": "There, an app stays open without a window, and its icon in the Dock brings one back.",
+    "on": ["macOS"],
+    "places": [
+      {
+        "file": "src/main/index.ts",
+        "kind": "function",
+        "code": "app.on('activate', () => this.createWindow());"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "statement",
+        "code": "app.on('activate', () => this.createWindow());"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "statement",
+        "code": "e.preventDefault();"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "statement",
+        "code": "mainWindow.hide();"
+      },
+      {
+        "file": "src/main/index.ts",
+        "kind": "branch",
+        "code": "if (process.platform === 'darwin' && !isQuitting) {"
+      }
+    ]
+  },
+  {
+    "reason": "There, the window brings its icon.",
+    "on": ["Linux"],
+    "places": [
+      {
+        "file": "src/main/index.ts",
+        "kind": "branch",
+        "code": "...(process.platform === 'linux' ? { icon } : {}),"
+      }
+    ]
+  },
+  {
+    "reason": "There, the app has the icon, and not its window.",
+    "on": ["macOS", "Windows"],
+    "places": [
+      {
+        "file": "src/main/index.ts",
+        "kind": "branch",
+        "code": "...(process.platform === 'linux' ? { icon } : {}),"
+      }
+    ]
+  },
+  {
+    "reason": "The menu of a Mac begins with one for the app itself, and has more entries.",
+    "on": ["macOS"],
+    "places": [
+      {
+        "file": "src/main/menu.ts",
+        "kind": "branch",
+        "code": "? ["
+      },
+      {
+        "file": "src/main/menu.ts",
+        "kind": "branch",
+        "code": "? {"
+      }
+    ]
+  },
+  {
+    "reason": "The menu has no part for the app itself, and fewer entries than on a Mac.",
+    "on": ["Windows", "Linux"],
+    "places": [
+      {
+        "file": "src/main/menu.ts",
+        "kind": "branch",
+        "code": ": []),"
+      },
+      {
+        "file": "src/main/menu.ts",
+        "kind": "branch",
+        "code": ": {"
+      },
+      {
+        "file": "src/main/menu.ts",
+        "kind": "branch",
+        "code": ": ["
+      }
+    ]
+  },
+  {
+    "reason": "Windows installs new versions itself.",
+    "on": ["macOS", "Linux"],
+    "places": [
+      {
+        "file": "src/renderer/src/components/setup/UpdateNotice.tsx",
+        "kind": "branch",
+        "code": ": t('Open the download page')}"
+      }
+    ]
+  },
+  {
+    "reason": "The tests put scripts in the place of the programs for voice input. Windows starts no scripts that way.",
+    "on": ["macOS", "Linux"],
+    "places": [
+      {
+        "file": "src/main/voice/transcribe.ts",
+        "kind": "branch",
+        "code": "? 'it took too long'"
+      },
+      {
+        "file": "src/main/voice/transcribe.ts",
+        "kind": "branch",
+        "code": ": `exit code ${error.code ?? 'unknown'}`;"
+      },
+      {
+        "file": "src/main/voice/transcribe.ts",
+        "kind": "branch",
+        "code": "new Error(`${file} failed (${reason})${tail ? `:\\n${tail}` : ''}`),"
+      }
+    ]
+  }
+]

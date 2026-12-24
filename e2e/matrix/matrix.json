@@ -2569,7 +2569,7 @@
           "name": "API keys",
           "source": "src/renderer/src/components/llm/LanguageModelProviders.tsx",
           "only": {
-            "no-keyring": "Linux"
+            "no-keyring": ["Linux"]
           },
           "route": "/settings/language-models",
           "cases": {
@@ -2632,6 +2632,9 @@
             "download-page": "Where the app cannot install updates, it opens the download page.",
             "install": "Where it can, it downloads and installs the update when somebody asks for it, and not before.",
             "not-installed": "If an update cannot be fetched or installed, the page says why, and one can try again."
+          },
+          "only": {
+            "download-page": ["macOS", "Linux"]
           }
         }
       ]
@@ -2697,7 +2700,7 @@
             "development": "While the app is being developed, it shows the page of the development server. If that is gone, the log says so."
           },
           "only": {
-            "closed-at-once": "macOS"
+            "closed-at-once": ["macOS"]
           }
         },
         {
