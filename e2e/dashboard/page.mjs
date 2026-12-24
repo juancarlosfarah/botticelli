@@ -100,14 +100,17 @@ const section = (id, title, intro, body) => html`
 
 // ------------------------------------------------------------------ header
 
-function header({ run, problems, entry, tests, bugs: known }) {
-  const good = !problems.length;
+function verdictOf({ problems, tests, mutation, bugs: known }) {
   const bugs = bugsShown({ tests, bugs: known }).length;
-  const verdict = !good
-    ? plural(problems.length, 'problem')
-    : bugs
-      ? `No new problem, ${plural(bugs, 'known bug')}`
-      : 'Every test passed';
+  if (problems.length) return plural(problems.length, 'problem');
+  if (bugs) return `No new problem, ${plural(bugs, 'known bug')}`;
+  if (!tests.length && mutation) return 'Every missed fault has a reason';
+  return 'Every test passed';
+}
+
+function header(summary) {
+  const { run, problems, entry } = summary;
+  const good = !problems.length;
   const facts = [
     run.startedAt && moment(run.startedAt),
     run.commit &&
@@ -120,7 +123,7 @@ function header({ run, problems, entry, tests, bugs: known }) {
   return html`
     <header>
       <p class="product">Botticelli, end-to-end tests</p>
-      <h1>${mark(good ? 'passed' : 'failed')} ${verdict}</h1>
+      <h1>${mark(good ? 'passed' : 'failed')} ${verdictOf(summary)}</h1>
       <p class="facts">${facts.join(' · ')}</p>
       ${run.partial &&
       html`<p class="note">
@@ -252,7 +255,8 @@ function counts({ tests, units }) {
 // without the colors that the test runner writes for a terminal
 const plain = stripVTControlCharacters;
 
-function attention({ tests, units }) {
+function attention({ tests, units, entry }) {
+  const several = entry.platforms.length > 1;
   const shown = [...tests, ...units]
     .filter(({ state }) => !['passed', 'known bug'].includes(state))
     .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
@@ -267,7 +271,9 @@ function attention({ tests, units }) {
         html`<details ${test.state === 'failed' && new Html('open')}>
           <summary>
             ${badge(test.state)}
-            <span class="grow">${test.name}</span>
+            <span class="grow"
+              >${test.name}${several && ` (${test.platform})`}</span
+            >
             <span class="where"
               >${test.file}${test.line && `:${test.line}`}</span
             >
@@ -741,6 +747,42 @@ const limitList = ({ limits }) =>
     )}
   </dl>`;
 
+/** The outcome in a few lines of Markdown, for the page of a run in CI. */
+export function brief(summary) {
+  const { problems, entry, mutation } = summary;
+  const measured = [
+    ...(summary.tests.length
+      ? [
+          ['Lines', entry.measures.lines],
+          ['Branches', entry.measures.branches],
+          ['Functions', entry.measures.functions],
+          ['Cases of the matrix', entry.measures.matrix],
+        ]
+      : []),
+    ...(mutation ? [['Faults caught', mutation.score]] : []),
+  ];
+  const row = (cells) => `| ${cells.join(' | ')} |`;
+  const outcomes = ['passed', 'failed', 'flaky', 'skipped'].map(
+    (state) => `${number(entry[state])} ${state}`,
+  );
+  return [
+    `### ${problems.length ? '✕' : '✓'} ${verdictOf(summary)}`,
+    [
+      row(measured.map(([name]) => name)),
+      row(measured.map(() => '---')),
+      row(measured.map(([, value]) => percent(value))),
+    ].join('\n'),
+    ...(summary.tests.length
+      ? [`${outcomes.join(', ')}, in ${duration(entry.seconds)}.`]
+      : []),
+    problems.map((problem) => `- ${problem.split('\n')[0]}`).join('\n'),
+    'The dashboard, among the artifacts of this run, shows everything else.',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+    .concat('\n');
+}
+
 export function page(summary) {
   return escape(
     html`${new Html('<!DOCTYPE html>')}
@@ -777,7 +819,7 @@ export function page(summary) {
             ${section(
               'matrix',
               'What has to work',
-              'Each row has a normal case and edge cases. A case counts only if every test that checks its outcome passed.',
+              'Each row has a normal case and edge cases. A case counts only if every test that checks its outcome passed, wherever it ran.',
               matrixTable(summary),
             )}
             ${section(
