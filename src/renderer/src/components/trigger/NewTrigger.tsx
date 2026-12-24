@@ -56,6 +56,9 @@ const NewTrigger = (): ReactElement => {
   }, []);
 
   const handleNewTrigger = async (): Promise<void> => {
+    if (!criteria.trim()) {
+      throw new Error('Instructions are required.');
+    }
     if (!evaluator) {
       throw new Error('An evaluator is required.');
     }

@@ -256,7 +256,10 @@ export function buildExperimentFile(
   };
 
   const criterionKey = (trigger: TriggerNode): string | null => {
-    if (!trigger?.id || !trigger.evaluator?.id) return null;
+    // a file holds only criteria that somebody can judge
+    if (!trigger?.id || !trigger.evaluator?.id || !trigger.criteria?.trim()) {
+      return null;
+    }
     if (!criterionKeys.has(trigger.id)) {
       const evaluator = trigger.evaluator;
       if (!evaluatorKeys.has(evaluator.id)) {
@@ -272,7 +275,7 @@ export function buildExperimentFile(
         id: trigger.id,
         name: trigger.name ?? '',
         description: trigger.description ?? '',
-        criterion: trigger.criteria ?? '',
+        criterion: trigger.criteria,
         evaluator: evaluatorKeys.get(evaluator.id) as string,
       });
     }
