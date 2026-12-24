@@ -2138,6 +2138,9 @@
           "unitTests": {
             "normal": [
               "src/main/voice/model.test.ts › downloadVerified saves a file that matches its size and checksum"
+            ],
+            "disk-full": [
+              "src/main/voice/model.test.ts › downloadVerified ends and keeps nothing if the disk is full"
             ]
           },
           "cases": {
@@ -2146,6 +2149,7 @@
             "stops-early": "If the download stops early: it says so, and leaves nothing behind.",
             "too-large": "If the file is larger than expected: it says so, and leaves nothing behind.",
             "wrong-file": "If it is another file of the same size: it says so, and leaves nothing behind.",
+            "disk-full": "If the disk is full: it says so, stops, and leaves nothing behind.",
             "twice": "Asked twice at once, it downloads once."
           }
         },

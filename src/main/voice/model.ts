@@ -78,20 +78,21 @@ export async function downloadVerified({
   closed.catch(() => undefined);
   const hash = createHash('sha256');
   let received = 0;
+  const reader = response.body.getReader();
   try {
-    const reader = response.body.getReader();
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       if (!value) continue;
       received += value.byteLength;
       if (received > size) {
-        await reader.cancel();
         throw new Error('The download is larger than expected.');
       }
       hash.update(value);
       if (!out.write(value)) {
-        await new Promise((resolve) => out.once('drain', resolve));
+        // if the disk is full, there is room for nothing: `closed` rejects
+        const drained = new Promise((resolve) => out.once('drain', resolve));
+        await Promise.race([drained, closed]);
       }
       onProgress?.({ received, total: size });
     }
@@ -107,6 +108,7 @@ export async function downloadVerified({
     }
     await rename(partial, dest);
   } catch (error) {
+    await reader.cancel().catch(() => undefined);
     out.destroy();
     await closed.catch(() => undefined);
     await rm(partial, { force: true });

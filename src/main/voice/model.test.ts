@@ -5,16 +5,38 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ReadableStream } from 'stream/web';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WHISPER_MODEL, downloadVerified } from './model';
+
+/** How many bytes the disk still has room for. */
+const disk = vi.hoisted(() => ({ room: Infinity }));
+
+vi.mock('fs', async (importOriginal) => {
+  const real = await importOriginal<typeof fs>();
+  const createWriteStream = (file: string): fs.WriteStream => {
+    const out = real.createWriteStream(file);
+    const write = out._write.bind(out);
+    out._writev = undefined;
+    out._write = (chunk, encoding, callback): void => {
+      disk.room -= chunk.length;
+      if (disk.room >= 0) write(chunk, encoding, callback);
+      else callback(new Error('ENOSPC: no space left on device, write'));
+    };
+    return out;
+  };
+  return { ...real, createWriteStream };
+});
 
 const bytes = new TextEncoder().encode('a small stand-in for the model');
 const sha256 = createHash('sha256').update(bytes).digest('hex');
 
 /** A response that streams the body in chunks of `chunk` bytes. */
 const serve =
-  (body: Uint8Array, { status = 200, chunk = 7 } = {}) =>
+  (
+    body: Uint8Array,
+    { status = 200, chunk = 7, cancel = (): void => undefined } = {},
+  ) =>
   async (): Promise<{
     ok: boolean;
     status: number;
@@ -33,6 +55,7 @@ const serve =
           controller.enqueue(body.slice(offset, offset + chunk));
           offset += chunk;
         },
+        cancel,
       }),
     };
   };
@@ -103,6 +126,25 @@ describe('downloadVerified', () => {
       }),
     ).rejects.toThrow(/stopped early/);
     expect(fs.existsSync(dest)).toBe(false);
+  });
+
+  it('ends and keeps nothing if the disk is full', async () => {
+    const large = new Uint8Array(200_000);
+    disk.room = 100_000;
+    const cancel = vi.fn();
+    await expect(
+      downloadVerified({
+        url: 'https://example.org/model',
+        size: large.length,
+        sha256,
+        dest,
+        fetch: serve(large, { chunk: 50_000, cancel }),
+      }),
+    ).rejects.toThrow(/no space left/);
+    disk.room = Infinity;
+    expect(fs.readdirSync(path.dirname(dest))).toEqual([]);
+    // the rest is not downloaded for nothing
+    expect(cancel).toHaveBeenCalled();
   });
 
   it('reports HTTP errors', async () => {
