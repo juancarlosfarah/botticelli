@@ -4,6 +4,7 @@ import { IpcChannel } from '@main/interfaces/IpcChannel';
 import { GENERATE_AUDIO_TRANSCRIPTION_CHANNEL } from '@shared/channels';
 import { GenerateAudioTranscriptionParams } from '@shared/interfaces/Audio';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
+import { reasonOf } from '@shared/redact';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
@@ -23,11 +24,8 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
   ): Promise<void> {
     log.debug(`[${this.getName()}] Handling request`);
 
-    const blobPath = request?.params?.blobPath;
-    const exchangeId = request?.params?.exchangeId;
-    const participantId = request?.params?.participantId;
-    const audioId = request?.params?.audioId;
-
+    const { blobPath, exchangeId, participantId, audioId } =
+      request.params ?? {};
     if (!blobPath || !exchangeId || !participantId || !audioId) {
       throw new Error('Missing required parameters');
     }
@@ -45,7 +43,7 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
         instanceToPlain(transcription),
       );
     } catch (err: unknown) {
-      const detail = err instanceof Error ? err.message : String(err);
+      const detail = reasonOf(err);
       log.error(`[${this.getName()}] Transcription failed: ${detail}`);
       event.sender.send(request.responseChannel, {
         error: 'Transcription failed',

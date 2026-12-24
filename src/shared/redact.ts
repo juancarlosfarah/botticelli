@@ -27,8 +27,11 @@ export function redactSecrets(text: string): string {
   );
 }
 
-const SENSITIVE_KEY =
-  /^(api[-_]?key|authorization|x-api-key|x-goog-api-key|password|secret|token)$/i;
+/** Why something failed, in words that can be logged and shown. */
+export const reasonOf = (error: unknown): string =>
+  redactSecrets(error instanceof Error ? error.message : String(error));
+
+const SENSITIVE_KEY = /(api[-_]?key|authorization|password|secret|token)$/i;
 
 /**
  * Redacts secrets in any value about to be logged: strings, errors, and the

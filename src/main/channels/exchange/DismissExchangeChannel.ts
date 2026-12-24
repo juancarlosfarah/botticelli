@@ -42,12 +42,10 @@ export class DismissExchangeChannel extends DismissChannel<Exchange> {
     );
 
     if (exchange) {
-      const interactionRepository = AppDataSource.getRepository(Interaction);
-      const interaction = await interactionRepository.findOneBy({
-        id: exchange.interaction.id,
-      });
-
       // proceed to the next exchange in the interaction
+      const interaction = await findOne(Interaction, {
+        id: exchange.interaction?.id,
+      });
       if (interaction) {
         await goOn(interaction, exchange);
       }

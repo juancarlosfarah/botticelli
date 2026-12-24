@@ -11,15 +11,13 @@ import {
 } from './binaries';
 import { DownloadProgress, WHISPER_MODEL, downloadVerified } from './model';
 
-/** The binary of the `ffmpeg-static` package, for development. */
-function devFfmpeg(): string | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    return require('ffmpeg-static') as string | null;
-  } catch {
-    return null;
-  }
-}
+/**
+ * The binary of the `ffmpeg-static` package, for development. Installers do
+ * not have that package.
+ */
+const devFfmpeg = (): string | null =>
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require('ffmpeg-static');
 
 /** Where this copy of the app keeps its speech-to-text tools, and which are present. */
 export function currentVoiceTools(): {

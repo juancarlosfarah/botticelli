@@ -119,6 +119,19 @@ describe.skipIf(process.platform === 'win32')('transcribeFile', () => {
     ).rejects.not.toThrow(/participant/);
   });
 
+  it('says so if a program was ended, and if it says nothing', async () => {
+    const ffmpeg = script('ffmpeg', 'kill -9 $$');
+    await expect(
+      transcribeFile({
+        ffmpeg,
+        whisper: '/nonexistent',
+        model: '/nonexistent',
+        input: path.join(dir, 'in.webm'),
+        wavPath: path.join(dir, 'a.wav'),
+      }),
+    ).rejects.toThrow(/ffmpeg failed \(exit code unknown\)$/);
+  });
+
   it('stops a program that takes too long', async () => {
     const ffmpeg = script('ffmpeg', 'sleep 5');
     await expect(

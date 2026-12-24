@@ -25,13 +25,13 @@ export abstract class GetOneChannel<
   name: string;
   entity: EntityTarget<Entity>;
   relations?: FindOptionsRelations<Entity>;
-  inParts: boolean;
+  inParts?: boolean;
 
   protected constructor({
     name,
     entity,
     relations,
-    inParts = false,
+    inParts,
   }: GetOneChannelType<Entity>) {
     this.name = name;
     this.entity = entity;

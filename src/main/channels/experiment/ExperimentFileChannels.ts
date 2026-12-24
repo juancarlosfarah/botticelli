@@ -24,7 +24,7 @@ import {
   LoadExampleExperimentParams,
 } from '@shared/interfaces/ExperimentFile';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
-import { redactSecrets } from '@shared/redact';
+import { reasonOf } from '@shared/redact';
 import { BrowserWindow, IpcMainEvent, app, dialog } from 'electron';
 import log from 'electron-log/main';
 import { promises as fs } from 'fs';
@@ -86,10 +86,9 @@ abstract class ExperimentFileChannel<Params, Response> implements IpcChannel {
     try {
       response = await this.respond(event, request?.params);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
       response = {
         ok: false,
-        error: redactSecrets(message),
+        error: reasonOf(error),
         ...(error instanceof UserError && error.errors
           ? { errors: error.errors }
           : {}),
@@ -134,7 +133,7 @@ async function loadForExport(
   if (!withSessions) {
     return { ...experiment, participants: [], interactions: [] };
   }
-  const withParticipants = await manager.findOne(Experiment, {
+  const { participants } = await manager.findOneOrFail(Experiment, {
     where: { id },
     relations: { participants: true },
     loadEagerRelations: false,
@@ -156,11 +155,7 @@ async function loadForExport(
       loadEagerRelations: false,
     });
   }
-  return {
-    ...experiment,
-    participants: withParticipants?.participants ?? [],
-    interactions,
-  };
+  return { ...experiment, participants, interactions };
 }
 
 /** Saves an Experiment to a file the person chooses. */
@@ -201,7 +196,7 @@ export class ExportExperimentChannel extends ExperimentFileChannel<
     const defaultPath = join(
       app.getPath('documents'),
       `${slugKey(
-        experiment.name ?? '',
+        file.experiment.name,
         'experiment',
       )}${EXPERIMENT_FILE_EXTENSION}`,
     );

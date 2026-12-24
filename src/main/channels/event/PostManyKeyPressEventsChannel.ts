@@ -34,10 +34,7 @@ export class PostManyKeyPressEventsChannel extends PostManyChannel {
       const newKeyPressEvent = new KeyPressEvent();
       newKeyPressEvent.key = keyPressEvent.key;
       newKeyPressEvent.timestamp = keyPressEvent.timestamp;
-      newKeyPressEvent.timeOrigin =
-        typeof keyPressEvent.timeOrigin === 'number'
-          ? keyPressEvent.timeOrigin
-          : null;
+      newKeyPressEvent.timeOrigin = keyPressEvent.timeOrigin ?? null;
       newKeyPressEvent.message = message;
       return newKeyPressEvent;
     });

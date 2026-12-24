@@ -55,6 +55,11 @@ describe('handleRequest', () => {
     expect(await answersOf(channel)).toEqual([
       [`${CHANNEL}:response`, { id: 'one' }],
     ]);
+    // and so does one that says nothing at all
+    const send = vi.fn();
+    const event = { sender: { send } } as unknown as IpcMainEvent;
+    await handleRequest(channel, event);
+    expect(send.mock.calls).toEqual([[`${CHANNEL}:response`, undefined]]);
     expect(mocks.log.error).not.toHaveBeenCalled();
   });
 

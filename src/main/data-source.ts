@@ -65,8 +65,6 @@ export const AppDataSource = new DataSource({
     KeyPressEvent,
     Audio,
   ],
-  migrations: [],
-  subscribers: [],
 });
 writeInTurn(AppDataSource.manager);
 

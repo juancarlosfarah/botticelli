@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { UPDATES_CHANGED_CHANNEL } from '@shared/channels';
 import { UpdateState, UpdatesStatusResponse } from '@shared/interfaces/Setup';
-import { redactSecrets } from '@shared/redact';
+import { reasonOf } from '@shared/redact';
 import { BrowserWindow, app, shell } from 'electron';
 import log from 'electron-log/main';
 import { autoUpdater } from 'electron-updater';
@@ -59,9 +59,6 @@ function setState(next: UpdateState): void {
   }
 }
 
-const message = (error: unknown): string =>
-  redactSecrets(error instanceof Error ? error.message : String(error));
-
 let listening = false;
 function listen(): void {
   if (listening) return;
@@ -93,7 +90,7 @@ function listen(): void {
     setState({ status: 'downloaded', version: info.version }),
   );
   autoUpdater.on('error', (error) =>
-    setState({ status: 'error', message: message(error) }),
+    setState({ status: 'error', message: reasonOf(error) }),
   );
 }
 
@@ -104,7 +101,7 @@ export async function checkForUpdates(): Promise<UpdatesStatusResponse> {
   try {
     await autoUpdater.checkForUpdates();
   } catch (error) {
-    setState({ status: 'error', message: message(error) });
+    setState({ status: 'error', message: reasonOf(error) });
   }
   return updatesStatus();
 }
@@ -115,7 +112,9 @@ export async function getUpdate(): Promise<UpdatesStatusResponse> {
   if (currentMode() === 'install') {
     autoUpdater
       .downloadUpdate()
-      .catch((error) => setState({ status: 'error', message: message(error) }));
+      .catch((error) =>
+        setState({ status: 'error', message: reasonOf(error) }),
+      );
   } else {
     await shell.openExternal(state.releasePage);
   }
