@@ -21,7 +21,7 @@ describe('modelColumnsFrom', () => {
       modelColumnsFrom({
         provider: 'openai-compatible',
         model: 'llama3.1',
-        parameters: { temperature: '0.5' },
+        parameters: { temperature: '0.5', topP: '' },
         baseUrl: 'http://localhost:11434/v1/',
       }),
     ).toEqual({

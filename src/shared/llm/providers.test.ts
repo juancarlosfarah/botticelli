@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEFAULT_MODELS,
   LEGACY_MODEL_SETTINGS,
   ProviderKind,
   checkParameters,
@@ -23,14 +22,26 @@ describe('resolveModelSettings', () => {
       parameters: {},
     });
     expect(resolveModelSettings(null).provider).toBe(ProviderKind.OpenAI);
+    // the model can be known without its provider
+    expect(resolveModelSettings({ model: ' gpt-4o ' })).toEqual({
+      provider: ProviderKind.OpenAI,
+      model: 'gpt-4o',
+      parameters: {},
+    });
+    expect(resolveModelSettings({ model: ' ' }).model).toBe(
+      'gpt-4o-2024-11-20',
+    );
   });
 
-  it('suggests the provider’s default model when none is given', () => {
-    const settings = resolveModelSettings({
-      provider: 'anthropic',
-      model: ' ',
-    });
-    expect(settings.model).toBe(DEFAULT_MODELS[ProviderKind.Anthropic]);
+  it.each([
+    ['openai', 'OpenAI · gpt-4o-2024-11-20'],
+    ['anthropic', 'Anthropic · claude-opus-5-5'],
+    ['google', 'Google Gemini · gemini-2.5-flash'],
+    // which models there are depends on the server
+    ['openai-compatible', 'OpenAI-compatible (http://localhost:11434/v1) · '],
+  ])('suggests a model of %s when none is given', (provider, name) => {
+    const settings = resolveModelSettings({ provider, model: ' ' });
+    expect(describeModelSettings(settings)).toBe(name);
   });
 
   it('keeps the model and valid parameters, dropping invalid ones', () => {
@@ -56,10 +67,15 @@ describe('resolveModelSettings', () => {
         baseUrl: 'http://localhost:11434/v1/?x=1#y',
       }).baseUrl,
     ).toBe('http://localhost:11434/v1');
-    expect(
-      resolveModelSettings({ provider: 'openai-compatible', model: 'x' })
-        .baseUrl,
-    ).toBe('http://localhost:11434/v1');
+    for (const baseUrl of [undefined, null, ' ']) {
+      expect(
+        resolveModelSettings({
+          provider: 'openai-compatible',
+          model: 'x',
+          baseUrl,
+        }).baseUrl,
+      ).toBe('http://localhost:11434/v1');
+    }
   });
 });
 
@@ -70,6 +86,10 @@ describe('sanitizeParameters', () => {
     ).toEqual({ temperature: 1.2, topP: 0.9, maxTokens: 512 });
     expect(
       sanitizeParameters({ temperature: -1, topP: 1.5, maxTokens: 0 }),
+    ).toEqual({});
+    // left empty, a parameter is not 0
+    expect(
+      sanitizeParameters({ temperature: '', topP: ' ', maxTokens: null }),
     ).toEqual({});
     expect(sanitizeParameters('nonsense')).toEqual({});
   });
@@ -106,10 +126,19 @@ describe('checkParameters', () => {
 describe('normalizeBaseUrl', () => {
   it('rejects other protocols, credentials and invalid URLs', () => {
     expect(() => normalizeBaseUrl('file:///etc/passwd')).toThrow(/http/);
-    expect(() => normalizeBaseUrl('https://user:pw@example.com/v1')).toThrow(
-      /user name or password/,
-    );
+    for (const who of ['user:pw', 'user', ':pw']) {
+      expect(() => normalizeBaseUrl(`https://${who}@example.com/v1`)).toThrow(
+        /user name or password/,
+      );
+    }
     expect(() => normalizeBaseUrl('not a url')).toThrow(/not a valid URL/);
+  });
+
+  it('forgives what comes along with a copied address', () => {
+    // a space that does not break, as pages have it
+    expect(normalizeBaseUrl('\u00a0https://example.com/v1//\u00a0')).toBe(
+      'https://example.com/v1',
+    );
   });
 });
 
@@ -142,4 +171,12 @@ it('recognises providers and describes settings', () => {
       baseUrl: 'http://localhost:11434/v1',
     }),
   ).toBe('OpenAI-compatible (http://localhost:11434/v1) · llama3.1');
+  // the address of another provider says nothing about this one
+  expect(
+    describeModelSettings({
+      provider: ProviderKind.Google,
+      model: 'gemini-2.5-flash',
+      baseUrl: 'http://localhost:11434/v1',
+    }),
+  ).toBe('Google Gemini · gemini-2.5-flash');
 });

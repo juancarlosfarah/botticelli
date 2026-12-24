@@ -74,19 +74,17 @@ export const LEGACY_MODEL_SETTINGS: Readonly<ModelSettings> = Object.freeze({
 });
 
 export const isProviderKind = (value: unknown): value is ProviderKind =>
-  typeof value === 'string' &&
-  (PROVIDER_KINDS as readonly string[]).includes(value);
+  (PROVIDER_KINDS as readonly unknown[]).includes(value);
 
 /** Whether calls to this provider need an API key. */
 export const requiresApiKey = (provider: ProviderKind): boolean =>
   provider !== ProviderKind.OpenAICompatible;
 
-const finite = (value: unknown): number | undefined => {
-  const number = typeof value === 'string' ? Number(value) : value;
-  return typeof number === 'number' && Number.isFinite(number)
-    ? number
-    : undefined;
-};
+/** The number that is meant, or NaN. An empty text is none, and not 0. */
+const toNumber = (value: unknown): number =>
+  typeof value === 'number' || (typeof value === 'string' && value.trim())
+    ? Number(value)
+    : NaN;
 
 /** Which values each parameter can have, and what to say about others. */
 const PARAMETERS: {
@@ -113,14 +111,11 @@ const PARAMETERS: {
 
 /** Keeps only valid parameters (temperature 0–2, top-p 0–1, max tokens ≥ 1). */
 export function sanitizeParameters(raw: unknown): ModelParameters {
-  if (!raw || typeof raw !== 'object') {
-    return {};
-  }
-  const input = raw as Record<string, unknown>;
+  const input = (raw ?? {}) as Record<string, unknown>;
   const parameters: ModelParameters = {};
   for (const { name, accepts } of PARAMETERS) {
-    const value = finite(input[name]);
-    if (value !== undefined && accepts(value)) {
+    const value = toNumber(input[name]);
+    if (accepts(value)) {
       parameters[name] = value;
     }
   }
@@ -175,7 +170,7 @@ export function resolveModelSettings(
     model?: unknown;
     parameters?: unknown;
     baseUrl?: unknown;
-  } | null = null,
+  } | null,
 ): ResolvedModelSettings {
   if (!partial || !isProviderKind(partial.provider)) {
     const model =
