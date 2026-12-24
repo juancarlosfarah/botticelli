@@ -59,6 +59,11 @@ export type ModelSettings = {
   baseUrl?: string | null;
 };
 
+/** Settings that leave nothing open. */
+export type ResolvedModelSettings = ModelSettings & {
+  parameters: ModelParameters;
+};
+
 /**
  * What agents created before providers were configurable use: OpenAI and the
  * model the app had hard-coded.
@@ -171,7 +176,7 @@ export function resolveModelSettings(
     parameters?: unknown;
     baseUrl?: unknown;
   } | null = null,
-): ModelSettings {
+): ResolvedModelSettings {
   if (!partial || !isProviderKind(partial.provider)) {
     const model =
       typeof partial?.model === 'string' && partial.model.trim()
@@ -188,7 +193,7 @@ export function resolveModelSettings(
     typeof partial.model === 'string' && partial.model.trim()
       ? partial.model.trim()
       : DEFAULT_MODELS[provider];
-  const settings: ModelSettings = {
+  const settings: ResolvedModelSettings = {
     provider,
     model,
     parameters: sanitizeParameters(partial.parameters),

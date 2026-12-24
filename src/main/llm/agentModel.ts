@@ -38,7 +38,7 @@ export function modelColumnsFrom(params: {
   return {
     provider: settings.provider,
     model: settings.model,
-    parameters: settings.parameters ?? {},
+    parameters: settings.parameters,
     baseUrl: settings.baseUrl ?? null,
   };
 }

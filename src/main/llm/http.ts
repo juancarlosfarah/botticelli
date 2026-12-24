@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { redactSecrets } from '../../shared/redact';
+import { reasonOf, redactSecrets } from '../../shared/redact';
 
 /** The parts of a fetch Response that are used. */
 export type ResponseLike = {
@@ -78,22 +78,17 @@ function retryAfterMs(response: ResponseLike): number | null {
 
 /** Extracts the provider's own error message from an error response. */
 function errorDetail(body: string): string {
+  let said: unknown[] = [];
   try {
-    const json = JSON.parse(body);
-    const error = json?.error;
-    if (typeof error === 'string') {
-      return error;
-    }
-    if (typeof error?.message === 'string') {
-      return error.message;
-    }
-    if (typeof json?.message === 'string') {
-      return json.message;
-    }
+    const { error, message } = JSON.parse(body);
+    said = [error, error?.message, message];
   } catch {
-    // not JSON
+    // not JSON, or nothing that has names
   }
-  return body.trim().slice(0, 300);
+  return (
+    said.find((text): text is string => typeof text === 'string') ??
+    body.trim().slice(0, 300)
+  );
 }
 
 function describeFailure(status: number, host: string, detail: string): string {
@@ -140,7 +135,7 @@ export async function requestJson<T>(
       const response = await fetch(url, {
         method: init.method,
         headers: init.headers,
-        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        body: JSON.stringify(init.body),
         signal: controller.signal,
       });
       const text = await response.text();
@@ -169,9 +164,7 @@ export async function requestJson<T>(
           ? `The request to ${host} timed out after ${Math.round(
               timeoutMs / 1000,
             )} s.`
-          : `Could not reach ${host}: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+          : `Could not reach ${host}: ${reasonOf(error)}`,
       );
     } finally {
       clearTimeout(timer);
