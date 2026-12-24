@@ -75,6 +75,33 @@ Planned as 1.0.0, the first public release.
 - The forms that create an Exchange template, an Experiment, a Simulation or
   a Trigger load the researcher's agents: they showed only the agents loaded
   at sign-in.
+- If a language model fails, the participant is told and can ask again:
+  before, an empty message appeared. A reply that cannot be stored stays in
+  the text box: before, it vanished.
+- If an evaluator fails, the participant still gets the next question.
+- A question that comes after "Done", or after the page was loaded again,
+  shows in its own Exchange.
+- Requests to a provider are repeated if an answer breaks off.
+- A question, and the end of an interview, show once they are stored: before,
+  a crash at that moment could lose them.
+- The app finishes what it is storing before it ends: before, it crashed if it
+  was quit at such a moment, and on Windows saved API keys could get lost.
+- The reply limit of an Exchange completes it, also without a Trigger, and
+  shows the message that was written for this moment.
+- An Exchange without an Interviewer asks no model: before, OpenAI's default
+  model answered. Its cue no longer counts as a reply.
+- An Interaction without Exchanges, and an Exchange without a closing
+  message, no longer leave the participant without a way on.
+- Enter no longer sends a reply while an input method, such as the ones for
+  Japanese or Chinese, needs it to confirm a word.
+- Key presses have the right time after the computer has slept: before, they
+  were too early by as long as the sleep. Exports keep the decimals.
+- A link without a web address in a message no longer leaves the interview.
+- After an Exchange that was left out or deleted, an interview goes on with
+  the next one: before, it was stuck.
+- A double click no longer changes when an Interaction or an Exchange began
+  or ended.
+- The list of Exchanges shows their messages and participants.
 
 ### Removed
 
