@@ -93,6 +93,8 @@ export type AppOptions = {
     secureStorage?: boolean | 'none';
     /** Whether the person lets the app use the microphone (macOS). */
     microphone?: boolean;
+    /** Only for the test of "keeps-running": end without cleaning up first. */
+    cleansUp?: boolean;
     /** Only for `live.spec.ts`: the host of a provider to really ask. */
     live?: string;
     /** Only for tests of the guard: leave the app its usual folders. */

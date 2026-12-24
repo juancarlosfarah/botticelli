@@ -1,0 +1,76 @@
+# Temporary, for a branch that is never merged: does the app end when it is
+# quit while it cleans up its memory, and does the correction help?
+name: Trial
+
+on:
+  push:
+    branches: ['check/trial']
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    name: ${{ matrix.what }} ${{ matrix.runner }} ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: sizes, runner: macos-15 }
+          - { what: sizes, runner: windows-2022 }
+          - { what: sizes, runner: ubuntu-22.04 }
+          - { what: restless, runner: ubuntu-22.04, n: 1 }
+          - { what: restless, runner: ubuntu-22.04, n: 2 }
+          - { what: restless, runner: ubuntu-22.04, n: 3 }
+          - { what: restless, runner: ubuntu-22.04, n: 4 }
+          - { what: restless, runner: ubuntu-22.04, n: 5 }
+          - { what: restless, runner: ubuntu-22.04, n: 6 }
+          - { what: restless, runner: ubuntu-22.04, n: 7 }
+          - { what: restless, runner: ubuntu-22.04, n: 8 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      DISPLAY_RUN: ${{ matrix.runner == 'ubuntu-22.04' && 'xvfb-run -a --server-args="-screen 0 1280x1024x24 -noreset"' || '' }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/cache/restore@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: |
+          corepack enable
+          yarn install --immutable | tail -5
+      - run: node e2e/run.mjs --parts=build
+      - name: Sizes
+        if: matrix.what == 'sizes'
+        run: |
+          mkdir -p trial
+          for cleans in 0 1; do
+            CLEANS=$cleans eval "$DISPLAY_RUN" node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --project=app trial.spec.ts --repeat-each=2 --retries=0 > trial/log-$cleans.txt 2>&1 || true
+            grep "TRIAL" trial/log-$cleans.txt | sort | sed "s/^/RESULT ${{ matrix.runner }} /"
+          done
+      - name: Restless
+        if: matrix.what == 'restless'
+        run: |
+          mkdir -p trial
+          eval "$DISPLAY_RUN" node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --project=app -g Restless --repeat-each=150 --retries=0 --timeout=60000 > trial/log.txt 2>&1 || true
+          echo "RESULT restless: $(grep -cE '^ +✓' trial/log.txt || true) passed, $(grep -cE '^ +✘' trial/log.txt || true) failed"
+          tail -5 trial/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-${{ matrix.what }}-${{ matrix.runner }}-${{ matrix.n }}
+          path: trial
+          retention-days: 3
