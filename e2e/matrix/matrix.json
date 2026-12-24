@@ -2537,7 +2537,9 @@
             "damaged": "If the file with the keys is damaged, the app says so, and does not overwrite it.",
             "other-computer": "If the keys were encrypted on another computer, the app says that it cannot read them, and takes new ones.",
             "environment": "A copy that runs from source takes keys from the environment as well.",
-            "environment-installed": "An installed copy does not."
+            "environment-installed": "An installed copy does not.",
+            "not-removed": "If a key cannot be removed, the page says why, and the key is still there.",
+            "no-answer": "If the system does not say whether it has a secure storage, the pages can be used all the same."
           }
         },
         {
@@ -2550,7 +2552,8 @@
             "failed": "If the test fails, the page shows what the provider said, without the key.",
             "suggestions": "After a test, the models of the provider are suggested.",
             "no-key": "Without a key, a hosted provider is not asked anything.",
-            "not-now": "\"Not now\" leads back, and nothing is saved."
+            "not-now": "\"Not now\" leads back, and nothing is saved.",
+            "not-saved": "If the default model cannot be stored, the page says why, and one can try again."
           }
         },
         {
@@ -2578,7 +2581,8 @@
             "damaged-preferences": "If the file with this choice is damaged, the app checks, as at first.",
             "participants": "Participants never see anything about updates.",
             "download-page": "Where the app cannot install updates, it opens the download page.",
-            "install": "Where it can, it downloads and installs the update when somebody asks for it, and not before."
+            "install": "Where it can, it downloads and installs the update when somebody asks for it, and not before.",
+            "not-installed": "If an update cannot be fetched or installed, the page says why, and one can try again."
           }
         }
       ]

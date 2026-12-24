@@ -148,6 +148,8 @@ Planned as 1.0.0, the first public release.
 - The window is called Botticelli: it was called Electron.
 - If what a page shows cannot be read, the page says so: before, a list that
   could not be read looked empty.
+- If a saved API key cannot be removed, the page says why: before, the reason
+  disappeared at once.
 
 ### Removed
 

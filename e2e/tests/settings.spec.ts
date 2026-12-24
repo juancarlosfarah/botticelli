@@ -9,7 +9,14 @@ import { PROVIDERS, fillModel } from '../app/build';
 import { staysHidden } from '../app/chat';
 import { make } from '../app/make';
 import { KINDS, choose, field, main, openNewForm } from '../app/pages';
-import { ask, prepare } from '../app/prepare';
+import {
+  FULL,
+  ask,
+  onFullDisk,
+  prepare,
+  refuse,
+  saveKeys,
+} from '../app/prepare';
 import {
   API_KEY,
   RESEARCHER,
@@ -531,6 +538,60 @@ test(
   },
 );
 
+/** Puts a folder where the app is going to write a file, so that it cannot. */
+function block(app: App, file: string): () => void {
+  const folder = path.join(app.userData, file);
+  fs.mkdirSync(folder);
+  return () => fs.rmdirSync(folder);
+}
+
+test(
+  'a key that could not be removed is still there, and the page says why',
+  { annotation: covers('settings/keys/not-removed') },
+  async ({ app }) => {
+    await saveKeys(app);
+    await signIn(app);
+    await goTo(app, '/settings/language-models');
+    const pid = await app.electron.evaluate(() => process.pid);
+    const unblock = block(app, `credentials.json.${pid}.tmp`);
+    const problem = main(app).getByRole('alert');
+    const remove = row(app, 'Anthropic').getByRole('button', {
+      name: 'Remove key',
+    });
+    await answerQuestion(app, true);
+    await remove.click();
+    await expect(problem).toContainText('EISDIR');
+    await app.settle();
+    await expect(problem).toContainText('EISDIR');
+    await expect(row(app, 'Anthropic')).toContainText('Saved');
+
+    unblock();
+    await remove.click();
+    await expect(row(app, 'Anthropic')).toContainText('Not saved');
+    await expect(problem).toHaveCount(0);
+  },
+);
+
+test(
+  'the pages can be used if the system does not answer about its storage',
+  { annotation: covers('settings/keys/no-answer') },
+  async ({ app }) => {
+    await app.electron.evaluate(({ safeStorage }) => {
+      safeStorage.isAsyncEncryptionAvailable = (): Promise<boolean> =>
+        Promise.reject(new Error('The keychain does not answer.'));
+    });
+    await signIn(app);
+    await expect(heading(app)).toHaveText('Set up Botticelli');
+    await expect(main(app)).toContainText('No API key is saved yet.');
+    await goTo(app, '/home');
+    await expect(main(app).getByRole('alert')).toContainText('No API key');
+    await goTo(app, '/agents/artificial/assistants/new');
+    await expect(main(app).getByRole('alert')).toContainText('No API key');
+    await goTo(app, '/settings/language-models');
+    await expect(main(app)).toContainText('The keychain does not answer.');
+  },
+);
+
 test(
   'each server of one’s own has a key of its own',
   {
@@ -596,6 +657,26 @@ test(
     await other.getByRole('button', { name: 'Remove key' }).click();
     await expect(other).toHaveCount(0);
     await expect(row(app, model.compatibleBaseUrl)).toContainText('Saved');
+  },
+);
+
+test(
+  'a default model that could not be saved: the page says why, and one can try again',
+  { annotation: covers('settings/model/not-saved') },
+  async ({ app }) => {
+    await signIn(app);
+    await goTo(app, '/settings/language-models/setup');
+    await field(app, 'Model').fill('simulated-small');
+    await onFullDisk(app, 'setting', async () => {
+      await button(app, 'Save').click();
+      await expect(status(app)).toContainText(FULL);
+    });
+    await expect(field(app, 'Model')).toHaveValue('simulated-small');
+    await button(app, 'Save').click();
+    await expect(heading(app)).toHaveText('Language model providers');
+    expect(await settingOf(app, RESEARCHER)).toMatchObject({
+      defaultModel: expect.stringContaining('simulated-small'),
+    });
   },
 );
 
@@ -933,6 +1014,31 @@ test.describe('a copy that can install updates', () => {
       await expect(main(app)).toContainText('Botticelli 99.0.0 is ready.');
       await button(app, 'Restart and install').click();
       await expect.poll(() => asked(app)).toEqual(['download', 'install']);
+    },
+  );
+
+  test(
+    'an update that cannot be fetched or installed: the page says why, and one can try again',
+    { annotation: covers('settings/updates/not-installed') },
+    async ({ app }) => {
+      await pretendToUpdate(app);
+      publish(app, '99.0.0');
+      await signIn(app);
+      await button(app, 'Check now').click();
+      const problem = main(app).getByText('There is no room.');
+      for (const [channel, name, request] of [
+        ['updates:get', 'Download the update', 'download'],
+        ['updates:install', 'Restart and install', 'install'],
+      ]) {
+        const allow = await refuse(app, channel, 'There is no room.');
+        await button(app, name).click();
+        await expect(problem).toBeVisible();
+        await allow();
+        await button(app, name).click();
+        await expect(problem).toBeHidden();
+        await expect.poll(() => asked(app)).toContain(request);
+        await happens(app, 'update-downloaded', { version: '99.0.0' });
+      }
     },
   );
 });
