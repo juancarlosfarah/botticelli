@@ -1,0 +1,19 @@
+diff --git a/out/node-module-collector/yarnBerryNodeModulesCollector.js b/out/node-module-collector/yarnBerryNodeModulesCollector.js
+index 598c65299bba009cbda7d70b5a37a62947c9e43b..fb4eb2291e12d60d47a33586ee6498c89c1e4032 100644
+--- a/out/node-module-collector/yarnBerryNodeModulesCollector.js
++++ b/out/node-module-collector/yarnBerryNodeModulesCollector.js
+@@ -26,10 +26,10 @@ class YarnBerryNodeModulesCollector extends npmNodeModulesCollector_1.NpmNodeMod
+         }
+         return super.getDependenciesTree(packageManager_1.PM.NPM);
+     }
+-    isProdDependency(packageName, tree) {
+-        var _a, _b;
+-        return super.isProdDependency(packageName, tree) || ((_a = tree.dependencies) === null || _a === void 0 ? void 0 : _a[packageName]) != null || ((_b = tree.optionalDependencies) === null || _b === void 0 ? void 0 : _b[packageName]) != null;
+-    }
++    // Patched for Botticelli: isProdDependency was overridden here, and also took
++    // the peer dependencies that `npm list` resolves for packages to ship, such as
++    // electron itself. Bun's collector had the same override until January 2026:
++    // see electron-userland/electron-builder#9495.
+     async detectYarnSetup(rootDir) {
+         var _a, _b, _c, _d;
+         let yarnVersion = null;

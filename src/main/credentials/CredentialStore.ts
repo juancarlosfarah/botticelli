@@ -1,13 +1,20 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import log from 'electron-log/main';
 import { promises as fs } from 'fs';
 import path from 'path';
 
-/** Encryption for stored keys; in the app, Electron's safeStorage. */
+/**
+ * Encryption for stored keys; in the app, Electron's safeStorage. `decrypt`
+ * also says whether to encrypt the key again: the operating system's own key
+ * has changed.
+ */
 export type Cipher = {
-  isAvailable(): boolean;
-  encrypt(plainText: string): Buffer;
-  decrypt(cipherText: Buffer): string;
+  isAvailable(): Promise<boolean>;
+  encrypt(plainText: string): Promise<Buffer>;
+  decrypt(
+    cipherText: Buffer,
+  ): Promise<{ result: string; shouldReEncrypt: boolean }>;
 };
 
 type StoredEntry = { value: string; updatedAt: string };
@@ -70,6 +77,27 @@ export class CredentialStore {
     await fs.chmod(this.file, 0o600);
   }
 
+  /** Encrypts a key for the file, but never without secure storage. */
+  private async encrypt(secret: string): Promise<string> {
+    if (!(await this.cipher.isAvailable())) {
+      throw new SecureStorageUnavailableError();
+    }
+    return (await this.cipher.encrypt(secret)).toString('base64');
+  }
+
+  private async decrypt(entry: StoredEntry): ReturnType<Cipher['decrypt']> {
+    try {
+      return await this.cipher.decrypt(Buffer.from(entry.value, 'base64'));
+    } catch (error) {
+      // ask only now: the app finds out by encrypting something, and a key can
+      // be read even if that fails
+      if (!(await this.cipher.isAvailable())) {
+        throw new SecureStorageUnavailableError();
+      }
+      throw error;
+    }
+  }
+
   /** Encrypts and saves a key, replacing any key saved under the same id. */
   set(id: string, secret: string): Promise<void> {
     return this.exclusive(async () => {
@@ -77,12 +105,10 @@ export class CredentialStore {
       if (!value) {
         throw new Error('The API key is empty.');
       }
-      if (!this.cipher.isAvailable()) {
-        throw new SecureStorageUnavailableError();
-      }
+      const encrypted = await this.encrypt(value);
       const data = await this.read();
       data.entries[id] = {
-        value: this.cipher.encrypt(value).toString('base64'),
+        value: encrypted,
         updatedAt: new Date().toISOString(),
       };
       await this.write(data);
@@ -92,14 +118,28 @@ export class CredentialStore {
   /** Decrypts the key saved under an id, or returns null if there is none. */
   get(id: string): Promise<string | null> {
     return this.exclusive(async () => {
-      const entry = (await this.read()).entries[id];
+      const data = await this.read();
+      const entry = data.entries[id];
       if (!entry) {
         return null;
       }
-      if (!this.cipher.isAvailable()) {
-        throw new SecureStorageUnavailableError();
+      const { result, shouldReEncrypt } = await this.decrypt(entry);
+      if (shouldReEncrypt) {
+        // the same key, encrypted with the operating system's new one. If that
+        // fails, the key is still good, and a participant may be waiting for
+        // the reply it is for: return it, and try again at the next read
+        try {
+          entry.value = await this.encrypt(result);
+          await this.write(data);
+        } catch (error) {
+          // the error could quote the key
+          const reason = String(error).split(result).join('[redacted]');
+          log.warn(
+            `[credentials] could not encrypt a saved API key again: ${reason}`,
+          );
+        }
       }
-      return this.cipher.decrypt(Buffer.from(entry.value, 'base64'));
+      return result;
     });
   }
 

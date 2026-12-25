@@ -10,17 +10,24 @@ let store: CredentialStore | null = null;
 
 /**
  * Whether keys can be encrypted. On Linux without a keyring (GNOME Keyring,
- * KWallet), Chromium falls back to a hard-coded key ("basic_text"), which is
- * not encryption worth the name, so that counts as unavailable.
+ * KWallet), Chromium falls back to a hard-coded key, which is not encryption
+ * worth the name, so that counts as unavailable.
  */
-export function secureStorageAvailable(): boolean {
-  if (!safeStorage.isEncryptionAvailable()) {
+export async function secureStorageAvailable(): Promise<boolean> {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
     return false;
   }
-  return !(
-    process.platform === 'linux' &&
-    safeStorage.getSelectedStorageBackend() === 'basic_text'
-  );
+  // that is true even when the system gives no key. Encrypting then fails or,
+  // on Linux, uses the hard-coded key, which marks what it encrypts with v10
+  // (a keyring's key: v11 or v12). So encrypt something, and look
+  try {
+    const sample = await safeStorage.encryptStringAsync('sample');
+    return !(
+      process.platform === 'linux' && sample.subarray(0, 3).toString() === 'v10'
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** The app's credential store, in the user-data folder. */
@@ -30,8 +37,8 @@ export function credentialStore(): CredentialStore {
       path.join(app.getPath('userData'), 'credentials.json'),
       {
         isAvailable: secureStorageAvailable,
-        encrypt: (plainText) => safeStorage.encryptString(plainText),
-        decrypt: (cipherText) => safeStorage.decryptString(cipherText),
+        encrypt: (plainText) => safeStorage.encryptStringAsync(plainText),
+        decrypt: (cipherText) => safeStorage.decryptStringAsync(cipherText),
       },
     );
   }

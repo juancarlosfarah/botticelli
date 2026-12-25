@@ -50,7 +50,7 @@ page is about working on Botticelli itself.
 
 ### Prerequisites
 
-- **Node.js** (v18 or higher)
+- **Node.js** (v22.12 or higher)
 - **Yarn** (v4.1.1 or higher)
 - **Git**
 
@@ -128,7 +128,7 @@ botticelli/
 │   │       └── store/        # Redux store
 │   └── shared/               # Shared types and interfaces
 ├── resources/                # Application resources
-└── config/                   # Build configuration
+└── scripts/                  # Build and release scripts
 ```
 
 ## 🎯 Core Concepts
