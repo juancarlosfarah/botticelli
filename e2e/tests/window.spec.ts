@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator } from '@playwright/test';
+import { setTimeout as wait } from 'timers/promises';
 
 import type { App } from '../app/app';
 import { enter, messageBox, reply, say } from '../app/chat';
@@ -307,6 +308,49 @@ test(
     await expect(messageBox(app)).toHaveValue('And then');
     await say(app, 'And then it rained.');
     await expect.poll(() => app.model.chats.length).toBe(2);
+  },
+);
+
+test(
+  'quitting the app while it cleans up its memory',
+  { annotation: covers('window/frame/quit') },
+  async ({ app }) => {
+    await signIn(app);
+    await app.electron.evaluate(({ app: own }) => {
+      const { appRequire } = (
+        globalThis as unknown as {
+          __botticelliE2E: { appRequire: NodeRequire };
+        }
+      ).__botticelliE2E;
+      appRequire('v8').setFlagsFromString('--expose-gc');
+      const cleanUp = appRequire('vm').runInNewContext('gc');
+      // until its very end, it is done with requests like those to a provider
+      const goOn = (): void => {
+        const { signal } = new AbortController();
+        (globalThis as { last?: Request }).last = new Request(
+          'http://127.0.0.1/',
+          { signal },
+        );
+        cleanUp({ execution: 'async' });
+        setImmediate(goOn);
+      };
+      own.on('quit', goOn);
+    });
+    const ended = app.close().then(
+      () => 'ended',
+      () => 'ended',
+    );
+    try {
+      await knownBug('keeps-running', async () => {
+        expect(
+          await Promise.race([ended, wait(20_000).then(() => 'still runs')]),
+        ).toBe('ended');
+      });
+    } finally {
+      // it does not answer any more
+      if (app.isRunning) process.kill(app.pid, 'SIGKILL');
+      await ended;
+    }
   },
 );
 

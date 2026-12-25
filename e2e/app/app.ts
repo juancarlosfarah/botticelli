@@ -195,7 +195,7 @@ export class App {
   /** The process that was started, still known after it has ended. */
   process!: ChildProcess;
   /** The number of the app's own process, to end it. */
-  private pid!: number;
+  pid!: number;
   /** Errors that nothing in the interface caught. */
   readonly pageErrors: string[] = [];
   /** The process that draws the page has ended: nobody can ask it anything. */
