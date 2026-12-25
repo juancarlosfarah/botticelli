@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { report } from './dashboard/report.mjs';
@@ -100,7 +101,23 @@ async function unlessDone(name, others, make) {
   return code;
 }
 
-const VITE = 'electron-vite/bin/electron-vite.js';
+let builds = 0;
+/**
+ * Builds with electron-vite, half a second after the build before. It writes
+ * the settings into a file that has the time in its name, and of two builds
+ * that begin together, one can delete the file that the other is reading.
+ */
+const viteBuild = async (name, args, options) => {
+  const before = builds;
+  builds += 1;
+  await wait(500 * before);
+  return run(
+    name,
+    'electron-vite/bin/electron-vite.js',
+    ['build', ...args],
+    options,
+  );
+};
 
 /** Builds the app with counters. */
 const buildApp = () =>
@@ -110,11 +127,9 @@ const buildApp = () =>
     async () => {
       const codes = await Promise.all(
         ['main', 'renderer'].map((part) =>
-          run(
+          viteBuild(
             `build (${part})`,
-            VITE,
             [
-              'build',
               '--config',
               'e2e/coverage/electron.vite.config.ts',
               '--outDir',
@@ -141,7 +156,7 @@ const packApp = () =>
       'e2e/app/bootstrap.cjs',
     ],
     async () =>
-      (await run('release build', VITE, ['build'], {
+      (await viteBuild('release build', [], {
         log: 'build-release.log',
       })) ||
       run(
