@@ -11,7 +11,7 @@ on:
     - cron: '23 2 * * 1,4'
   workflow_dispatch:
   push:
-    branches: ['mutation/**']
+    branches: ['mutation/**', 'ci/**']
 
 permissions:
   contents: read
@@ -67,7 +67,7 @@ jobs:
         run: cat e2e/.results/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the results for the dashboards of e2e.yml
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/ci/') }}
         uses: actions/cache/save@v4
         with:
           path: e2e/.history/mutation.json

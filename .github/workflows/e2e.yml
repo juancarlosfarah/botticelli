@@ -149,7 +149,7 @@ jobs:
         run: cat e2e/.results/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the results for later runs
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/ci/') }}
         uses: actions/cache/save@v4
         with:
           path: e2e/.history/runs.json
