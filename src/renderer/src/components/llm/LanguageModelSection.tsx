@@ -57,7 +57,7 @@ const savedKeyFor = (settings: ModelSettings, saved: Set<string>): boolean => {
 
 type LanguageModelSectionProps = {
   value: ModelSettings;
-  onChange: (value: ModelSettings) => void;
+  onChange: (change: (current: ModelSettings) => ModelSettings) => void;
 };
 
 /** Language model of an Interviewer or Evaluator, for forms. */

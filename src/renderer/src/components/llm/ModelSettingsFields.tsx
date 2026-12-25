@@ -27,7 +27,12 @@ import {
 
 type ModelSettingsFieldsProps = {
   value: ModelSettings;
-  onChange: (value: ModelSettings) => void;
+  /**
+   * Changes the latest settings. `value` can be older: the list of providers
+   * reports a choice a moment later, and the model may be filled in before the
+   * next render.
+   */
+  onChange: (change: (current: ModelSettings) => ModelSettings) => void;
   /** Model IDs to suggest, e.g. from a connection test. */
   modelOptions?: string[];
   /** Show the optional sampling parameters (default: true). */
@@ -66,16 +71,17 @@ export default function ModelSettingsFields({
   const { t } = useTranslation();
   const parameters = value.parameters ?? {};
 
-  const setParameter = (name: keyof ModelParameters, raw: string): void => {
-    const next: ModelParameters = { ...parameters };
-    const number = parseNumber(raw);
-    if (number === undefined) {
-      delete next[name];
-    } else {
-      next[name] = number;
-    }
-    onChange({ ...value, parameters: next });
-  };
+  const setParameter = (name: keyof ModelParameters, raw: string): void =>
+    onChange((current) => {
+      const next: ModelParameters = { ...current.parameters };
+      const number = parseNumber(raw);
+      if (number === undefined) {
+        delete next[name];
+      } else {
+        next[name] = number;
+      }
+      return { ...current, parameters: next };
+    });
 
   return (
     <>
@@ -84,7 +90,7 @@ export default function ModelSettingsFields({
         <Select
           value={value.provider}
           onChange={(_: SyntheticEvent | null, provider: ProviderKind | null) =>
-            provider && onChange(withProvider(value, provider))
+            provider && onChange((current) => withProvider(current, provider))
           }
         >
           {PROVIDER_KINDS.map((provider) => (
@@ -101,9 +107,10 @@ export default function ModelSettingsFields({
           <Input
             value={value.baseUrl ?? ''}
             placeholder={DEFAULT_BASE_URLS[ProviderKind.OpenAICompatible]}
-            onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-              onChange({ ...value, baseUrl: event.target.value })
-            }
+            onChange={(event: ChangeEvent<HTMLInputElement>): void => {
+              const baseUrl = event.target.value;
+              onChange((current) => ({ ...current, baseUrl }));
+            }}
           />
           <FormHelperText>
             {t(
@@ -119,7 +126,9 @@ export default function ModelSettingsFields({
           freeSolo
           options={modelOptions}
           inputValue={value.model}
-          onInputChange={(_, model): void => onChange({ ...value, model })}
+          onInputChange={(_, model): void =>
+            onChange((current) => ({ ...current, model }))
+          }
           placeholder={DEFAULT_MODELS[value.provider] || 'llama3.1'}
         />
         <FormHelperText>

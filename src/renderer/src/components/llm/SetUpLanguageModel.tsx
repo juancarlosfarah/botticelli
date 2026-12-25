@@ -147,9 +147,9 @@ function SetUpLanguageModelForm(): ReactElement {
 
       <ModelSettingsFields
         value={settings}
-        onChange={(next): void => {
-          setSettings(next);
-          if (next.provider !== settings.provider) {
+        onChange={(change): void => {
+          setSettings(change);
+          if (change(settings).provider !== settings.provider) {
             setModels([]);
             setStatus({ kind: 'idle' });
           }
