@@ -17,8 +17,8 @@ import type { Row } from '../app/database';
 import { idOf, on } from '../app/earlier';
 import { make } from '../app/make';
 import { fromRowMenu, listRow } from '../app/pages';
-import { prepare } from '../app/prepare';
-import { goTo, signIn } from '../app/screens';
+import { ask, prepare } from '../app/prepare';
+import { RESEARCHER, goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { CLOCKS_MS } from '../checks/interview';
 import { oneInteraction } from '../experiments/plan';
@@ -274,6 +274,61 @@ test.describe('on a slow disk', () => {
     },
   );
 });
+
+test(
+  'quitting the app while it is storing something',
+  { annotation: covers('storage/failures/quit') },
+  async ({ app }) => {
+    await signIn(app);
+    // each participant keeps SQLite at work for a while
+    await app.database.change(
+      `CREATE TABLE number AS WITH RECURSIVE counted(n) AS
+        (SELECT 1 UNION ALL SELECT n + 1 FROM counted WHERE n < 4000)
+        SELECT n FROM counted`,
+    );
+    await app.database.change(
+      `CREATE TRIGGER slow BEFORE INSERT ON agent BEGIN
+        SELECT count(*) FROM number a, number b WHERE a.n < b.n; END`,
+    );
+    const names = ['Robin', 'Kim', 'Sam'];
+    const [first, ...others] = names.map((name) =>
+      ask(app, 'agent:human:participant:post:one', {
+        email: RESEARCHER,
+        name,
+        description: '',
+        modelInstructions: '',
+      }),
+    );
+    await first;
+    await Promise.all([app.close(), Promise.allSettled(others)]);
+    // the window is gone, so there is nobody to answer any more
+    for (const error of await app.takeErrors()) {
+      expect(error).toContain('Object has been destroyed');
+    }
+    expect(
+      await app.database.all('SELECT name FROM agent ORDER BY rowid'),
+    ).toEqual(names.map((name) => ({ name })));
+  },
+);
+
+test(
+  'quitting the app when its database cannot be closed',
+  { annotation: covers('storage/failures/quit') },
+  async ({ app }) => {
+    await app.electron.evaluate(() => {
+      const { appRequire } = (
+        globalThis as unknown as {
+          __botticelliE2E: { appRequire: NodeRequire };
+        }
+      ).__botticelliE2E;
+      const { Database } = appRequire('sqlite3');
+      Database.prototype.close = (done: (error: Error) => void): void =>
+        done(new Error('SQLITE_BUSY: unable to close'));
+    });
+    await expect(app.close()).rejects.toThrow('the app did not end well: 1');
+    expect(app.log).toContain('SQLITE_BUSY: unable to close');
+  },
+);
 
 test(
   'key presses have the right time after the computer has slept',

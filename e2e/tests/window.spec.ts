@@ -336,10 +336,7 @@ test(
       };
       own.on('quit', goOn);
     });
-    const ended = app.close().then(
-      () => 'ended',
-      () => 'ended',
-    );
+    const ended = app.close().then(() => 'ended', String);
     try {
       expect(
         await Promise.race([ended, wait(20_000).then(() => 'still runs')]),
