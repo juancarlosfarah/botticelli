@@ -1,0 +1,37 @@
+# Temporary, for a branch that is never merged: where does the time go on
+# Electron 45 on Linux?
+name: Slow
+
+on:
+  push:
+    branches: ['check/slow']
+
+permissions:
+  contents: read
+
+jobs:
+  slow:
+    name: rate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
+        run: |
+          corepack enable
+          yarn install | tail -3
+          node -p "require('electron/package.json').version"
+      - run: node e2e/run.mjs --parts=build
+      - name: Frames
+        run: |
+          xvfb-run -a --server-args="-screen 0 1280x1024x24 -noreset" xrandr || true
+          for args in "-screen 0 1280x1024x24 -noreset" "-screen 0 1280x1024x24 -noreset +extension RANDR +extension GLX +render"; do
+            xvfb-run -a --server-args="$args" node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --project=app rate.spec.ts --retries=0 --workers=1 > log.txt 2>&1 || true
+            grep "RATE" log.txt | sed "s/^/RESULT /"
+            grep -E "✘|failed|Error" log.txt | head -20 || true
+          done
