@@ -41,8 +41,10 @@ jobs:
             runner: windows-2022
           - system: Linux
             runner: ubuntu-22.04
-            # the app needs a display
-            display: xvfb-run -a
+            # The app needs a display. Without -noreset, this one starts afresh
+            # whenever its last window has closed, and an app that starts at
+            # that moment finds none.
+            display: xvfb-run -a --server-args="-screen 0 1280x1024x24 -noreset"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
