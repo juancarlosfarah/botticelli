@@ -29,8 +29,6 @@ const { createRequire } = require('module');
 const net = require('net');
 const os = require('os');
 const path = require('path');
-const v8 = require('v8');
-const vm = require('vm');
 
 const { app, dialog, net: web, safeStorage, shell } = electron;
 
@@ -351,19 +349,6 @@ state.saveCoverage = () => {
   );
 };
 process.on('exit', () => state.saveCoverage());
-
-// ------------------------------------------------------------------ quitting
-
-// Electron 25 can run in circles for ever if it is quit while it cleans up its
-// memory: the known bug "keeps-running". So that no other test meets it by
-// chance, the app cleans up first, and ends after that.
-app.once('will-quit', (event) => {
-  event.preventDefault();
-  v8.setFlagsFromString('--expose-gc');
-  vm.runInNewContext('gc')();
-  // before that, it does what depends on what is gone
-  setTimeout(() => app.quit(), 50);
-});
 
 // ------------------------------------------------------------------- the app
 

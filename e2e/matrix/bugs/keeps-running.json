@@ -1,7 +1,0 @@
-{
-  "id": "keeps-running",
-  "title": "The app can keep running after it was quit",
-  "cases": ["window/frame/quit"],
-  "effect": "In Electron 25, an app that is quit while it cleans up its memory can run in circles for ever. Its window is gone, but it goes on in the background and keeps a processor busy, until somebody ends it by force. In these tests, it happened after about one of 70 interviews.",
-  "fix": "Newer versions of Electron do not have this problem."
-}
