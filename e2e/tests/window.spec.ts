@@ -341,11 +341,9 @@ test(
       () => 'ended',
     );
     try {
-      await knownBug('keeps-running', async () => {
-        expect(
-          await Promise.race([ended, wait(20_000).then(() => 'still runs')]),
-        ).toBe('ended');
-      });
+      expect(
+        await Promise.race([ended, wait(20_000).then(() => 'still runs')]),
+      ).toBe('ended');
     } finally {
       // it does not answer any more
       if (app.isRunning) process.kill(app.pid, 'SIGKILL');
