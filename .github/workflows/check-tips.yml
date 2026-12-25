@@ -1,0 +1,85 @@
+# Temporary, for a branch that is never merged: the whole suite at the end of
+# each pull request of a line, on Linux.
+name: Check each pull request
+
+on:
+  push:
+    branches: ['tips/**']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.tip.name }}, ${{ matrix.part.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        tip: [{ name: p74, sha: c04f3ef83de7b1675533d4d74bccbc7d039e361d }, { name: p75, sha: 2476b655eef4452cb61a2329024356ff990472ee }, { name: p76, sha: d725951835bb2c63b23cbef115af7b61cff3f959 }, { name: p77, sha: 1aeaef126ce09a34662497ae6b1e4f65d8ecf607 }]
+        part:
+          - { id: 0, name: part 1, run: '--parts=build,e2e --project=app --shard=1/3' }
+          - { id: 1, name: part 2, run: '--parts=build,e2e --project=app --shard=2/3' }
+          - { id: 2, name: part 3, run: '--parts=build,e2e --project=app --shard=3/3' }
+          - { id: 3, name: packed app and unit tests, run: '--parts=pack,unit,e2e --project=packed' }
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.tip.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/cache/restore@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+      - run: |
+          corepack enable
+          yarn install --immutable
+      - run: xvfb-run -a --server-args="-screen 0 1280x1024x24 -noreset" node e2e/run.mjs ${{ matrix.part.run }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tip-${{ matrix.tip.name }}-${{ matrix.part.id }}
+          path: e2e/.results
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
+
+  dashboard:
+    name: ${{ matrix.tip.name }}, dashboard
+    needs: test
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        tip: [{ name: p74, sha: c04f3ef83de7b1675533d4d74bccbc7d039e361d }, { name: p75, sha: 2476b655eef4452cb61a2329024356ff990472ee }, { name: p76, sha: d725951835bb2c63b23cbef115af7b61cff3f959 }, { name: p77, sha: 1aeaef126ce09a34662497ae6b1e4f65d8ecf607 }]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.tip.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/cache/restore@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+      - run: |
+          corepack enable
+          yarn install --immutable --mode=skip-build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tip-${{ matrix.tip.name }}-*
+          path: e2e/.results
+      - env: { E2E_COMPUTERS: 4 }
+        run: node e2e/run.mjs --parts=report
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-${{ matrix.tip.name }}
+          path: e2e/.results/dashboard.html
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 7
