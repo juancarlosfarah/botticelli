@@ -1,0 +1,90 @@
+# Temporary, for a branch that is never merged: checks each commit of a line of
+# pull requests on its own.
+name: Check each commit
+
+on:
+  push:
+    branches: ['check/**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Commits ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Install
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - name: Check
+        env:
+          PART: ${{ matrix.part }}
+          BASE: 97975d1
+        run: |
+          O=$(mktemp -d)
+          # the last commit only adds this workflow
+          tip=$(git rev-parse HEAD~1)
+          n=0
+          bad=0
+          count() { grep -c "$1" "$2" || true; }
+          for sha in $(git rev-list --reverse "$BASE..$tip"); do
+            mine=$((n % 10))
+            n=$((n + 1))
+            if [ "$mine" -ne "$PART" ]; then continue; fi
+            git checkout -q --force "$sha"
+            git diff --name-only --diff-filter=d "$sha~1" "$sha" | grep -E '\.(ts|tsx|json|mjs|cjs|js|css|yml|md)$' > "$O/files" || true
+            grep -E '\.tsx?$' "$O/files" > "$O/code" || true
+            ( xargs node node_modules/prettier/bin/prettier.cjs --check < "$O/files" > "$O/format" 2>&1 || true ) &
+            ( xargs node node_modules/eslint/bin/eslint.js --no-eslintrc -c .eslintrc.cjs < "$O/code" > "$O/lint" 2>&1 || true ) &
+            ( node node_modules/typescript/bin/tsc -p e2e/tsconfig.json > "$O/e2e" 2>&1 || true ) &
+            ( node node_modules/typescript/bin/tsc --noEmit -p tsconfig.web.json --composite false > "$O/web" 2>&1 || true ) &
+            ( node node_modules/typescript/bin/tsc --noEmit -p tsconfig.node.json --composite false > "$O/node" 2>&1 || true ) &
+            ( node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --retries=0 matrix.spec.ts > "$O/matrix" 2>&1 || echo FAILED >> "$O/matrix" ) &
+            wait
+            # loads every test, and finds cases that are not in the matrix
+            node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --list > "$O/list" 2>&1 || echo FAILED >> "$O/list"
+            suite=ok
+            if grep -q '^FAILED' "$O/matrix" "$O/list"; then suite=FAILED; fi
+            git ls-files 'src/*.ts' 'src/*.tsx' 'src/*.css' 'e2e/*.ts' 'e2e/*.mjs' 'e2e/*.cjs' 'e2e/*.css' 'e2e/*.js' | while read -r f; do head -3 "$f" | grep -q SPDX-License || echo "no notice: $f"; done > "$O/notice"
+            unit=ok
+            node node_modules/vitest/vitest.mjs run > "$O/unit" 2>&1 || unit=FAILED
+            tests=$(sed -E 's/\x1b\[[0-9;]*m//g' "$O/unit" | grep -E '^ +Tests ' | tr -s ' ' || true)
+            web=$(count 'error TS' "$O/web"); node=$(count 'error TS' "$O/node"); e2e=$(count 'error TS' "$O/e2e")
+            format=$(count '^\[warn\] [^A]' "$O/format"); lint=$(count ' error ' "$O/lint"); notice=$(count . "$O/notice")
+            line="${sha:0:7} web $web node $node e2e $e2e format $format lint $lint notice $notice suite $suite ($(tail -1 "$O/list")) unit $unit ($tests) $(git log -1 --format=%s "$sha")"
+            echo "RESULT $n $line"
+            echo "$n. $line" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$e2e$format$lint$notice$unit$suite" != "0000okok" ] || [ "$web" -gt 104 ] || [ "$node" -gt 55 ]; then
+              bad=1
+              echo "DETAILS of ${sha:0:7}"
+              grep 'error TS' "$O/e2e" | head -10 || true
+              grep '^\[warn\] [^A]' "$O/format" | head -10 || true
+              grep -B3 ' error ' "$O/lint" | head -40 || true
+              cat "$O/notice"
+              if [ "$suite" = FAILED ]; then tail -40 "$O/matrix"; tail -40 "$O/list"; fi
+              if [ "$unit" = FAILED ]; then sed -E 's/\x1b\[[0-9;]*m//g' "$O/unit" | grep -vE '^ *✓' | tail -120; fi
+            fi
+          done
+          exit $bad
