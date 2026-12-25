@@ -30,16 +30,21 @@ jobs:
       matrix:
         # there is no base_ref unless this is a pull request
         system: ${{ fromJSON(contains(fromJSON('["", "main"]'), github.base_ref) && '["macOS", "Windows", "Linux"]' || '["Linux"]') }}
+        # GitHub is short of Macs with Apple silicon, so only one part takes one
         part:
           - name: part 1
             run: --parts=build,e2e --project=app --shard=1/3
+            mac: macos-15-intel
           - name: part 2
             run: --parts=build,e2e --project=app --shard=2/3
+            mac: macos-15-intel
           - name: part 3
             run: --parts=build,e2e --project=app --shard=3/3
+            mac: macos-15-intel
           - name: packed app and unit tests
             run: --parts=pack,unit,e2e --project=packed
-    runs-on: ${{ fromJSON('{"macOS":"macos-15","Windows":"windows-2022","Linux":"ubuntu-22.04"}')[matrix.system] }}
+            mac: macos-15
+    runs-on: ${{ matrix.system == 'macOS' && matrix.part.mac || fromJSON('{"Windows":"windows-2022","Linux":"ubuntu-22.04"}')[matrix.system] }}
     timeout-minutes: 45
     defaults:
       run:
