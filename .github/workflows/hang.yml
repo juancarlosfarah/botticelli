@@ -1,0 +1,56 @@
+# Temporary, for a branch that is never merged: does the test of the known bug
+# "keeps-running" find it every time, on all three systems?
+name: Hang
+
+on:
+  push:
+    branches: ['check/hang']
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    name: hang ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, windows-2022, ubuntu-22.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      DISPLAY_RUN: ${{ matrix.runner == 'ubuntu-22.04' && 'xvfb-run -a --server-args="-screen 0 1280x1024x24 -noreset"' || '' }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: |
+          corepack enable
+          yarn install --immutable | tail -5
+      - run: node e2e/run.mjs --parts=build
+      - name: Again and again
+        run: |
+          mkdir -p trial
+          eval "$DISPLAY_RUN" node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --project=app window.spec.ts -g '"cleans up its memory"' --repeat-each=30 --retries=0 --workers=3 > trial/hang.txt 2>&1 || true
+          echo "RESULT hang ${{ matrix.runner }}"
+          grep -E "is fixed|Error:" trial/hang.txt | sort | uniq -c | head
+          tail -4 trial/hang.txt | sed "s/^/RESULT /"
+          eval "$DISPLAY_RUN" node node_modules/@playwright/test/cli.js test --config e2e/playwright.config.ts --project=app window.spec.ts matrix.spec.ts --repeat-each=2 --retries=0 --workers=2 > trial/window.txt 2>&1 || true
+          echo "RESULT window ${{ matrix.runner }}"
+          grep -E 'Error:' trial/window.txt | head -20
+          tail -8 trial/window.txt | sed "s/^/RESULT /"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hang-${{ matrix.runner }}
+          path: trial
+          retention-days: 3
