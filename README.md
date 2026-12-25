@@ -63,7 +63,7 @@ page is about working on Botticelli itself.
    ```
 
    `--filter=blob:none` leaves out the files of earlier versions, mostly
-   Yarn's packages, until you check one out.
+   Yarn's packages, until a command such as `git log -p` needs them.
 
 2. **Install dependencies**
    ```bash

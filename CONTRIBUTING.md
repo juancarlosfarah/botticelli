@@ -22,7 +22,7 @@ version of Yarn the project uses.
 The repository's history holds Yarn's packages, about 400 MB, which the
 repository no longer keeps: `yarn install` downloads them. With
 `--filter=blob:none`, Git downloads the files of earlier versions only when
-you check one out:
+a command needs them, such as `git log -p`:
 
 ```bash
 git clone --filter=blob:none https://github.com/juancarlosfarah/botticelli.git
