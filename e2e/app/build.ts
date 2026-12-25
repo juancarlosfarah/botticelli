@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect } from '@playwright/test';
 
+import { DEFAULT_MODELS, ProviderKind } from '../../src/shared/llm/providers';
 import type { Agent, Protocol } from '../checks/protocol';
 import {
   type ExperimentPlan,
@@ -35,6 +36,12 @@ export async function fillModel(
   { provider, model, baseUrl, parameters = {} }: ModelPlan,
 ): Promise<void> {
   await choose(app, 'Provider', PROVIDERS[provider]);
+  // The form learns of it a moment later, and then suggests a model. What is
+  // typed at that moment would stand behind the suggestion.
+  await expect(field(app, 'Model')).toHaveAttribute(
+    'placeholder',
+    DEFAULT_MODELS[provider as ProviderKind] || 'llama3.1',
+  );
   if (baseUrl) await field(app, 'Base URL').fill(baseUrl);
   await field(app, 'Model').fill(model);
   const { temperature, topP, maxTokens } = parameters;
