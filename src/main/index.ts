@@ -121,7 +121,7 @@ import { GetManyTriggersChannel } from './channels/trigger/GetManyTriggersChanne
 import { GetOneTriggerChannel } from './channels/trigger/GetOneTriggerChannel';
 import { PatchOneTriggerChannel } from './channels/trigger/PatchOneTriggerChannel';
 import { PostOneTriggerChannel } from './channels/trigger/PostOneTriggerChannel';
-import { AppDataSource } from './data-source';
+import { AppDataSource, closeDatabase } from './data-source';
 import { APP_ID } from './identity';
 import { IpcChannel } from './interfaces/IpcChannel';
 import { configureLog } from './logging';
@@ -138,6 +138,7 @@ log.info('[main] Botticelli starting...');
 log.info(`[BOOT] Started with args: ${JSON.stringify(process.argv)}`);
 
 let isQuitting = false;
+let closing: Promise<void> | undefined;
 
 // the interface: the development server, or the index.html of the build
 const indexPath = is.dev
@@ -216,6 +217,7 @@ class Main {
         });
 
         app.on('window-all-closed', this.onWindowAllClosed.bind(this));
+        app.on('will-quit', this.onWillQuit.bind(this));
 
         // Default open or close DevTools by F12 in development
         // and ignore CommandOrControl + R in production.
@@ -239,6 +241,22 @@ class Main {
     if (process.platform !== 'darwin') {
       app.quit();
     }
+  }
+
+  /**
+   * Lets the app end only after its database is closed. If SQLite was still
+   * at work, the app would crash, and what it was storing would be lost.
+   */
+  private onWillQuit(event: Electron.Event): void {
+    if (!AppDataSource.isInitialized) return;
+    event.preventDefault();
+    closing ??= closeDatabase().then(
+      () => app.quit(),
+      (error) => {
+        log.error(error);
+        app.exit(1);
+      },
+    );
   }
 
   private onActivate(): void {

@@ -68,3 +68,10 @@ export const AppDataSource = new DataSource({
   subscribers: [],
 });
 writeInTurn(AppDataSource.manager);
+
+/** Closes the database once all that is on its way there is stored. */
+export async function closeDatabase(): Promise<void> {
+  // this waits for its turn, too
+  await AppDataSource.transaction(async () => undefined);
+  await AppDataSource.destroy();
+}

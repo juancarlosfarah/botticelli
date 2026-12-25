@@ -378,6 +378,10 @@ export class App {
   async close(): Promise<void> {
     await this.savePageCoverage();
     await this.electron.close();
+    const { exitCode, signalCode } = this.process;
+    if (exitCode !== 0) {
+      throw new Error(`the app did not end well: ${signalCode ?? exitCode}`);
+    }
   }
 
   /**
