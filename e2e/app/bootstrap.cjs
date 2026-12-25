@@ -320,7 +320,9 @@ if (settings.secureStorage === false) {
 if (!settings.show) {
   app.dock?.hide();
   app.on('browser-window-created', (_event, window) => {
-    window.setOpacity(0);
+    // nobody sees this either; but with 0, later versions of Electron draw the
+    // page only once a second on Linux
+    window.setOpacity(0.001);
     // clicks go to what is under the window, not to what nobody sees; those
     // of the tests reach the page by another way
     window.setIgnoreMouseEvents(true);
