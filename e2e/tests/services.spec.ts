@@ -776,6 +776,24 @@ test(
         blobPath: path.join(folderOf(app), message.id, files[0]),
       });
     },
+    'not-copied': async (app) => {
+      const { message, audio } = await spoken(app);
+      const [exchangeId] = (await running(app)).exchanges;
+      // there is no WAV of this one
+      const other = await sendRecording(app, exchangeId);
+      await ask(app, 'audios:post:many', {
+        message,
+        savedAudios: [{ id: other.id }, { id: audio.id }],
+      });
+      expect(await rowOf(app, 'audio', other.id)).toMatchObject({
+        messageId: message.id,
+        blobPath: other.blobPath,
+      });
+      expect(await rowOf(app, 'audio', audio.id)).toMatchObject({
+        messageId: message.id,
+        blobPath: path.join(folderOf(app), message.id, `${audio.id}.webm`),
+      });
+    },
     'no-parameters': refuses('audios:post:many'),
     'unknown-recording': async (app) => {
       const { message } = await spoken(app);

@@ -241,6 +241,25 @@ test.describe('with everything that voice input needs', () => {
   );
 
   test(
+    'a reply waits for the recording that is running',
+    { annotation: covers('voice/replies/running') },
+    async ({ app }) => {
+      await begin(app);
+      await record(app);
+      await expect(sendButton(app)).toBeEnabled();
+      await recordButton(app).click();
+      await expect(recordingTime(app)).toBeVisible();
+      await expect(sendButton(app)).toBeDisabled();
+      await recordButton(app).click();
+      await expect(unsent(app)).toHaveCount(2);
+      await send(app, ' I heard a bell.\n', ' And a dog.\n');
+      expect((await storedExchanges(app))[0].messages[1].content).toBe(
+        'I heard a bell. And a dog.',
+      );
+    },
+  );
+
+  test(
     'the microphone is off once the participant has left',
     { annotation: covers('voice/replies/left') },
     async ({ app }) => {

@@ -175,6 +175,9 @@ Planned as 1.0.0, the first public release.
 - All files of a recording are deleted, also if one of them cannot be, or if
   the app is quit meanwhile. Versions since June 2025 had kept a copy that
   nothing deleted.
+- While a recording is running, a reply by voice waits for it: before, it could
+  be sent without it, and the recording was lost if no other reply was
+  possible.
 
 ### Removed
 

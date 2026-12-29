@@ -259,7 +259,9 @@ export default function VoiceInput({
               variant="solid"
               aria-label={t('send')}
               color="success"
-              disabled={!recordings.length || isSending}
+              disabled={
+                !recordings.length || isSending || microphone.isRecording
+              }
               onClick={handleSend}
             >
               <SendRoundedIcon />

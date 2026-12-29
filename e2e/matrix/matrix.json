@@ -2176,6 +2176,7 @@
           "source": "src/main/channels/audio/PostAudiosMessageChannel.ts",
           "cases": {
             "normal": "The recordings go into a folder of the reply, and the database says so.",
+            "not-copied": "If one recording cannot be copied, it still belongs to the reply, and so do the others.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "unknown-recording": "With a recording that does not exist: nothing changes.",
             "unknown-message": "With a reply that does not exist: nothing changes."
@@ -2648,6 +2649,7 @@
             "removed": "A recording that is deleted before it is sent is gone, from the disk and from the database too.",
             "not-sent": "A recording that was not sent does not go with the next reply.",
             "meanwhile": "A recording that is made while another one is being sent stays, and can be sent next.",
+            "running": "While a recording is running, \"Send\" waits for it, so that it goes with the same reply.",
             "left": "If the participant leaves while recording, the microphone is turned off, and nothing of the recording is kept.",
             "twice": "A double click on the microphone makes one recording.",
             "empty": "A recording without words is a reply that says so.",

@@ -68,8 +68,13 @@ export class PostManyAudiosChannel implements IpcChannel {
       // which reply it belongs to matters more than where its copy is
       audio.message = reply;
       await AppDataSource.manager.save(audio);
-      audio.blobPath = await moveAudioFile(id, reply.id);
-      audios.push(await AppDataSource.manager.save(audio));
+      try {
+        audio.blobPath = await moveAudioFile(id, reply.id);
+        await AppDataSource.manager.save(audio);
+      } catch (error) {
+        log.error(`the recording ${id} could not be copied:`, error);
+      }
+      audios.push(audio);
     }
 
     // the message is the participant's words: log its id only
