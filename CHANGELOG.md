@@ -165,6 +165,9 @@ Planned as 1.0.0, the first public release.
 - The list of Exchanges no longer offers "Edit", which did nothing.
 - On a Mac, a window that is closed right after the start stays closed: before,
   it came back after three seconds.
+- If the messages cannot be loaded, or "Start" or "Done" fails, participants
+  are told, and can try again: before, nothing happened. What the provider said
+  is folded away, for the person running the study.
 
 ### Removed
 

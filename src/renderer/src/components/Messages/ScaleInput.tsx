@@ -18,6 +18,7 @@ import { KeyPressData } from '@shared/interfaces/Event';
 import { AppDispatch } from '../../store';
 import { recordKeyPress } from '../../utils/keyPress';
 import { saveNewMessage } from './MessagesSlice';
+import { usePutBack } from './putBack';
 
 export type ScaleInputProps = {
   exchangeId: string;
@@ -39,6 +40,7 @@ export default function ScaleInput({
 
   const { t } = useTranslation();
 
+  const putBack = usePutBack();
   const dispatch = useDispatch<AppDispatch>();
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -48,7 +50,7 @@ export default function ScaleInput({
   };
 
   const handleSubmit = (): void => {
-    dispatch(
+    const saving = dispatch(
       saveNewMessage({
         interactionId,
         exchangeId,
@@ -61,13 +63,12 @@ export default function ScaleInput({
           type: 'user',
         },
       }),
-    )
-      .unwrap()
-      .catch(() => {
-        // not stored: choose it again, unless another one has been chosen
-        setValue((since) => since || value);
-        setKeypressData((since) => [...keypressData, ...since]);
-      });
+    ).unwrap();
+    putBack(saving, () => {
+      // chosen again, unless another one has been chosen
+      setValue((since) => since || value);
+      setKeypressData((since) => [...keypressData, ...since]);
+    });
     setValue('');
     setKeypressData([]);
   };

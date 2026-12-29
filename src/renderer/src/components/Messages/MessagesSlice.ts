@@ -34,6 +34,7 @@ import { checked } from '../../services/answers';
 import { AppDispatch, RootState } from '../../store';
 import {
   checkExchangeTriggers,
+  dismissExchange,
   fetchExchange,
 } from '../exchange/ExchangesSlice';
 import { fetchInteraction } from '../interaction/InteractionsSlice';
@@ -53,11 +54,13 @@ const scrollToBottom = (): void => {
 
 export const messagesAdapter = createEntityAdapter<Message>();
 
-/** Why the last thing the participant did in an Exchange came to nothing. */
+/** Why the last thing that was asked for in an Exchange came to nothing. */
 export type Problem = {
-  exchangeId: string;
-  /** Their message was not stored, or the Interviewer could not answer it. */
-  kind: 'not-saved' | 'no-answer';
+  /**
+   * Its messages were not loaded, the participant's message was not stored,
+   * the Interviewer could not answer it, or the Exchange could not be ended.
+   */
+  kind: 'not-loaded' | 'not-saved' | 'no-answer' | 'not-ended';
   detail?: string;
 };
 
@@ -66,15 +69,17 @@ type Details = {
   exchangeId?: string;
   /** The Exchange of each request that has not been answered yet. */
   status: string[];
-  problem: Problem | null;
+  /** By Exchange: what fails late in one says nothing about the next one. */
+  problems: Record<string, Problem>;
 };
 
 const initialState = messagesAdapter.getInitialState<Details>({
   status: [],
-  problem: null,
+  problems: {},
 });
 
 type ExchangeRequest = { meta: { arg: { exchangeId: string } } };
+type Failed = { error: { message?: string } };
 
 const begin = (state: Details, { meta }: ExchangeRequest): void => {
   state.status.push(meta.arg.exchangeId);
@@ -84,6 +89,16 @@ const begin = (state: Details, { meta }: ExchangeRequest): void => {
 const end = (state: Details, { meta }: ExchangeRequest): void => {
   state.status.splice(state.status.indexOf(meta.arg.exchangeId), 1);
 };
+
+/** A request that came to nothing. The participant is told in its Exchange. */
+const fail =
+  (kind: Problem['kind']) =>
+  (state: Details, action: ExchangeRequest & Failed): void => {
+    end(state, action);
+    const detail = action.error.message;
+    state.problems[action.meta.arg.exchangeId] = { kind, detail };
+    scrollToBottom();
+  };
 
 /** Whether a request was about the Exchange that is on the screen now. */
 const isOnScreen = (state: Details, { meta }: ExchangeRequest): boolean =>
@@ -219,9 +234,13 @@ const messagesSlice = createSlice({
     builder
       .addCase(fetchMessages.pending, (state, action) => {
         begin(state, action);
+        const { exchangeId } = action.meta.arg;
         if (!isOnScreen(state, action)) {
           messagesAdapter.removeAll(state);
-          state.exchangeId = action.meta.arg.exchangeId;
+          state.exchangeId = exchangeId;
+        }
+        if (state.problems[exchangeId]?.kind === 'not-loaded') {
+          delete state.problems[exchangeId];
         }
       })
       .addCase(fetchMessages.fulfilled, (state, action) => {
@@ -234,9 +253,10 @@ const messagesSlice = createSlice({
           messagesAdapter.setAll(state, action.payload);
         }
       })
+      .addCase(fetchMessages.rejected, fail('not-loaded'))
       .addCase(saveNewMessage.pending, (state, action) => {
         begin(state, action);
-        state.problem = null;
+        delete state.problems[action.meta.arg.exchangeId];
       })
       .addCase(saveNewMessage.fulfilled, (state, action) => {
         end(state, action);
@@ -245,17 +265,10 @@ const messagesSlice = createSlice({
         }
         scrollToBottom();
       })
-      .addCase(saveNewMessage.rejected, (state, action) => {
-        end(state, action);
-        state.problem = {
-          exchangeId: action.meta.arg.exchangeId,
-          kind: 'not-saved',
-        };
-        scrollToBottom();
-      })
+      .addCase(saveNewMessage.rejected, fail('not-saved'))
       .addCase(generateResponse.pending, (state, action) => {
         begin(state, action);
-        state.problem = null;
+        delete state.problems[action.meta.arg.exchangeId];
         scrollToBottom();
       })
       .addCase(generateResponse.fulfilled, (state, action) => {
@@ -266,14 +279,13 @@ const messagesSlice = createSlice({
         }
         scrollToBottom();
       })
-      .addCase(generateResponse.rejected, (state, action) => {
-        end(state, action);
-        state.problem = {
-          exchangeId: action.meta.arg.exchangeId,
-          kind: 'no-answer',
-          detail: action.error.message,
-        };
-        scrollToBottom();
+      .addCase(generateResponse.rejected, fail('no-answer'))
+      .addCase(dismissExchange.pending, (state, { meta }) => {
+        delete state.problems[meta.arg];
+      })
+      .addCase(dismissExchange.rejected, (state, { meta, error }) => {
+        const detail = error.message;
+        state.problems[meta.arg] = { kind: 'not-ended', detail };
       });
   },
 });

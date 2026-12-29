@@ -19,6 +19,7 @@ import { AppDispatch } from '../../store';
 import { recordKeyPress } from '../../utils/keyPress';
 import { dismissExchange } from '../exchange/ExchangesSlice';
 import { saveNewMessage } from './MessagesSlice';
+import { usePutBack } from './putBack';
 
 export type TextInputProps = {
   exchangeId: string;
@@ -39,6 +40,7 @@ export default function TextInput({
   const [textAreaValue, setTextAreaValue] = useState('');
   const [keypressData, setKeypressData] = useState<KeyPressData[]>([]);
 
+  const putBack = usePutBack();
   const dispatch = useDispatch<AppDispatch>();
 
   const { t } = useTranslation();
@@ -60,7 +62,7 @@ export default function TextInput({
       setKeypressData(keyPressEvents);
     } else {
       setKeypressData([]);
-      dispatch(
+      const saving = dispatch(
         saveNewMessage({
           interactionId,
           exchangeId,
@@ -73,15 +75,13 @@ export default function TextInput({
             type: 'user',
           },
         }),
-      )
-        .unwrap()
-        .catch(() => {
-          // not stored: put it back, before what has been typed since
-          setTextAreaValue((since) =>
-            since ? `${textAreaValue}\n${since}` : textAreaValue,
-          );
-          setKeypressData((since) => [...keyPressEvents, ...since]);
-        });
+      ).unwrap();
+      putBack(saving, () => {
+        setTextAreaValue((since) =>
+          since ? `${textAreaValue}\n${since}` : textAreaValue,
+        );
+        setKeypressData((since) => [...keyPressEvents, ...since]);
+      });
       setTextAreaValue('');
 
       // focus on the text area

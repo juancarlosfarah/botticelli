@@ -573,7 +573,11 @@ test(
     await say(app, 'It was quiet.');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('there was no answer');
-    await expect(alert).toContainText('Simulated.');
+    // the reason is not for the participant
+    const reason = alert.getByText('Simulated.');
+    await expect(reason).toBeHidden();
+    await alert.getByText('For the person running the study').click();
+    await expect(reason).toBeVisible();
     const texts = async (): Promise<string[]> =>
       (await chat(app)).map(({ text }) => text);
     const said = ['What did you see on part 1 of the way?', 'It was quiet.'];

@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ReactElement, useEffect } from 'react';
+import { ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link as RouterLink } from 'react-router-dom';
 
 import CloseIcon from '@mui/icons-material/Close';
-import { Button, LinearProgress } from '@mui/joy';
+import { Alert, Button, LinearProgress } from '@mui/joy';
 import Box from '@mui/joy/Box';
 import Link from '@mui/joy/Link';
 import Typography from '@mui/joy/Typography';
@@ -28,6 +28,7 @@ export default function ParticipantInteraction(): ReactElement {
   >();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
+  const [isRefused, setIsRefused] = useState(false);
 
   const interaction = useSelector((state: RootState) =>
     selectInteractionById(state, interactionId),
@@ -54,7 +55,10 @@ export default function ParticipantInteraction(): ReactElement {
   }
 
   const handleStartInteraction = (): void => {
-    dispatch(startInteraction(interactionId));
+    setIsRefused(false);
+    dispatch(startInteraction(interactionId))
+      .unwrap()
+      .catch(() => setIsRefused(true));
   };
 
   if (!interaction.started) {
@@ -90,6 +94,13 @@ export default function ParticipantInteraction(): ReactElement {
           >
             {t('Start')}
           </Button>
+          {isRefused && (
+            <Alert variant="soft" color="danger" sx={{ m: 3 }}>
+              {t(
+                'That did not work. Try again, or ask the person running the study for help.',
+              )}
+            </Alert>
+          )}
         </Box>
       </>
     );

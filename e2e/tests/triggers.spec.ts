@@ -373,6 +373,7 @@ test(
     annotation: covers(
       'triggers/reply-limit/normal',
       'triggers/reply-limit/message',
+      'triggers/reply-limit/answer',
     ),
   },
   async ({ app }) => {

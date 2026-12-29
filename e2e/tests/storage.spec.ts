@@ -17,8 +17,8 @@ import type { Row } from '../app/database';
 import { idOf, on } from '../app/earlier';
 import { make } from '../app/make';
 import { fromRowMenu, listRow } from '../app/pages';
-import { ask, prepare } from '../app/prepare';
-import { RESEARCHER, goTo, signIn } from '../app/screens';
+import { FULL, ask, onFullDisk, prepare, refuse } from '../app/prepare';
+import { RESEARCHER, goTo, interactionLink, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { CLOCKS_MS } from '../checks/interview';
 import { oneInteraction } from '../experiments/plan';
@@ -209,6 +209,91 @@ test(
         completed: true,
         messages: [{ content: 'How much?' }, { content: '5' }],
       });
+  },
+);
+
+test(
+  'what cannot be started, loaded or ended says so, and can be tried again',
+  {
+    annotation: covers(
+      'storage/failures/start',
+      'storage/failures/messages',
+      'storage/failures/done',
+    ),
+  },
+  async ({ app }) => {
+    const { page } = app;
+    const cue = 'What did you see?';
+    const prepared = await prepare(
+      app,
+      oneInteraction({ cue, replies: 1 }, { cue: 'The second cue.' }),
+    );
+    const [{ name: participant }] = prepared.participants;
+    const [{ name }] = prepared.protocol.interactions;
+    await (await interactionLink(app, participant, name, 'Start')).click();
+    const start = page.getByRole('button', { name: 'Start' });
+    const tryAgain = page.getByRole('button', { name: 'Try again' });
+    const problem = page.getByText('That did not work. Try again,');
+    await onFullDisk(app, 'interaction', async () => {
+      await start.click();
+      await expect(problem).toBeVisible();
+    });
+
+    const read = await refuse(app, 'messages:get', FULL, true);
+    await start.click();
+    const unread = page.getByText('The messages could not be loaded.');
+    await expect(unread).toBeVisible();
+    await expect(problem).toBeHidden();
+    await read();
+    await tryAgain.click();
+    await expect(page.getByText(cue)).toBeVisible();
+    await expect(unread).toBeHidden();
+
+    await reply(app, 'a heron');
+    await onFullDisk(app, 'exchange', async () => {
+      await doneButton(app).click();
+      await expect(problem).toBeVisible();
+    });
+    await tryAgain.click();
+    await expect(page.getByText('The second cue.')).toBeVisible();
+    await expect(problem).toBeHidden();
+  },
+);
+
+test(
+  'two replies that cannot be stored come back in their order',
+  { annotation: covers('storage/failures/two') },
+  async ({ app }) => {
+    const { page } = app;
+    const prepared = await prepare(
+      app,
+      oneInteraction(
+        { cue: 'What did you see?', replies: 1 },
+        { cue: 'How much?', inputType: 'scale' },
+      ),
+    );
+    await enter(app, prepared);
+    await onFullDisk(app, 'message', async () => {
+      // the second one is sent before the first one is refused
+      await app.slowDisk(500);
+      for (const text of ['a heron', 'a boat']) {
+        await messageBox(app).fill(text);
+        await page.keyboard.press('Enter');
+      }
+      await expect(messageBox(app)).toHaveValue('a heron\na boat');
+      await app.slowDisk(0);
+    });
+    await page.keyboard.press('Enter');
+    await doneButton(app).click();
+
+    await expect(page.getByText('How much?')).toBeVisible();
+    await onFullDisk(app, 'message', async () => {
+      await app.slowDisk(500);
+      await rate(app, 5);
+      await rate(app, 3);
+      await expect(page.getByRole('radio', { name: '3' })).toBeChecked();
+      await app.slowDisk(0);
+    });
   },
 );
 

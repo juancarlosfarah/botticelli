@@ -39,24 +39,27 @@ type Refusing = { listeners?: Record<string, Listener[]> };
 
 /**
  * From now on, the main process answers this request as it does when it could
- * not carry it out. For what no test can really make fail. Returns a function
+ * not carry it out, or, `unexpectedly`, as it does after an error that nobody
+ * has thought of. For what no test can really make fail. Returns a function
  * that ends this.
  */
 export async function refuse(
   app: App,
   channel: string,
   error: string,
+  unexpectedly = false,
 ): Promise<() => Promise<void>> {
+  const answer = unexpectedly ? { requestFailed: error } : { ok: false, error };
   await app.electron.evaluate(
-    ({ ipcMain }, [name, reason]) => {
+    ({ ipcMain }, [name, answer]) => {
       const kept = ((globalThis as Refusing).listeners ??= {});
       kept[name] ??= ipcMain.listeners(name) as Listener[];
       ipcMain.removeAllListeners(name);
       ipcMain.on(name, ({ sender }, { responseChannel }) =>
-        sender.send(responseChannel, { ok: false, error: reason }),
+        sender.send(responseChannel, answer),
       );
     },
-    [channel, error] as const,
+    [channel, answer] as const,
   );
   return () =>
     app.electron.evaluate(({ ipcMain }, name) => {

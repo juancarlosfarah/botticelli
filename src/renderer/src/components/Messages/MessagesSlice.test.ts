@@ -61,6 +61,19 @@ describe('an answer that arrives in the next Exchange', () => {
     expect(state.status).toEqual([]);
   });
 
+  it('does not change what went wrong there', () => {
+    const failure = new Error('late');
+    const state = after(goneOn(saveNewMessage.pending('3', first)), [
+      generateResponse.pending('4', second),
+      generateResponse.rejected(new Error('no answer'), '4', second),
+      saveNewMessage.rejected(failure, '3', first),
+      saveNewMessage.pending('5', first),
+    ]);
+    expect(state.problems).toEqual({
+      second: { kind: 'no-answer', detail: 'no answer' },
+    });
+  });
+
   it('is shown in its own Exchange', () => {
     const state = after(undefined, [
       fetchMessages.pending('1', first),

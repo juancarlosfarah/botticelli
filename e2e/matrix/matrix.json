@@ -205,6 +205,7 @@
             "normal": "With the last reply that the limit allows, the message box goes away. Until then the participant can go on after the Trigger has fired.",
             "message": "The participant then reads the message that the researcher wrote for it.",
             "alone": "A limit without a Trigger ends the Exchange.",
+            "answer": "The Interviewer still answers the last reply, for example to say goodbye. Nobody can reply to that.",
             "below": "A limit below the number of replies that the Trigger needs ends the Exchange.",
             "interrupted": "If the app is closed right after the last reply was stored, the participant can go on when it opens again."
           }
@@ -467,6 +468,10 @@
             "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost.",
             "rating": "The same goes for a rating.",
             "full-disk": "After the disk was full, what follows is stored for good: nothing of it is lost when the app is quit.",
+            "start": "If the start of an Interaction cannot be stored, the participant is told, and can try again.",
+            "messages": "So is somebody whose chat cannot be loaded.",
+            "done": "And somebody whose \"Done\" cannot be stored.",
+            "two": "Two replies that are sent one right after the other, and cannot be stored, come back in their order. Of two ratings, the last one does.",
             "slow-disk": "What is on the screen has been stored by then, however slow the disk is: a crash takes nothing away that somebody has seen.",
             "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them.",
             "quit": "If the app is quit while it is storing something, it finishes that first, and does not crash. If its database cannot be closed, it ends all the same."

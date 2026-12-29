@@ -33,6 +33,7 @@ import MessageLoader from '../layout/MessageLoader';
 import ChatBubble from './ChatBubble';
 import MessageInput from './MessageInput';
 import {
+  type Problem,
   fetchMessages,
   generateResponse,
   messagesChanged,
@@ -54,7 +55,10 @@ export default function MessagesPane({
 }: MessagesPaneProps): React.ReactElement {
   // the Exchanges whose messages are being loaded, saved or answered
   const status = useSelector((state: RootState) => state.messages.status);
-  const lastProblem = useSelector((state: RootState) => state.messages.problem);
+  const lastProblem = useSelector(
+    (state: RootState): Problem | undefined =>
+      state.messages.problems[exchangeId],
+  );
 
   const dispatch = useDispatch<AppDispatch>();
   const messages = useSelector(selectMessages);
@@ -141,12 +145,33 @@ export default function MessagesPane({
     dispatch(dismissExchange(exchangeId));
   };
 
+  // who only reads it needs to know if there is more to read than there is
   const problem =
-    !readOnly && lastProblem?.exchangeId === exchangeId ? lastProblem : null;
+    !readOnly || lastProblem?.kind === 'not-loaded' ? lastProblem : undefined;
 
-  const handleTryAgain = (): void => {
-    dispatch(generateResponse({ exchangeId, interactionId }));
+  const notices: Record<
+    Problem['kind'],
+    { text: string; tryAgain?: () => void }
+  > = {
+    'not-loaded': {
+      text: t('The messages could not be loaded.'),
+      tryAgain: () => dispatch(fetchMessages({ exchangeId })),
+    },
+    'not-saved': { text: t('Your message could not be saved. Send it again.') },
+    'no-answer': {
+      text: t(
+        'Your message was saved, but there was no answer. Try again, or ask the person running the study for help.',
+      ),
+      tryAgain: () => dispatch(generateResponse({ exchangeId, interactionId })),
+    },
+    'not-ended': {
+      text: t(
+        'That did not work. Try again, or ask the person running the study for help.',
+      ),
+      tryAgain: handleDismiss,
+    },
   };
+  const notice = problem && notices[problem.kind];
 
   return (
     <>
@@ -207,31 +232,37 @@ export default function MessagesPane({
                 </Stack>
               </Box>
             )}
-            {/* VoiceInput says so itself */}
-            {problem?.kind === 'not-saved' &&
-              exchange.inputType !== InputType.Voice && (
-                <Alert variant="soft" color="danger">
-                  {t('Your message could not be saved. Send it again.')}
+            {/* VoiceInput says itself if a message is not saved */}
+            {notice &&
+              !(
+                problem.kind === 'not-saved' &&
+                exchange.inputType === InputType.Voice
+              ) && (
+                <Alert
+                  variant="soft"
+                  color="danger"
+                  endDecorator={
+                    notice.tryAgain && (
+                      <Button
+                        size="sm"
+                        color="danger"
+                        onClick={notice.tryAgain}
+                      >
+                        {t('Try again')}
+                      </Button>
+                    )
+                  }
+                >
+                  <div>
+                    {notice.text}
+                    {/* in English, and not meant for participants */}
+                    <Typography component="details" level="body-xs">
+                      <summary>{t('For the person running the study')}</summary>
+                      <div>{problem.detail}</div>
+                    </Typography>
+                  </div>
                 </Alert>
               )}
-            {problem?.kind === 'no-answer' && (
-              <Alert
-                variant="soft"
-                color="danger"
-                endDecorator={
-                  <Button size="sm" color="danger" onClick={handleTryAgain}>
-                    {t('Try again')}
-                  </Button>
-                }
-              >
-                <div>
-                  {t(
-                    'Your message was saved, but there was no answer. Try again, or ask the person running the study for help.',
-                  )}
-                  <Typography level="body-xs">{problem.detail}</Typography>
-                </div>
-              </Alert>
-            )}
             {exchange.completed && messageOnComplete && (
               <Alert
                 variant="soft"
