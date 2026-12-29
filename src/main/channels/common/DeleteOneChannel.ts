@@ -17,15 +17,22 @@ export const STILL_IN_USE =
 type DeleteOneChannelType = {
   name: string;
   entity: EntityTarget<ObjectLiteral>;
+  /**
+   * What it must not be taken from, with the name of the relation. The
+   * database would allow that if a table of its own joins the two.
+   */
+  usedBy?: [EntityTarget<ObjectLiteral>, string][];
 };
 
 export abstract class DeleteOneChannel implements IpcChannel {
   name: string;
   entity: EntityTarget<ObjectLiteral>;
+  private readonly usedBy: [EntityTarget<ObjectLiteral>, string][];
 
-  protected constructor({ name, entity }: DeleteOneChannelType) {
+  protected constructor({ name, entity, usedBy = [] }: DeleteOneChannelType) {
     this.name = name;
     this.entity = entity;
+    this.usedBy = usedBy;
   }
 
   getName(): string {
@@ -43,6 +50,15 @@ export abstract class DeleteOneChannel implements IpcChannel {
 
     // debugging
     log.debug(`using id:`, id);
+
+    // without an id, this would find every one
+    for (const [entity, relation] of id ? this.usedBy : []) {
+      const isUsed = await AppDataSource.getRepository(entity).exist({
+        where: { [relation]: { id } },
+        loadEagerRelations: false,
+      });
+      if (isUsed) throw new Error(STILL_IN_USE);
+    }
 
     try {
       const instance = await deleteWithRecordings(() => this.remove(id));

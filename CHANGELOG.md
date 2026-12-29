@@ -112,7 +112,8 @@ Planned as 1.0.0, the first public release.
 - Pages, lists and questions no longer get slower with each participant of an
   Experiment: before, with those of a whole study, its page could not open.
 - Something that is still in use cannot be deleted, and the list says so. A
-  Trigger could be deleted while an Exchange was waiting for it.
+  Trigger could be deleted while an Exchange was waiting for it, and a
+  participant while they took part in an Experiment without Interactions.
 - Forms offer everything there is right after a start, and keep what is typed
   while the stored values are loading.
 - Forms say why something was not saved, ask for a name, and refuse a

@@ -603,19 +603,28 @@ test(
       interactionTemplates: [interactionTemplate],
       participants: [simulated],
     });
+    // these two have no Interactions, and still take part
+    await make.experiment(app, 'Later', {
+      participants: [await make.participant(app, 'Kim')],
+    });
+    await make.simulation(app, 'Later, too', {
+      participants: [await make.artificialParticipant(app, 'Second')],
+    });
     await signIn(app);
 
-    for (const [kindId, name] of Object.entries({
-      'artificial-assistants': 'Interviewer',
-      'artificial-evaluators': 'Evaluator',
-      triggers: 'Criterion',
-      'exchange-templates': 'Topic',
-      'interaction-templates': 'Interview',
-      'human-participants': 'Robin',
-      'artificial-participants': 'Simulated',
-    })) {
+    for (const [kindId, name] of [
+      ['artificial-assistants', 'Interviewer'],
+      ['artificial-evaluators', 'Evaluator'],
+      ['triggers', 'Criterion'],
+      ['exchange-templates', 'Topic'],
+      ['interaction-templates', 'Interview'],
+      ['human-participants', 'Robin'],
+      ['human-participants', 'Kim'],
+      ['artificial-participants', 'Simulated'],
+      ['artificial-participants', 'Second'],
+    ]) {
       const kind = KINDS.find(({ id }) => id === kindId) as Kind;
-      const before = await app.database.all(`SELECT * FROM ${kind.table}`);
+      const before = await app.database.everything();
       await goTo(app, kind.path);
       await fromRowMenu(app, name, 'Delete');
       const message = app.page.getByRole('alertdialog');
@@ -625,10 +634,7 @@ test(
       await message.getByRole('button', { name: 'Close' }).click();
       await expect(message).toBeHidden();
       await expect(listRow(app, name)).toBeVisible();
-      expect(
-        await app.database.all(`SELECT * FROM ${kind.table}`),
-        `${kindId} after asking to delete one`,
-      ).toEqual(before);
+      expect(await app.database.everything(), `after ${name}`).toEqual(before);
     }
     expect(await app.takeErrors()).toEqual([]);
   },
