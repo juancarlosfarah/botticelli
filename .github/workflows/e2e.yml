@@ -5,10 +5,9 @@
 # open dashboard.html.
 #
 # An account gets five Macs at a time, and build.yml needs two for every pull
-# request. So this takes three, and a pull request into the branch of another
-# one is tested on Linux alone. The other systems follow once its base is main
-# (e2e-base.yml).
-# A branch named ci/… is tested on all of them, too.
+# request. So a pull request into the branch of another one is tested on Linux
+# alone. The other systems follow once its base is main (e2e-base.yml). A branch
+# named ci/… is tested on all of them, too.
 name: End-to-end tests
 
 on:
@@ -33,23 +32,19 @@ jobs:
       matrix:
         # there is no base_ref unless this is a pull request
         system: ${{ fromJSON(contains(fromJSON('["", "main"]'), github.base_ref) && '["macOS", "Windows", "Linux"]' || '["Linux"]') }}
-        # GitHub is short of Macs with Apple silicon, so only one part takes one
         part:
           - name: personas, packed app, unit tests
             run: --parts=build,pack,unit,e2e --project=personas --project=packed
-            mac: macos-15
           - name: everything else, 1 of 2
             run: --parts=build,e2e --project=app --shard=1/2
-            mac: macos-15-intel
           - name: everything else, 2 of 2
             run: --parts=build,e2e --project=app --shard=2/2
-            mac: macos-15-intel
-    runs-on: ${{ matrix.system == 'macOS' && matrix.part.mac || fromJSON('{"Windows":"windows-2022","Linux":"ubuntu-22.04"}')[matrix.system] }}
+    runs-on: ${{ fromJSON('{"macOS":"macos-15-intel","Windows":"windows-2022","Linux":"ubuntu-22.04"}')[matrix.system] }}
     timeout-minutes: 45
     defaults:
       run:
         shell: bash
-    steps:
+    steps: &steps
       # Git for Windows would give files its own line endings, and then a test
       # of a script that starts with `#!` does not load (Vite 4 looks for `\n`)
       - name: Keep line endings as they are
@@ -88,11 +83,31 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-${{ matrix.system }}-${{ strategy.job-index }}
+          name: ${{ matrix.system == 'Apple silicon' && 'apple-silicon' || format('e2e-{0}-{1}', matrix.system, strategy.job-index) }}
           path: e2e/.results
           include-hidden-files: true
           overwrite: true
           retention-days: 7
+
+  # The app as people with a newer Mac get it. GitHub is short of these: often
+  # none is free for 15 minutes, and then it gives up. So the dashboard does not
+  # wait for this one, whose results are an artifact of their own.
+  apple-silicon:
+    # the same as from the matrix, which GitHub leaves alone in a skipped job
+    name: Apple silicon, packed app
+    if: contains(fromJSON('["", "main"]'), github.base_ref)
+    strategy:
+      matrix:
+        system: [Apple silicon]
+        part:
+          - name: packed app
+            run: --parts=pack,e2e --project=packed
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps: *steps
 
   dashboard:
     name: Dashboard

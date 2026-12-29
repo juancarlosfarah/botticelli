@@ -106,9 +106,9 @@ runs that a dashboard lists are those on `main`.
 A pull request into the branch of another one is tested on Linux alone, and on the other two once its base is
 `main`. To test any state on all three, push it to a branch named `ci/…`.
 
-On macOS, the personas, the packed app and the unit tests run on Apple silicon, and the rest on Intel. GitHub
-sometimes has no Mac to spare, mostly of the first kind. It gives up after 15 minutes, and "was not acquired by
-Runner" stands where the job's log would be. "Re-run failed jobs" tries again.
+These Macs have Intel processors. One more job, `Apple silicon, packed app`, tests the app as people with a newer
+Mac get it. GitHub is short of those: it gives up after 15 minutes, and "was not acquired by Runner" stands where
+the job's log would be. "Re-run failed jobs" tries again. `Dashboard` does not wait for it, and does not count it.
 
 ## Faults on purpose
 
