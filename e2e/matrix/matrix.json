@@ -467,6 +467,7 @@
           "source": "src/main/data-source.ts",
           "cases": {
             "open": "If the database cannot be opened, the app says so and ends.",
+            "read-only": "If the app cannot write where it keeps its data, it says so and ends.",
             "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost.",
             "rating": "The same goes for a rating.",
             "start": "If the start of an Interaction cannot be stored, the participant is told, and can try again.",
@@ -2705,7 +2706,8 @@
             "quit": "The app ends when it is quit, also if it is still cleaning up its memory.",
             "second-copy": "If the app is started twice, the second one shows the window of the first, also if that was minimized, and ends.",
             "crash": "If the page crashes, it is loaded again, and the interview goes on.",
-            "crash-loop": "If it crashes again at once, it is not loaded over and over."
+            "crash-loop": "If it crashes again at once, it is not loaded over and over.",
+            "crash-again": "It is loaded again when somebody starts the app again."
           },
           "only": {
             "closed-at-once": "macOS"

@@ -77,6 +77,8 @@ export type AppOptions = {
    * as in a new copy.
    */
   voice?: { programs?: boolean | string[]; model?: boolean };
+  /** On macOS and Linux: the app cannot write to its user data folder. */
+  readOnly?: boolean;
   /** Files that can be downloaded from the start, by path. */
   files?: Record<string, string>;
   /** Entries of the app's `package.json`, such as how it was built. */
@@ -277,6 +279,7 @@ export class App {
     for (const [name, content] of Object.entries(userData ?? {})) {
       write(`user-data/${name}`, content);
     }
+    if (options.readOnly) fs.chmodSync(path.join(root, 'user-data'), 0o555);
     return new App(root, await SimulatedModel.start(), files, options);
   }
 
@@ -343,6 +346,7 @@ export class App {
             ? path.join(copy.resources, 'app', 'out', 'main', 'index.js')
             : BUILD,
           packed,
+          readOnly: this.options.readOnly,
           model: this.model.url,
           files: this.files.url,
           coverage: COVERAGE,
@@ -442,6 +446,8 @@ export class App {
     } finally {
       await this.model.stop();
       await this.files.stop();
+      // otherwise nobody can delete what is in it
+      fs.chmodSync(this.userData, 0o755);
       deleteFolder(this.root);
     }
   }

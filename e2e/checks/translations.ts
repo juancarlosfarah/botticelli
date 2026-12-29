@@ -88,6 +88,8 @@ const NEVER_SHOWN = [
   // the interface never asks for it
   'Unknown example.',
   'Unknown preference.',
+  // when the app cannot start: nobody has chosen a language yet
+  'Botticelli cannot write to the folder of its data.',
   // a file with one would have been refused before
   'Unknown {{}} "{{}}".',
   // kept with a Question, for whoever reads the export

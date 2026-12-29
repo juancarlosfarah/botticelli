@@ -192,6 +192,10 @@ Planned as 1.0.0, the first public release.
 - What the app says when a key, a model, a file or a download could not be used
   is in French, too, and so are the types of input. Two French texts said
   something else than the English ones.
+- The window is no longer empty for good after the page has crashed twice in a
+  row: starting the app again loads it.
+- If the app cannot write to the folder of its data, it says so instead of
+  ending without a word.
 
 ### Removed
 

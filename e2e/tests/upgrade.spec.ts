@@ -472,3 +472,22 @@ test(
     expect(exitCode).toBe(1);
   },
 );
+
+test(
+  'the app says so if it cannot write where it keeps its data',
+  { annotation: covers('storage/failures/read-only') },
+  async () => {
+    test.skip(
+      process.platform === 'win32',
+      'Windows has no such mode for a folder.',
+    );
+    const { exitCode, noted } = await App.refused({ readOnly: true });
+    expect(noted.dialogs).toHaveLength(1);
+    const [{ kind, options }] = noted.dialogs;
+    expect(kind).toBe('error');
+    expect(options.content).toMatch(
+      /^Botticelli cannot write to the folder of its data\.\s+Its database is /,
+    );
+    expect(exitCode).toBe(1);
+  },
+);

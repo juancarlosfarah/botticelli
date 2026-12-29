@@ -362,21 +362,26 @@ test(
   },
 );
 
+/** Starts a second copy, which has to end. */
+async function startSecond(app: App): Promise<void> {
+  const second = app.startOnItsOwn();
+  const ended = new Promise((go) => second.once('close', go));
+  try {
+    await expect.poll(() => second.exitCode, { timeout: 30_000 }).toBe(0);
+  } finally {
+    second.kill('SIGKILL');
+    await ended;
+  }
+}
+
 test(
   'starting the app twice',
   { annotation: covers('window/frame/second-copy') },
   async ({ app }) => {
     await signIn(app);
-    /** Starts a second copy, which has to end, and looks at the windows. */
+    /** Starts a second copy, and looks at the windows of the first. */
     const startAgain = async (): Promise<unknown> => {
-      const second = app.startOnItsOwn();
-      const ended = new Promise((go) => second.once('close', go));
-      try {
-        await expect.poll(() => second.exitCode, { timeout: 30_000 }).toBe(0);
-      } finally {
-        second.kill('SIGKILL');
-        await ended;
-      }
+      await startSecond(app);
       return app.electron.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows().map((window) => ({
           title: window.getTitle(),
@@ -452,7 +457,13 @@ test(
 
 test(
   'the page comes back if it crashes',
-  { annotation: covers('window/frame/crash', 'window/frame/crash-loop') },
+  {
+    annotation: covers(
+      'window/frame/crash',
+      'window/frame/crash-loop',
+      'window/frame/crash-again',
+    ),
+  },
   async ({ app }) => {
     await enter(app, await prepare(app, shortInterview()));
     await reply(app, 'It was quiet.');
@@ -482,6 +493,11 @@ test(
     await expect.poll(crashes).toBe(2);
     await new Promise((go) => setTimeout(go, 1_000));
     expect(await works()).toBe('');
+
+    // until somebody starts the app again, because the window is empty
+    await startSecond(app);
+    await expect.poll(works).toContain('It was quiet.');
+    expect(crashes()).toBe(2);
   },
 );
 

@@ -346,12 +346,14 @@ app.on('browser-window-created', (_event, window) => {
 
 // ------------------------------------------------------------------ coverage
 
+const countsFile = `main-${process.pid}-${Date.now()}.json`;
+
 /** Saves how often each statement, function and branch ran, by file. */
 state.saveCoverage = () => {
   const { __coverage__: coverage } = globalThis;
   if (!settings.coverage || !coverage) return;
   fs.writeFileSync(
-    path.join(settings.coverage, `main-${process.pid}-${Date.now()}.json`),
+    path.join(settings.coverage, countsFile),
     JSON.stringify(
       Object.fromEntries(
         Object.entries(coverage).map(([file, { s, f, b }]) => [
@@ -363,6 +365,12 @@ state.saveCoverage = () => {
   );
 };
 process.on('exit', () => state.saveCoverage());
+// on Linux, there is no such event if this ends the app right after its start
+const { exit } = app;
+app.exit = (exitCode) => {
+  state.saveCoverage();
+  exit.call(app, exitCode);
+};
 
 // ------------------------------------------------------------------- the app
 
@@ -379,6 +387,7 @@ require(settings.main);
 
 // A package chooses where the log goes, from the folders checked above. The
 // app has logged its start by now, so the file has to be in the test's folder.
+// On Linux, that is the folder which a test may have made read-only.
 const holdsLog = (folder) =>
   fs
     .readdirSync(folder, { withFileTypes: true })
@@ -387,6 +396,6 @@ const holdsLog = (folder) =>
         ? holdsLog(path.join(folder, entry.name))
         : entry.name === 'main.log',
     );
-if (!holdsLog(root)) {
+if (!settings.readOnly && !holdsLog(root)) {
   stop("the app's log is not in the test's folder");
 }

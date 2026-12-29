@@ -9,6 +9,7 @@ import installExtension, {
   REDUX_DEVTOOLS,
 } from 'electron-devtools-installer';
 import log from 'electron-log/main';
+import fs from 'fs';
 import path from 'path';
 import { join } from 'path';
 import process from 'process';
@@ -150,6 +151,27 @@ const appUrl =
     ? process.env['ELECTRON_RENDERER_URL']
     : pathToFileURL(indexPath).href;
 
+/** Without its database, the app can only say why it does not start. */
+async function giveUp(error: Error): Promise<void> {
+  log.error(error);
+  await app.whenReady();
+  dialog.showErrorBox(
+    `${app.name} cannot start`,
+    `${error.message}\n\nIts database is ${databasePath}`,
+  );
+  app.exit(1);
+}
+
+/** Whether the app can write where it keeps everything. */
+function canWriteData(): boolean {
+  try {
+    fs.rmdirSync(fs.mkdtempSync(join(app.getPath('userData'), 'writable-')));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // In this file you can include the rest of your app"s specific main process
 // code. You can also put them in separate files and require them here.
 
@@ -218,7 +240,7 @@ class Main {
 
         this.registerIpcChannels(ipcChannels);
       })
-      .catch((error) => this.giveUp(error));
+      .catch(giveUp);
   }
 
   /**
@@ -240,17 +262,6 @@ class Main {
       );
   }
 
-  /** Without its database, the app can only say why it does not start. */
-  private async giveUp(error: Error): Promise<void> {
-    log.error(error);
-    await app.whenReady();
-    dialog.showErrorBox(
-      `${app.name} cannot start`,
-      `${error.message}\n\nIts database is ${databasePath}`,
-    );
-    app.exit(1);
-  }
-
   private registerIpcChannels(ipcChannels: IpcChannel[]): void {
     ipcChannels.forEach((channel) => {
       const name = channel.getName();
@@ -268,6 +279,9 @@ class Main {
   /** Opens the window, or shows the one that there is. */
   private createWindow(): void {
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+      // it may have ended too often to be loaded again by itself
+      const { webContents } = this.mainWindow;
+      if (webContents.isCrashed()) webContents.reload();
       if (this.mainWindow.isMinimized()) this.mainWindow.restore();
       this.mainWindow.show();
       this.mainWindow.focus();
@@ -465,6 +479,9 @@ const ipcChannels: IpcChannel[] = [
 // the first one instead (from source, each folder has its own database)
 if (is.dev || app.requestSingleInstanceLock()) {
   new Main().init(ipcChannels);
+} else if (!canWriteData()) {
+  // what tells one copy of another is stored there, too
+  void giveUp(new Error('Botticelli cannot write to the folder of its data.'));
 } else {
   log.info('[main] Botticelli is running already');
   app.quit();
