@@ -35,6 +35,7 @@ export class GetManySimulationsChannel extends GetManyChannel {
 
       const simulations = await simulationRepository.find({
         where: { email: madeBy(email) },
+        loadEagerRelations: false,
       });
 
       event.sender.send(request.responseChannel, {

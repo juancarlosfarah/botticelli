@@ -13,8 +13,9 @@ export class GetOneSimulationChannel extends GetOneChannel<Simulation> {
       relations: {
         participants: true,
         interactionTemplates: { interactionTemplate: true },
-        interactions: true,
+        interactions: { participant: true, exchanges: true },
       },
+      inParts: true,
     });
   }
 }

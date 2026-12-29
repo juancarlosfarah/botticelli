@@ -35,6 +35,7 @@ export class GetManyExperimentsChannel extends GetManyChannel {
 
       const experiments = await experimentRepository.find({
         where: { email: madeBy(email) },
+        loadEagerRelations: false,
       });
 
       event.sender.send(request.responseChannel, {

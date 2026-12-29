@@ -146,7 +146,8 @@ const exchangesSlice = createSlice({
       .addCase(checkExchangeTriggers.fulfilled, (state, action) => {
         // the response is an error object if the exchange was not found
         if (action.payload && 'id' in action.payload) {
-          exchangesAdapter.setOne(state, action.payload);
+          // without the messages, which stay as they are
+          exchangesAdapter.upsertOne(state, action.payload);
         }
       })
       .addCase(deleteOneExchange.fulfilled, exchangesAdapter.removeOne)

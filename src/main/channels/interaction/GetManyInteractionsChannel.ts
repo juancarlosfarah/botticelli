@@ -35,6 +35,8 @@ export class GetManyInteractionsChannel extends GetManyChannel {
 
       const interactions = await interactionRepository.find({
         where: { email: madeBy(email) },
+        relations: { participant: true },
+        loadEagerRelations: false,
       });
 
       event.sender.send(request.responseChannel, {

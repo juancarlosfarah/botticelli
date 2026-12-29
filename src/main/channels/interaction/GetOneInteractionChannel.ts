@@ -10,7 +10,8 @@ export class GetOneInteractionChannel extends GetOneChannel<Interaction> {
     super({
       name: GET_ONE_INTERACTION_CHANNEL,
       entity: Interaction,
-      relations: { exchanges: true, experiment: true },
+      relations: { participant: true, exchanges: true, experiment: true },
+      inParts: true,
     });
   }
 }

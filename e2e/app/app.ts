@@ -118,6 +118,7 @@ type E2EState = {
   dialogAnswers: unknown[];
   slowDiskMs: number;
   database: { exec(sql: string, done: (error: Error | null) => void): void };
+  mostRows: number;
   saveCoverage(): void;
 };
 type WithState = { __botticelliE2E: E2EState };
@@ -555,6 +556,16 @@ export class App {
       // no database becomes smaller than it is
       isFull ? 1 : 1_000_000,
     );
+  }
+
+  /** The most rows that one query has returned since this was last asked. */
+  async mostRows(): Promise<number> {
+    return this.electron.evaluate(() => {
+      const state = (globalThis as unknown as WithState).__botticelliE2E;
+      const { mostRows } = state;
+      state.mostRows = 0;
+      return mostRows;
+    });
   }
 
   /** Sets what the next recordings say, or why they cannot be understood. */

@@ -7,13 +7,15 @@ import log from 'electron-log/main';
 import { EntityTarget, FindOptionsRelations, ObjectLiteral } from 'typeorm';
 
 import { IpcChannel } from '../../interfaces/IpcChannel';
-import { findOne } from '../../utils/findOne';
+import { findInParts, findOne } from '../../utils/findOne';
 
 type GetOneChannelType<Entity extends ObjectLiteral> = {
   name: string;
   entity: EntityTarget<Entity>;
   /** What the answer holds besides the entry itself. */
   relations?: FindOptionsRelations<Entity>;
+  /** For long lists: reads each relation by itself, and nothing else. */
+  inParts?: boolean;
 };
 
 export abstract class GetOneChannel<
@@ -23,15 +25,18 @@ export abstract class GetOneChannel<
   name: string;
   entity: EntityTarget<Entity>;
   relations?: FindOptionsRelations<Entity>;
+  inParts: boolean;
 
   protected constructor({
     name,
     entity,
     relations,
+    inParts = false,
   }: GetOneChannelType<Entity>) {
     this.name = name;
     this.entity = entity;
     this.relations = relations;
+    this.inParts = inParts;
   }
 
   getName(): string {
@@ -51,7 +56,8 @@ export abstract class GetOneChannel<
     // debugging
     log.debug(`using query:`, query);
 
-    const instance = await findOne(this.entity, query, this.relations);
+    const find = this.inParts ? findInParts : findOne;
+    const instance = await find(this.entity, query, this.relations);
 
     // debugging
     log.debug(`${this.name} got ${instance?.id}`);

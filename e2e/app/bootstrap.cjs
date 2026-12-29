@@ -123,6 +123,8 @@ const state = {
   slowDiskMs: settings.slowDiskMs ?? 0,
   /** The app's own connection to its database. */
   database: null,
+  /** The most rows that one query has returned. */
+  mostRows: 0,
 };
 globalThis.__botticelliE2E = state;
 
@@ -138,7 +140,12 @@ const { prototype } = sqlite3.Database;
 const { all, run } = prototype;
 let inTransaction = false;
 prototype.all = function (sql, ...rest) {
-  const query = () => all.call(this, sql, ...rest);
+  const done = rest.pop();
+  const query = () =>
+    all.call(this, sql, ...rest, function (error, rows) {
+      state.mostRows = Math.max(state.mostRows, rows?.length ?? 0);
+      done.call(this, error, rows);
+    });
   if (/^(COMMIT|ROLLBACK)$/.test(sql)) {
     slowly(() => {
       inTransaction = false;

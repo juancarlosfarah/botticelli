@@ -63,6 +63,8 @@ test(
 
     await test.step('the list of Interactions and the page of one', async () => {
       await goTo(app, '/interactions');
+      // before that, the page shows what the interface still knows
+      await app.settle();
       const row = listRow(app, cut(interaction.name));
       await expect(row).toContainText(robin.name);
       await row.getByRole('link', { name: 'View' }).click();

@@ -40,6 +40,7 @@ export class GetManyExchangesChannel extends GetManyChannel {
           interaction: { participant: true },
           messages: true,
         },
+        loadEagerRelations: false,
       });
 
       event.sender.send(request.responseChannel, {

@@ -29,6 +29,7 @@ export async function loadExchange(id: string): Promise<Exchange | null> {
       triggers: { evaluator: true },
       interaction: { experiment: true, participant: true },
     },
+    loadEagerRelations: false,
   });
 }
 

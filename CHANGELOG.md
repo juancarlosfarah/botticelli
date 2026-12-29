@@ -108,6 +108,8 @@ Planned as 1.0.0, the first public release.
   well.
 - If something cannot be loaded or stored, the page says so: before, it could
   seem to load for ever.
+- Pages, lists and questions no longer get slower with each participant of an
+  Experiment: before, with those of a whole study, its page could not open.
 - Something that is still in use cannot be deleted, and the list says so. A
   Trigger could be deleted while an Exchange was waiting for it.
 - Forms offer everything there is right after a start, and keep what is typed

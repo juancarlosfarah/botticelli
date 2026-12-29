@@ -481,6 +481,17 @@
             "simulation": "A Simulation is deleted with its Interactions, and nothing else is.",
             "erased": "What was deleted can no longer be read in the database file."
           }
+        },
+        {
+          "id": "size",
+          "name": "An Experiment as large as a study",
+          "source": "src/main/utils/findOne.ts",
+          "cases": {
+            "lists": "With 28 participants interviewed, each list reads its entries once, and that of the Exchanges their messages.",
+            "experiment": "The page of their Experiment opens, and reads each Exchange once.",
+            "simulation": "So does the page of a Simulation with as many participants.",
+            "interview": "The next interview reads only what belongs to it: its Questions come as fast as those of the first one."
+          }
         }
       ]
     },
