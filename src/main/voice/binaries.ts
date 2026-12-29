@@ -15,6 +15,7 @@ import path from 'path';
  * ffmpeg can also come from the `ffmpeg-static` package.
  */
 export const WHISPER_MODEL_FILE = 'ggml-base.bin';
+export const WHISPER_MODEL_SIZE = 147_951_465;
 
 export type VoiceToolPaths = {
   ffmpeg: string;
@@ -93,9 +94,10 @@ export const isExecutableFile =
     }
   };
 
-export const isFile: FileCheck = (filePath) => {
+/** Whether all of the model is there: a copy by hand can be cut short. */
+export const isWholeModel: FileCheck = (filePath) => {
   try {
-    return fs.statSync(filePath).isFile();
+    return fs.statSync(filePath).size === WHISPER_MODEL_SIZE;
   } catch {
     return false;
   }
@@ -105,13 +107,12 @@ export const isFile: FileCheck = (filePath) => {
 export function voiceToolStatus(
   paths: VoiceToolPaths,
   platform: NodeJS.Platform,
-  checks: { executable?: FileCheck; file?: FileCheck } = {},
+  checks: { executable?: FileCheck; model?: FileCheck } = {},
 ): VoiceToolStatus {
   const canRun = checks.executable ?? isExecutableFile(platform);
-  const exists = checks.file ?? isFile;
   const ffmpeg = canRun(paths.ffmpeg);
   const whisper = canRun(paths.whisper);
-  const model = exists(paths.model);
+  const model = (checks.model ?? isWholeModel)(paths.model);
   const missing = [
     ...(ffmpeg ? [] : ['ffmpeg']),
     ...(whisper ? [] : ['whisper.cpp']),

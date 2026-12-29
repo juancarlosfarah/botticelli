@@ -30,7 +30,11 @@ import {
   preferencesFile,
   updatesStatus,
 } from '../../updates';
-import { currentVoiceTools, downloadWhisperModel } from '../../voice';
+import {
+  currentVoiceTools,
+  downloadWhisperModel,
+  isDownloading,
+} from '../../voice';
 import { WHISPER_MODEL } from '../../voice/model';
 
 /** Answers on the request's response channel, with `{ ok: false, error }` on failure. */
@@ -68,7 +72,11 @@ export class VoiceStatusChannel extends SetupChannel<
   }
 
   protected async respond(): Promise<VoiceStatusResponse> {
-    return { ...currentVoiceTools().status, modelSize: WHISPER_MODEL.size };
+    return {
+      ...currentVoiceTools().status,
+      modelSize: WHISPER_MODEL.size,
+      downloading: isDownloading(),
+    };
   }
 }
 

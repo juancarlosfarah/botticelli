@@ -10,6 +10,8 @@ export type VoiceStatusResponse = {
   missing: string[];
   /** The size of the model download, in bytes. */
   modelSize: number;
+  /** Whether the model is being downloaded. */
+  downloading: boolean;
 };
 
 export type VoiceModelProgress = { received: number; total: number };

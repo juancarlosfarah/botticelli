@@ -906,6 +906,7 @@ test.describe('voice input', () => {
             available: true,
             missing: [],
             modelSize: MODEL_BYTES,
+            downloading: false,
           });
           fs.rmSync(path.join(app.userData, 'models'), { recursive: true });
           const status = await ask(app, 'voice:status', undefined);

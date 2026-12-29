@@ -1,13 +1,21 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { currentVoiceTools, downloadWhisperModel } from './index';
+import { WHISPER_MODEL_SIZE } from './binaries';
+import {
+  currentVoiceTools,
+  downloadWhisperModel,
+  isDownloading,
+} from './index';
 import type { DownloadOptions } from './model';
 
 const mocks = vi.hoisted(() => ({
   isPackaged: true,
+  userData: '/data',
   fetch: vi.fn(),
   info: vi.fn(),
   downloadVerified: vi.fn(),
@@ -18,7 +26,7 @@ vi.mock('electron', () => ({
       return mocks.isPackaged;
     },
     getAppPath: (): string => '/repository',
-    getPath: (): string => '/data',
+    getPath: (): string => mocks.userData,
   },
   net: { fetch: mocks.fetch },
 }));
@@ -31,6 +39,7 @@ vi.mock('./model', async (importOriginal) => ({
 const { resourcesPath } = process;
 beforeEach(() => {
   mocks.isPackaged = true;
+  mocks.userData = '/data';
   // Electron sets it, and Node.js does not
   Object.assign(process, { resourcesPath: '/resources' });
   vi.clearAllMocks();
@@ -73,6 +82,7 @@ describe('the model for voice input', () => {
       downloadWhisperModel(),
     ];
     expect(mocks.downloadVerified).toHaveBeenCalledTimes(1);
+    expect(isDownloading()).toBe(true);
     expect(options()).toMatchObject({
       url: expect.stringContaining('ggml-base.bin'),
       dest: path.join('/data', 'models', 'ggml-base.bin'),
@@ -90,12 +100,24 @@ describe('the model for voice input', () => {
 
     settle();
     await Promise.all(downloads);
+    expect(isDownloading()).toBe(false);
     expect(mocks.info).toHaveBeenLastCalledWith(
       '[voice] the Whisper model is ready',
     );
     // nobody waits any more
     options().onProgress?.({ received: 2, total: 2 });
     expect(first).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not downloaded again if it is there', async () => {
+    mocks.userData = fs.mkdtempSync(path.join(os.tmpdir(), 'botticelli-data-'));
+    const { model } = currentVoiceTools().paths;
+    fs.mkdirSync(path.dirname(model));
+    fs.writeFileSync(model, '');
+    fs.truncateSync(model, WHISPER_MODEL_SIZE);
+    await downloadWhisperModel();
+    fs.rmSync(mocks.userData, { recursive: true, force: true });
+    expect(mocks.downloadVerified).not.toHaveBeenCalled();
   });
 
   it('can be downloaded again after a failure', async () => {

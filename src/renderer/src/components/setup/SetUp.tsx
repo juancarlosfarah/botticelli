@@ -53,8 +53,22 @@ export default function SetUp(): ReactElement {
 
   const refreshVoice = async (): Promise<void> => {
     const status = await getVoiceStatus();
-    if (isFailure(status)) setVoiceError(status.error);
-    else setVoice(status);
+    if (isFailure(status)) {
+      setVoiceError(status.error);
+      return;
+    }
+    setVoice(status);
+    // it goes on while this page is closed: wait for the end of it, too
+    if (status.downloading) await download(status.modelSize);
+  };
+
+  const download = async (total: number): Promise<void> => {
+    setVoiceError('');
+    setProgress({ received: 0, total });
+    const result = await downloadVoiceModel();
+    setProgress(null);
+    if (!result.ok) setVoiceError(result.error);
+    await refreshVoice();
   };
 
   useEffect(() => {
@@ -80,15 +94,6 @@ export default function SetUp(): ReactElement {
       stopUpdates();
     };
   }, []);
-
-  const handleDownload = async (total: number): Promise<void> => {
-    setVoiceError('');
-    setProgress({ received: 0, total });
-    const result = await downloadVoiceModel();
-    setProgress(null);
-    if (!result.ok) setVoiceError(result.error);
-    await refreshVoice();
-  };
 
   const handleCheckOnStart = async (
     checkForUpdates: boolean,
@@ -198,7 +203,7 @@ export default function SetUp(): ReactElement {
               <Box>
                 <Button
                   variant="outlined"
-                  onClick={() => handleDownload(voice.modelSize)}
+                  onClick={() => download(voice.modelSize)}
                 >
                   {t('Download the model')}
                 </Button>

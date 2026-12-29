@@ -3,11 +3,13 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   VoiceToolLocation,
+  WHISPER_MODEL_SIZE,
   isExecutableFile,
+  isWholeModel,
   toolsFolder,
   voiceToolPaths,
   voiceToolStatus,
@@ -96,7 +98,7 @@ describe('voiceToolStatus', () => {
   it('is available when the programs and the model are present', () => {
     const status = voiceToolStatus(paths, 'darwin', {
       executable: () => true,
-      file: () => true,
+      model: () => true,
     });
     expect(status).toEqual({
       ffmpeg: true,
@@ -110,13 +112,30 @@ describe('voiceToolStatus', () => {
   it('says what is missing', () => {
     const status = voiceToolStatus(paths, 'darwin', {
       executable: (file) => file === '/f',
-      file: () => false,
+      model: () => false,
     });
     expect(status.available).toBe(false);
     expect(status.missing).toEqual([
       'whisper.cpp',
       'the Whisper model (ggml-base.bin)',
     ]);
+  });
+});
+
+describe('isWholeModel', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'botticelli-model-'));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('takes a file as large as the model, and none that is cut short', () => {
+    const file = path.join(dir, 'ggml-base.bin');
+    expect(isWholeModel(file)).toBe(false);
+    fs.writeFileSync(file, 'GGML');
+    expect(isWholeModel(file)).toBe(false);
+    fs.truncateSync(file, WHISPER_MODEL_SIZE);
+    expect(isWholeModel(file)).toBe(true);
   });
 });
 

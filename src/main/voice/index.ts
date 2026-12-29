@@ -39,16 +39,20 @@ export function currentVoiceTools(): {
 let download: Promise<void> | null = null;
 const listeners = new Set<(progress: DownloadProgress) => void>();
 
+export const isDownloading = (): boolean => download !== null;
+
 /**
  * Downloads the Whisper model into the user data folder. A second call while
  * a download runs waits for the same download.
  */
-export function downloadWhisperModel(
+export async function downloadWhisperModel(
   onProgress?: (progress: DownloadProgress) => void,
 ): Promise<void> {
+  const { paths, status } = currentVoiceTools();
+  // it can have arrived just before somebody wants to wait for it
+  if (status.model) return;
   if (onProgress) listeners.add(onProgress);
   if (!download) {
-    const { paths } = currentVoiceTools();
     log.info('[voice] downloading the Whisper model');
     download = downloadVerified({
       ...WHISPER_MODEL,
@@ -62,5 +66,5 @@ export function downloadWhisperModel(
         listeners.clear();
       });
   }
-  return download;
+  await download;
 }

@@ -147,6 +147,51 @@ describe('downloadVerified', () => {
     expect(cancel).toHaveBeenCalled();
   });
 
+  type Answer = ReturnType<ReturnType<typeof serve>>;
+  it.each<[string, () => Answer]>([
+    ['at all', (): Answer => new Promise(() => undefined)],
+    [
+      'after the first bytes',
+      async (): Answer => ({
+        ok: true,
+        status: 200,
+        body: new ReadableStream<Uint8Array>({
+          start: (controller): void => controller.enqueue(bytes.slice(0, 7)),
+        }),
+      }),
+    ],
+  ])('gives up if nothing arrives for a minute', async (_, stall) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      let signal: AbortSignal | undefined;
+      const result = downloadVerified({
+        url: 'https://example.org/model',
+        size: bytes.length,
+        sha256,
+        dest,
+        fetch: (_url, init) => {
+          signal = init?.signal;
+          return stall();
+        },
+      });
+      const settled = vi.fn();
+      result.catch(settled);
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+      // the first bytes arrive, and then nothing any more
+      await new Promise((resolve) => setImmediate(resolve));
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(settled).not.toHaveBeenCalled();
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await expect(result).rejects.toThrow('nothing came for a minute');
+      expect(signal?.aborted).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(fs.readdirSync(path.dirname(dest))).toEqual([]);
+  });
+
   it('keeps nothing if the connection breaks', async () => {
     const broken = async (): ReturnType<ReturnType<typeof serve>> => ({
       ok: true,

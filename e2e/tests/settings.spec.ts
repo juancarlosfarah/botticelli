@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 
-import type { App } from '../app/app';
+import { type App, placeModel } from '../app/app';
 import { PROVIDERS, fillModel } from '../app/build';
 import { staysHidden } from '../app/chat';
 import { make } from '../app/make';
@@ -883,7 +883,12 @@ test.describe('with the programs for voice input', () => {
   test(
     'the model for voice input is downloaded from the set-up page',
     {
-      annotation: covers('settings/setup/download', 'settings/setup/ready'),
+      annotation: covers(
+        'settings/setup/download',
+        'settings/setup/come-back',
+        'settings/setup/cut-short',
+        'settings/setup/ready',
+      ),
     },
     async ({ app }) => {
       await signIn(app);
@@ -908,13 +913,23 @@ test.describe('with the programs for voice input', () => {
         'aria-valuenow',
         '50',
       );
+      // it goes on without the page
+      await goTo(app, '/home');
+      await goTo(app, '/setup');
+      await expect(main(app)).toContainText('74 of 148 MB');
       // the connection ends too early
       finish();
       await expect(status(app)).toContainText('The download stopped early');
       await expect(button(app, 'Download the model')).toBeVisible();
 
-      // once the model is there, everything is ready
-      fs.writeFileSync(path.join(app.userData, 'models/ggml-base.bin'), '');
+      // a part of the model, copied by hand, is of no use
+      fs.writeFileSync(path.join(app.userData, 'models/ggml-base.bin'), 'GGML');
+      await goTo(app, '/home');
+      await goTo(app, '/setup');
+      await expect(button(app, 'Download the model')).toBeVisible();
+
+      // once all of it is there, everything is ready
+      placeModel(app.userData);
       await goTo(app, '/home');
       await goTo(app, '/setup');
       await expect(main(app)).toContainText('Voice input is ready.');

@@ -5,7 +5,7 @@ import { createWriteStream } from 'fs';
 import { mkdir, rename, rm } from 'fs/promises';
 import path from 'path';
 
-import { WHISPER_MODEL_FILE } from './binaries';
+import { WHISPER_MODEL_FILE, WHISPER_MODEL_SIZE } from './binaries';
 
 /**
  * The Whisper model that voice input uses: OpenAI's multilingual "base" model
@@ -15,7 +15,7 @@ import { WHISPER_MODEL_FILE } from './binaries';
 export const WHISPER_MODEL = {
   file: WHISPER_MODEL_FILE,
   url: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin',
-  size: 147_951_465,
+  size: WHISPER_MODEL_SIZE,
   sha256: '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe',
 } as const;
 
@@ -48,8 +48,10 @@ export type DownloadOptions = {
   /** `net.fetch` in the app, so system proxies apply; `fetch` in tests. */
   fetch: FetchLike;
   onProgress?: (progress: DownloadProgress) => void;
-  signal?: AbortSignal;
 };
+
+/** A download for which nothing arrives that long has stopped for good. */
+const PATIENCE_MS = 60_000;
 
 /**
  * Downloads a file to `<dest>.partial`, checks its size and checksum, then
@@ -62,11 +64,26 @@ export async function downloadVerified({
   dest,
   fetch,
   onProgress,
-  signal,
 }: DownloadOptions): Promise<void> {
+  const connection = new AbortController();
+  const patiently = async <T>(step: Promise<T>): Promise<T> => {
+    let timer: NodeJS.Timeout | undefined;
+    const tooLong = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error('The download stopped: nothing came for a minute.'));
+        connection.abort();
+      }, PATIENCE_MS);
+    });
+    try {
+      return await Promise.race([step, tooLong]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   await mkdir(path.dirname(dest), { recursive: true });
   const partial = `${dest}.partial`;
-  const response = await fetch(url, { signal });
+  const response = await patiently(fetch(url, { signal: connection.signal }));
   if (!response.ok || !response.body) {
     throw new Error(`The download failed (HTTP ${response.status}).`);
   }
@@ -83,7 +100,7 @@ export async function downloadVerified({
   const reader = response.body.getReader();
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await patiently(reader.read());
       if (done) break;
       received += value.byteLength;
       if (received > size) {

@@ -2213,6 +2213,9 @@
             ],
             "disk-full": [
               "src/main/voice/model.test.ts › downloadVerified ends and keeps nothing if the disk is full"
+            ],
+            "stalls": [
+              "src/main/voice/model.test.ts › downloadVerified gives up if nothing arrives for a minute"
             ]
           },
           "cases": {
@@ -2222,6 +2225,7 @@
             "too-large": "If the file is larger than expected: it says so, and leaves nothing behind.",
             "wrong-file": "If it is another file of the same size: it says so, and leaves nothing behind.",
             "disk-full": "If the disk is full: it says so, stops, and leaves nothing behind.",
+            "stalls": "If nothing arrives for a minute: it says so, and leaves nothing behind.",
             "twice": "Asked twice at once, it downloads once."
           }
         },
@@ -2612,6 +2616,8 @@
             "keys": "It says which providers have a key.",
             "no-programs": "If this copy lacks the programs for voice input, it says which.",
             "download": "The model for voice input is downloaded when somebody asks for it. The page says how far it is, and why it failed.",
+            "come-back": "The download goes on without the page. After coming back, the page says how far it is, and how it ended.",
+            "cut-short": "A file that holds only a part of the model counts as none.",
             "ready": "Once everything is there, it says that voice input is ready.",
             "from-source": "A copy that runs from source says that it does not look for updates, and does not."
           }

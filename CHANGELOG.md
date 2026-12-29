@@ -178,6 +178,9 @@ Planned as 1.0.0, the first public release.
 - While a recording is running, a reply by voice waits for it: before, it could
   be sent without it, and the recording was lost if no other reply was
   possible.
+- The set-up page says how the download of the model for voice input ended,
+  also to those who had left it meanwhile. A download that gets nothing for a
+  minute ends, and a model file that is cut short counts as missing.
 
 ### Removed
 
