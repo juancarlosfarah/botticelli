@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import InputType from '../enums/InputType';
 
 /**
  * Triggers of the QuIET model.
@@ -42,6 +43,19 @@ export type ExchangeProgress = {
   startedAt?: Date | string | number | null;
   now?: Date | number;
 };
+
+/**
+ * After how many replies an Exchange is complete; 0 if their number does not
+ * matter. A rating item (Scale input) takes a single reply unless a number is
+ * set, as in the version of the app used in the case study.
+ */
+export const repliesToComplete = ({
+  softLimit,
+  inputType,
+}: {
+  softLimit: number;
+  inputType: InputType;
+}): number => softLimit || (inputType === InputType.Scale ? 1 : 0);
 
 const positive = (value: number | null | undefined): number =>
   Math.max(0, value ?? 0);

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import log from 'electron-log/main';
 
-import InputType from '../../shared/enums/InputType';
 import {
   TriggerKind,
   evaluateCountAndTime,
   parseCriterionVerdict,
   reachedHardLimit,
+  repliesToComplete,
 } from '../../shared/quiet/triggers';
 import { reasonOf } from '../../shared/redact';
 import { AppDataSource } from '../data-source';
@@ -68,17 +68,16 @@ export function firedCountOrTime(
   messages: Message[],
   now: Date = new Date(),
 ): TriggerKind.Replies | TriggerKind.Time | null {
-  // a rating item (Scale input) takes a single reply unless a count is set,
-  // as in the version of the app used in the case study
-  const afterReplies =
-    exchange.softLimit || (exchange.inputType === InputType.Scale ? 1 : 0);
   const participantReplies = countParticipantReplies(messages);
   // whatever the Trigger says, nothing can follow the last reply allowed
   if (reachedHardLimit(exchange.hardLimit, participantReplies)) {
     return TriggerKind.Replies;
   }
   return evaluateCountAndTime(
-    { afterReplies, afterSeconds: exchange.timeLimit },
+    {
+      afterReplies: repliesToComplete(exchange),
+      afterSeconds: exchange.timeLimit,
+    },
     { participantReplies, startedAt: exchange.startedAt, now },
   );
 }

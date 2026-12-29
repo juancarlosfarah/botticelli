@@ -7,11 +7,14 @@ import List from '@mui/joy/List';
 import ListItem from '@mui/joy/ListItem';
 import Typography from '@mui/joy/Typography';
 
+import InputType from '@shared/enums/InputType';
 import Trigger from '@shared/interfaces/Trigger';
+import { repliesToComplete } from '@shared/quiet/triggers';
 
 type Props = {
   /** An Exchange, or its template. */
   of: {
+    inputType: InputType;
     softLimit: number;
     timeLimit?: number;
     hardLimit: number;
@@ -20,16 +23,15 @@ type Props = {
 };
 
 /** What completes an Exchange, for the pages that show one. */
-export default function TriggerConditions({
-  of: { softLimit, timeLimit, hardLimit, triggers = [] },
-}: Props): ReactElement {
+export default function TriggerConditions({ of }: Props): ReactElement {
+  const { timeLimit, hardLimit, triggers = [] } = of;
   const { t } = useTranslation();
   return (
     <>
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Trigger: after this many participant replies')}
       </Typography>
-      <Typography>{softLimit || '—'}</Typography>
+      <Typography>{repliesToComplete(of) || '—'}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Trigger: after this many seconds')}

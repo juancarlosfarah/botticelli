@@ -1148,7 +1148,8 @@
           "cases": {
             "normal": "It shows the configuration and the whole conversation, without a way to add to it.",
             "not-found": "It says so when there is no such thing.",
-            "missing": "If something in it is missing, it shows a dash."
+            "missing": "If something in it is missing, it shows a dash.",
+            "rating": "A rating without a number of replies is shown as complete after one."
           }
         },
         {

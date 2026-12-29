@@ -65,6 +65,7 @@ test(
       'screens/exchanges/normal',
       'screens/exchanges/no-form',
       'screens/exchanges-page/normal',
+      'screens/exchanges-page/rating',
     ),
   },
   async ({ app }) => {
@@ -162,6 +163,7 @@ test(
         .click();
       await expect(shown(app, 'Name')).toHaveText('The weather');
       await expect(shown(app, 'Type')).toHaveText('Scale');
+      await expect(shown(app, REPLIES)).toHaveText('1');
       await expect(shown(app, SECONDS)).toHaveText('600');
       await expect(shown(app, CRITERIA)).toHaveText('—');
       await expect(shown(app, 'Reply limit')).toHaveText('—');
