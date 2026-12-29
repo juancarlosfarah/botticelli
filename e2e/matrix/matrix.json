@@ -2718,11 +2718,11 @@
           "name": "The menu",
           "source": "src/main/menu.ts",
           "cases": {
-            "normal": "The entries for editing, viewing and the window do what they say.",
+            "normal": "The entries for editing, viewing and the window do what they say. None is there that does nothing on this system, and loading the page again has no shortcut.",
             "quit": "The entry that is called \"Quit\" or \"Exit\" quits the app.",
             "help": "The help is that of Botticelli.",
             "developer-tools": "The entry for the developer tools opens them, or is not there.",
-            "zoom": "The page can be made larger, smaller and normal again.",
+            "zoom": "The page can be made larger, smaller and normal again, with the menu and with its shortcuts.",
             "language": "A language that is chosen in the menu changes the menu and the interface.",
             "language-again": "The menu follows a language that is chosen on the settings page, and can change it again.",
             "translated": "Every entry exists in every language."

@@ -69,8 +69,6 @@ const ROLES: Record<string, string> = {
   'Select All': 'selectall',
   'Start Speaking': 'startspeaking',
   'Stop Speaking': 'stopspeaking',
-  Reload: 'reload',
-  'Force Reload': 'forcereload',
   'Reset Zoom': 'resetzoom',
   'Zoom In': 'zoomin',
   'Zoom Out': 'zoomout',
@@ -122,6 +120,26 @@ test(
         : { label: 'Exit', role: 'quit' },
     ]);
 
+    // nothing that would do nothing on this system
+    const [{ entries: ofWindow }] = menu.filter(
+      ({ label }) => label === 'Window',
+    );
+    expect(ofWindow?.map(({ label }) => label)).toEqual(
+      ON_MAC ? ['Minimize', 'Zoom', 'Front'] : ['Minimize', 'Close'],
+    );
+
+    // Whoever is in the middle of an interview should not end up at the login
+    // page by accident: loading the page again has no shortcut, neither by the
+    // name of a role nor by one of its own.
+    for (const label of ['Reload', 'Force Reload']) {
+      expect(flat).toContainEqual({ label });
+      await app.page.evaluate(() => Object.assign(window, { isOld: true }));
+      const loaded = app.page.waitForEvent('load');
+      await choose(app, 'View', label);
+      await loaded;
+      expect(await app.page.evaluate(() => 'isOld' in window)).toBe(false);
+    }
+
     await choose(app, 'Help', 'Learn More');
     await expect
       .poll(() => app.noted().opened)
@@ -144,6 +162,33 @@ test(
     await expect.poll(() => inPage((page) => page.zoomLevel)).toBe(-0.5);
     await choose(app, 'View', 'Reset Zoom');
 
+    // these shortcuts of the menu get through, and the one for loading the
+    // page again does not
+    await app.page.evaluate(() => {
+      const pressed: string[] = [];
+      Object.assign(window, { pressed });
+      window.addEventListener('keydown', ({ code }) => pressed.push(code));
+    });
+    // in the main process, because Playwright's keys do not pass through it
+    await app.electron.evaluate(({ BrowserWindow }) => {
+      const { webContents } = BrowserWindow.getAllWindows()[0];
+      for (const keyCode of ['-', '=', 'R', '0']) {
+        const key = { keyCode, modifiers: ['control' as const] };
+        if (keyCode === '=')
+          Object.assign(key, { modifiers: ['control', 'shift'] });
+        webContents.sendInputEvent({ type: 'keyDown', ...key });
+        webContents.sendInputEvent({ type: 'keyUp', ...key });
+      }
+    });
+    await expect
+      .poll(() =>
+        app.page.evaluate(
+          () => (window as unknown as { pressed: string[] }).pressed,
+        ),
+      )
+      .toEqual(['Minus', 'Equal', 'Digit0']);
+    await choose(app, 'View', 'Reset Zoom');
+
     // the developer tools are for those who develop the app
     expect(namesIn(menu)).not.toContain('Toggle Developer Tools');
   },
@@ -164,10 +209,11 @@ test.describe('a copy that runs from the source code', () => {
       const [{ entries }] = (await menuOf(app)).filter(
         ({ label }) => label === 'View',
       );
-      expect(entries).toContainEqual({
-        label: 'Toggle Developer Tools',
-        role: 'toggledevtools',
-      });
+      expect(entries?.slice(0, 3)).toEqual([
+        { label: 'Reload', role: 'reload' },
+        { label: 'Force Reload', role: 'forcereload' },
+        { label: 'Toggle Developer Tools', role: 'toggledevtools' },
+      ]);
       // others would come from the internet, and the app goes on without them
       await expect.poll(() => app.log).toMatch(/An error occurred: .+/);
     },
@@ -203,9 +249,9 @@ test(
     ]);
     const same = namesIn(french).filter((label) => english.includes(label));
     expect(new Set(same)).toEqual(
-      // the app's own name, the names of the languages, and a word that is
-      // the same in both
-      new Set([...(ON_MAC ? [english[0]] : []), 'English', 'Français', 'Zoom']),
+      // the names of the languages and, on a Mac, the app's own name and a
+      // word that is the same in both
+      new Set(['English', 'Français', ...(ON_MAC ? [english[0], 'Zoom'] : [])]),
     );
 
     // there is a second way to choose, and the two know of each other

@@ -156,23 +156,36 @@ const MenuBuilder = function (
       {
         label: i18nextMainBackend.t('View'),
         submenu: [
-          {
-            role: 'reload',
-            label: i18nextMainBackend.t('Reload'),
-          },
-          {
-            role: 'forcereload',
-            label: i18nextMainBackend.t('Force Reload'),
-          },
-          // turned off in installed copies (createWindow in index.ts)
+          // Without their shortcuts in installed copies: the page starts again
+          // at the login page, which nobody should reach by accident in the
+          // middle of an interview. The developer tools are turned off there
+          // (createWindow in index.ts).
           ...(is.dev
             ? [
+                {
+                  role: 'reload',
+                  label: i18nextMainBackend.t('Reload'),
+                },
+                {
+                  role: 'forcereload',
+                  label: i18nextMainBackend.t('Force Reload'),
+                },
                 {
                   role: 'toggledevtools',
                   label: i18nextMainBackend.t('Toggle Developer Tools'),
                 },
               ]
-            : []),
+            : [
+                {
+                  label: i18nextMainBackend.t('Reload'),
+                  click: (): void => mainWindow.webContents.reload(),
+                },
+                {
+                  label: i18nextMainBackend.t('Force Reload'),
+                  click: (): void =>
+                    mainWindow.webContents.reloadIgnoringCache(),
+                },
+              ]),
           {
             type: 'separator',
           },
@@ -214,25 +227,18 @@ const MenuBuilder = function (
             role: 'minimize',
             label: i18nextMainBackend.t('Minimize'),
           },
-          {
-            role: 'zoom',
-            label: i18nextMainBackend.t('Zoom'),
-          },
           ...(isMac
             ? [
+                {
+                  role: 'zoom',
+                  label: i18nextMainBackend.t('Zoom'),
+                },
                 {
                   type: 'separator',
                 },
                 {
                   role: 'front',
                   label: i18nextMainBackend.t('Front'),
-                },
-                {
-                  type: 'separator',
-                },
-                {
-                  role: 'window',
-                  label: i18nextMainBackend.t('Window'),
                 },
               ]
             : [

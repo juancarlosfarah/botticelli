@@ -196,6 +196,9 @@ Planned as 1.0.0, the first public release.
   row: starting the app again loads it.
 - If the app cannot write to the folder of its data, it says so instead of
   ending without a word.
+- The menu has nothing any more that does nothing: "Zoom" exists on a Mac only.
+  The shortcuts for a larger and a smaller page work. Loading the page again
+  has no shortcut in installed copies, because it ends at the login page.
 
 ### Removed
 
