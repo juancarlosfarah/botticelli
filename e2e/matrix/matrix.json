@@ -457,7 +457,8 @@
             "old-interview": "An interview of an earlier version is shown and exported as it was recorded.",
             "halfway": "An interview that began before the upgrade can be finished after it.",
             "before-accounts": "What was made before there were accounts is still listed after signing in.",
-            "erased": "What an earlier version had deleted can no longer be read in the database file once this one has opened it."
+            "erased": "What an earlier version had deleted can no longer be read in the database file once this one has opened it.",
+            "replaced": "If this version replaces a table, what was in the old one can no longer be read either, once it is deleted."
           }
         },
         {
@@ -485,7 +486,8 @@
           "cases": {
             "experiment": "An Experiment is deleted with its interviews and all that belongs to them. Its participants, its components and other Experiments stay as they are.",
             "simulation": "A Simulation is deleted with its Interactions, and nothing else is.",
-            "erased": "What was deleted can no longer be read in the database file."
+            "erased": "What was deleted can no longer be read in the database file.",
+            "linked": "If an earlier version has linked a recording to a reply of another interview, that interview can be deleted, and the recording stays."
           }
         },
         {
@@ -496,7 +498,9 @@
             "lists": "With 28 participants interviewed, each list reads its entries once, and that of the Exchanges their messages.",
             "experiment": "The page of their Experiment opens, and reads each Exchange once.",
             "simulation": "So does the page of a Simulation with as many participants.",
-            "interview": "The next interview reads only what belongs to it: its Questions come as fast as those of the first one."
+            "interview": "The next interview reads only what belongs to it: its Questions come as fast as those of the first one.",
+            "rename": "A new name needs nothing but the entry itself.",
+            "key-presses": "The key presses of a reply are found without a look at all others, for the export and for deleting."
           }
         }
       ]

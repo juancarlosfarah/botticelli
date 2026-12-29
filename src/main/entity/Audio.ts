@@ -32,7 +32,9 @@ export class Audio {
   })
   exchange: Relation<Exchange> | string;
 
-  @ManyToOne(() => Message, (message) => message.audios)
+  @ManyToOne(() => Message, (message) => message.audios, {
+    onDelete: 'SET NULL',
+  })
   message?: Relation<Message> | string;
 
   @CreateDateColumn({ type: 'datetime' })

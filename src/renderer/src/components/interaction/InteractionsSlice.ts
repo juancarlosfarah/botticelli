@@ -25,9 +25,11 @@ import { found } from '../../services/answers';
 
 const interactionsAdapter = createEntityAdapter<Interaction>();
 
+type Status = 'idle' | 'loading' | 'succeeded' | 'failed';
+
 const initialState = interactionsAdapter.getInitialState({
   status: 'idle',
-  statusById: {} as Record<string, 'idle' | 'loading' | 'succeeded' | 'failed'>,
+  statusById: {} as Record<string, Status>,
 });
 
 // thunk functions
@@ -168,8 +170,8 @@ const interactionsSlice = createSlice({
 
       .addCase(deleteInteraction.fulfilled, interactionsAdapter.removeOne)
       .addCase(editInteraction.fulfilled, (state, action) => {
-        const interaction = action.payload;
-        interactionsAdapter.setOne(state, interaction);
+        // without what belongs to it, which stays as it is
+        interactionsAdapter.upsertOne(state, action.payload);
       })
       .addCase(fetchInteraction.rejected, (state, action) => {
         state.status = 'failed';
@@ -194,5 +196,7 @@ export const {
   selectById: selectInteractionById,
 } = interactionsAdapter.getSelectors((state) => state.interactions);
 
-export const selectInteractionStatusById = (state: RootState, id: string) =>
-  state.interactions.statusById[id] ?? 'idle';
+export const selectInteractionStatusById = (
+  state: RootState,
+  id: string,
+): Status => state.interactions.statusById[id] ?? 'idle';

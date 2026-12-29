@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2024 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ChildEntity, Column, ManyToOne, Relation } from 'typeorm';
+import { ChildEntity, Column, Index, ManyToOne, Relation } from 'typeorm';
 
 import { Event } from './Event';
 import { Message } from './Message';
@@ -20,6 +20,7 @@ export class KeyPressEvent extends Event {
   timeOrigin: number | null;
 
   // note: array initialization is not allowed in relations
+  @Index()
   @ManyToOne(() => Message, (message) => message.keyPressEvents, {
     onDelete: 'CASCADE',
   })

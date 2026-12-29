@@ -8,6 +8,7 @@ import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { definedOnly } from '../../utils/definedOnly';
+import { findOne } from '../../utils/findOne';
 import { PatchOneChannel } from '../common/PatchOneChannel';
 
 export class PatchOneExperimentChannel extends PatchOneChannel {
@@ -32,8 +33,7 @@ export class PatchOneExperimentChannel extends PatchOneChannel {
       definedOnly({ name, description, modelInstructions }),
     );
 
-    const repository = AppDataSource.getRepository(this.entity);
-    const experiment = await repository.findOneBy({ id });
+    const experiment = await findOne(Experiment, { id }, {}, false);
 
     event.sender.send(request.responseChannel, instanceToPlain(experiment));
   }

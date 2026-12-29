@@ -139,8 +139,8 @@ const simulationsSlice = createSlice({
       })
       .addCase(deleteSimulation.fulfilled, simulationsAdapter.removeOne)
       .addCase(editSimulation.fulfilled, (state, action) => {
-        const simulation = action.payload;
-        simulationsAdapter.setOne(state, simulation);
+        // without what belongs to it, which stays as it is
+        simulationsAdapter.upsertOne(state, action.payload);
       })
       .addMatcher(isRejected(fetchSimulations, fetchSimulation), (state) => {
         state.status = 'failed';

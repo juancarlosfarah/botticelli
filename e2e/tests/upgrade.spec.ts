@@ -426,6 +426,36 @@ test(
 );
 
 test(
+  'what was in a table that a new version replaces is erased with it',
+  { annotation: covers('storage/upgrade/replaced') },
+  async () => {
+    const file = path.join(makeTestFolder(), 'database.sqlite');
+    const database = await writeDatabase(file, 'june-2025');
+    await database.change(
+      `UPDATE audio SET transcription = 'under the bridge'`,
+    );
+    // as if everything deleted before had been erased already
+    await database.change('PRAGMA user_version = 1');
+    const [{ id: audioId }] = await database.all('SELECT id FROM audio');
+    const app = await App.start({
+      userData: { 'database.sqlite': fs.readFileSync(file) },
+    });
+    try {
+      const isReadable = (): boolean =>
+        fs
+          .readFileSync(path.join(app.userData, 'database.sqlite'))
+          .includes('under the bridge');
+      expect(isReadable()).toBe(true);
+      await ask(app, 'audio:delete:one', { audioId });
+      await app.close();
+      expect(isReadable()).toBe(false);
+    } finally {
+      await app.dispose();
+    }
+  },
+);
+
+test(
   'the app says so if it cannot open its database',
   { annotation: covers('storage/failures/open') },
   async () => {

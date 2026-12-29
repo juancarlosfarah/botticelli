@@ -38,7 +38,8 @@ export const databasePath = app.isPackaged
 export const AppDataSource = new DataSource({
   type: 'sqlite',
   database: databasePath,
-  synchronize: true,
+  // `openDatabase` does it
+  synchronize: false,
   logging: false,
   entities: [
     Agent,
@@ -69,13 +70,15 @@ export const AppDataSource = new DataSource({
 writeInTurn(AppDataSource.manager);
 
 /**
- * Opens the database, and lets SQLite overwrite what is deleted from it.
- * Otherwise, what participants have written can be read in the file until
- * something else needs the space.
+ * Opens the database, lets SQLite overwrite what is deleted from it, and then
+ * brings its tables up to date, as that can replace a whole table. Otherwise,
+ * what participants have written can be read in the file until something else
+ * needs the space.
  */
 export async function openDatabase(): Promise<void> {
   await AppDataSource.initialize();
   await AppDataSource.query('PRAGMA secure_delete = ON');
+  await AppDataSource.synchronize();
   // once for what earlier versions of the app have deleted
   const [{ user_version: version }] = await AppDataSource.query(
     'PRAGMA user_version',

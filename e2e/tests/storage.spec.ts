@@ -318,6 +318,34 @@ test(
 );
 
 test(
+  'a recording that was linked to another interview does not keep that one',
+  { annotation: covers('storage/deleting/linked') },
+  async ({ app }) => {
+    await prepare(app, oneInteraction({}, {}));
+    const [first, second] = await app.database.all(
+      'SELECT id FROM exchange ORDER BY "order"',
+    );
+    await app.database.change(
+      `INSERT INTO message (id, content, exchangeId)
+         VALUES ('a-reply', 'a heron', ?)`,
+      first.id,
+    );
+    await app.database.change(
+      `INSERT INTO audio (id, transcription, blobPath, exchangeId, messageId)
+         VALUES ('a-recording', '', '', ?, 'a-reply')`,
+      second.id,
+    );
+    await ask(app, 'exchange:delete:one', { id: first.id });
+    expect(
+      await app.database.all(`SELECT id FROM message WHERE id = 'a-reply'`),
+    ).toEqual([]);
+    expect(
+      await app.database.all('SELECT id, exchangeId, messageId FROM audio'),
+    ).toEqual([{ id: 'a-recording', exchangeId: second.id, messageId: null }]);
+  },
+);
+
+test(
   'an interview that goes on after the disk was full is stored for good',
   { annotation: covers('storage/failures/full-disk') },
   async ({ app }) => {

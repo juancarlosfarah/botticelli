@@ -26,8 +26,32 @@ it('the database is where the app keeps its data', async () => {
     expect(AppDataSource.options).toMatchObject({
       type: 'sqlite',
       database,
-      // new versions bring their tables and columns up to date
-      synchronize: true,
+      // it would write what participants say into the log
+      logging: false,
     });
   }
+});
+
+it('its tables change once SQLite overwrites what it deletes', async () => {
+  const { AppDataSource, openDatabase } = await import('./data-source');
+  const steps: string[] = [];
+  vi.spyOn(AppDataSource, 'initialize').mockImplementation(async () => {
+    steps.push('open');
+    return AppDataSource;
+  });
+  vi.spyOn(AppDataSource, 'synchronize').mockImplementation(async () => {
+    steps.push('synchronize');
+  });
+  vi.spyOn(AppDataSource, 'query').mockImplementation(async (query) => {
+    steps.push(query);
+    return [{ user_version: 1 }];
+  });
+  await openDatabase();
+  expect(AppDataSource.options.synchronize).toBe(false);
+  expect(steps).toEqual([
+    'open',
+    'PRAGMA secure_delete = ON',
+    'synchronize',
+    'PRAGMA user_version',
+  ]);
 });

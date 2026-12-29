@@ -181,6 +181,10 @@ Planned as 1.0.0, the first public release.
 - The set-up page says how the download of the model for voice input ended,
   also to those who had left it meanwhile. A download that gets nothing for a
   minute ends, and a model file that is cut short counts as missing.
+- The interviews of a whole study are deleted in a second, from 40, and
+  exported with their key presses many times faster.
+- An interview can be deleted even if an earlier version had linked a recording
+  of another one to it.
 
 ### Removed
 

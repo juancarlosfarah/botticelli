@@ -130,3 +130,32 @@ test(
     );
   },
 );
+
+test(
+  'a new name needs nothing but the entry itself',
+  { annotation: covers('storage/size/rename') },
+  async ({ app }) => {
+    for (const [channel, id] of [
+      ['experiment:patch:one', prepared.id],
+      ['simulation:patch:one', await simulate(app)],
+      ['interaction:patch:one', (await ids(app, 'interaction'))[0]],
+    ]) {
+      await app.mostRows();
+      await ask(app, channel, { id, name: 'Another name' });
+      expect(await app.mostRows(), channel).toBe(1);
+    }
+  },
+);
+
+test(
+  'the key presses of a reply are found without a look at all others',
+  { annotation: covers('storage/size/key-presses') },
+  async ({ app }) => {
+    const steps = await app.database.all<{ detail: string }>(
+      `EXPLAIN QUERY PLAN SELECT * FROM event WHERE messageId = 'a-reply'`,
+    );
+    expect(steps.map(({ detail }) => detail)).toEqual([
+      expect.stringMatching(/^SEARCH event USING INDEX/),
+    ]);
+  },
+);

@@ -7,6 +7,7 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
+import { findOne } from '../../utils/findOne';
 import { PatchOneChannel } from '../common/PatchOneChannel';
 
 export class PatchOneSimulationChannel extends PatchOneChannel {
@@ -30,8 +31,7 @@ export class PatchOneSimulationChannel extends PatchOneChannel {
       description,
     });
 
-    const repository = AppDataSource.getRepository(this.entity);
-    const simulation = await repository.findOneBy({ id });
+    const simulation = await findOne(Simulation, { id }, {}, false);
 
     event.sender.send(request.responseChannel, instanceToPlain(simulation));
   }

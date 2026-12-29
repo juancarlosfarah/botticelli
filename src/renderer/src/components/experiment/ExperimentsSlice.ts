@@ -90,9 +90,7 @@ export const deleteExperiment = createAsyncThunk<
   string | number,
   string | number
 >('experiments/deleteExperiment', async (id) => {
-  await IpcService.send<{ experiment: any }>(DELETE_ONE_EXPERIMENT_CHANNEL, {
-    params: { id },
-  });
+  await IpcService.send(DELETE_ONE_EXPERIMENT_CHANNEL, { params: { id } });
   return id;
 });
 
@@ -141,8 +139,8 @@ const experimentsSlice = createSlice({
       })
       .addCase(deleteExperiment.fulfilled, experimentsAdapter.removeOne)
       .addCase(editExperiment.fulfilled, (state, action) => {
-        const experiment = action.payload;
-        experimentsAdapter.setOne(state, experiment);
+        // without what belongs to it, which stays as it is
+        experimentsAdapter.upsertOne(state, action.payload);
       })
       .addMatcher(isRejected(fetchExperiments, fetchExperiment), (state) => {
         state.status = 'failed';
