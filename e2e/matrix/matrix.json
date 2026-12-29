@@ -466,6 +466,7 @@
             "open": "If the database cannot be opened, the app says so and ends.",
             "reply": "If a reply cannot be stored, for example because the disk is full, the participant is told, and what they wrote is not lost.",
             "rating": "The same goes for a rating.",
+            "full-disk": "After the disk was full, what follows is stored for good: nothing of it is lost when the app is quit.",
             "slow-disk": "What is on the screen has been stored by then, however slow the disk is: a crash takes nothing away that somebody has seen.",
             "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them.",
             "quit": "If the app is quit while it is storing something, it finishes that first, and does not crash. If its database cannot be closed, it ends all the same."

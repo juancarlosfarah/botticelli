@@ -86,6 +86,8 @@ Planned as 1.0.0, the first public release.
   a crash at that moment could lose them.
 - The app finishes what it is storing before it ends: before, it crashed if it
   was quit at such a moment, and on Windows saved API keys could get lost.
+- What is stored after the disk was full stays: before, it could all be lost
+  when the app was quit, although it was on the screen.
 - The reply limit of an Exchange completes it, also without a Trigger, and
   shows the message that was written for this moment.
 - An Exchange without an Interviewer asks no model: before, OpenAI's default

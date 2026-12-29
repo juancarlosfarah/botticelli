@@ -95,7 +95,8 @@ const sqlite3 = appRequire('sqlite3');
 sqlite3.Database = new Proxy(sqlite3.Database, {
   construct(Database, args) {
     requireInside('the database', args[0]);
-    return new Database(...args);
+    state.database = new Database(...args);
+    return state.database;
   },
 });
 
@@ -120,6 +121,8 @@ const state = {
   appRequire,
   /** How long each change of the database takes in addition. */
   slowDiskMs: settings.slowDiskMs ?? 0,
+  /** The app's own connection to its database. */
+  database: null,
 };
 globalThis.__botticelliE2E = state;
 

@@ -212,6 +212,47 @@ test(
   },
 );
 
+test(
+  'an interview that goes on after the disk was full is stored for good',
+  { annotation: covers('storage/failures/full-disk') },
+  async ({ app }) => {
+    const { page } = app;
+    const cue = 'What did you see?';
+    const prepared = await prepare(app, oneInteraction({ cue, replies: 2 }));
+    await enter(app, prepared);
+    // SQLite itself finds the disk full, and gives up the whole transaction
+    const long = 'a heron '.repeat(1_000).trim();
+    await app.fullDisk(true);
+    await messageBox(app).fill(long);
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByText('Your message could not be saved.'),
+    ).toBeVisible();
+    await expect(messageBox(app)).toHaveValue(long);
+    await app.fullDisk(false);
+    // another change begins, and is taken back
+    await expect(
+      ask(app, 'experiment:participants:add', {
+        experimentId: prepared.id,
+        participants: ['nobody'],
+        email: RESEARCHER,
+      }),
+    ).rejects.toThrow('Some participants were not found.');
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(fixedQuestion(1))).toBeVisible();
+    await reply(app, 'a boat');
+    await doneButton(app).click();
+    await expect(page.getByText('Thank you for the talk.')).toBeVisible();
+    await app.close();
+    const [interaction] = await storedInteractions(app);
+    expect(interaction.completed).toBe(true);
+    expect(
+      interaction.exchanges[0].messages.map(({ content }) => content),
+    ).toEqual([cue, long, fixedQuestion(1), 'a boat', fixedQuestion(2)]);
+  },
+);
+
 test.describe('on a slow disk', () => {
   const [cue, seen, question] = ['Hello!', 'a heron', fixedQuestion(1)];
   const stored = async (app: App): Promise<string[]> =>

@@ -117,6 +117,7 @@ type PreloadApi = {
 type E2EState = {
   dialogAnswers: unknown[];
   slowDiskMs: number;
+  database: { exec(sql: string, done: (error: Error | null) => void): void };
   saveCoverage(): void;
 };
 type WithState = { __botticelliE2E: E2EState };
@@ -534,6 +535,26 @@ export class App {
       const state = (globalThis as unknown as WithState).__botticelliE2E;
       state.slowDiskMs = slowDiskMs;
     }, ms);
+  }
+
+  /**
+   * Leaves the database no room to grow, as a full disk does, or as much as it
+   * wants. What fits into the pages that it has can still be stored.
+   */
+  async fullDisk(isFull: boolean): Promise<void> {
+    await this.electron.evaluate(
+      (_electron, pages) => {
+        const { database } = (globalThis as unknown as WithState)
+          .__botticelliE2E;
+        return new Promise<void>((resolve, reject) => {
+          database.exec(`PRAGMA max_page_count = ${pages}`, (error) =>
+            error ? reject(error) : resolve(),
+          );
+        });
+      },
+      // no database becomes smaller than it is
+      isFull ? 1 : 1_000_000,
+    );
   }
 
   /** Sets what the next recordings say, or why they cannot be understood. */
