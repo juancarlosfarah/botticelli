@@ -53,6 +53,16 @@ const button = (app: App, name: string): Locator =>
 const settingOf = async (app: App, email: string): Promise<unknown> =>
   (await app.database.all('SELECT * FROM setting WHERE email = ?', email))[0] ??
   null;
+/** Chooses an entry of the app's menu. */
+const fromMenu = (app: App, name: string): Promise<void> =>
+  app.electron.evaluate(
+    ({ Menu }, wanted) =>
+      Menu.getApplicationMenu()
+        ?.items.flatMap(({ submenu }) => submenu?.items ?? [])
+        .find(({ label }) => label === wanted)
+        ?.click(),
+    name,
+  );
 
 test(
   'the model that new agents start with',
@@ -219,13 +229,7 @@ test(
     // one that is chosen in the menu leaves alone what is being typed
     await goTo(app, '/settings/edit');
     await field(app, 'Modèle').fill('simulated-large');
-    await app.electron.evaluate(
-      ({ Menu }) =>
-        Menu.getApplicationMenu()
-          ?.items.flatMap(({ submenu }) => submenu?.items ?? [])
-          .find(({ label }) => label === 'English')
-          ?.click(),
-    );
+    await fromMenu(app, 'English');
     await expect(heading(app)).toHaveText('Edit Settings');
     await expect(language).toHaveValue('English');
     await expect(field(app, 'Model')).toHaveValue('simulated-large');
@@ -248,6 +252,45 @@ test(
     await signIn(app);
     await goTo(app, '/settings');
     await expect(heading(app)).toHaveText('Settings');
+  },
+);
+
+test(
+  'a language that is chosen while nobody is signed in',
+  { annotation: covers('settings/language/signed-out') },
+  async ({ app }) => {
+    const COLLEAGUE = 'colleague@example.org';
+    const saved = (): Promise<unknown> =>
+      app.database.all('SELECT email, language FROM setting ORDER BY email');
+    const isFrench = (): Promise<void> =>
+      expect(app.page.getByRole('button', { name: 'Connexion' })).toBeVisible();
+    await signIn(app);
+    await fromMenu(app, 'English');
+    const own = { email: RESEARCHER, language: 'en' };
+    await expect.poll(saved).toEqual([own]);
+
+    // after a restart, the app still knows who was here last
+    await app.close();
+    await app.open();
+    await fromMenu(app, 'Français');
+    await isFrench();
+    await signIn(app);
+    await goTo(app, '/settings');
+    await expect(heading(app)).toHaveText('Settings');
+    expect(await saved()).toEqual([own]);
+
+    // somebody without settings keeps what they have chosen
+    await signOut(app);
+    await fromMenu(app, 'Français');
+    await isFrench();
+    await signIn(app, COLLEAGUE);
+    const theirs = { email: COLLEAGUE, language: 'fr' };
+    await expect.poll(saved).toEqual([theirs, own]);
+    await app.close();
+    await app.open();
+    await signIn(app, COLLEAGUE);
+    await goTo(app, '/settings');
+    await expect(heading(app)).toHaveText('Paramètres');
   },
 );
 

@@ -24,7 +24,10 @@ import {
   fetchInteractions,
   interactionsCleared,
 } from '@renderer/components/interaction/InteractionsSlice';
-import { fetchSettings } from '@renderer/components/settings/SettingsSlice';
+import {
+  fetchSettings,
+  keepLanguage,
+} from '@renderer/components/settings/SettingsSlice';
 import {
   fetchSimulations,
   simulationsCleared,
@@ -58,6 +61,7 @@ export async function onLoginSuccess(
     // first, because the language of the interface is one of the settings
     console.debug('Fetching settings...');
     await dispatch(fetchSettings({ email })).unwrap();
+    await dispatch(keepLanguage(email));
 
     console.debug('Fetching triggers...');
     await dispatch(fetchTriggers({ email })).unwrap();

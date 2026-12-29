@@ -11,6 +11,7 @@ import {
 import { AppDispatch } from '@renderer/store';
 import { isLanguage } from '@shared/locales/whitelist';
 
+import { selectSessionLoggedIn } from '../user/UsersSlice';
 import { chooseLanguage, selectCurrentUserSetting } from './SettingsSlice';
 
 /**
@@ -20,10 +21,12 @@ import { chooseLanguage, selectCurrentUserSetting } from './SettingsSlice';
 export default function LanguageKeeper(): null {
   const dispatch = useDispatch<AppDispatch>();
   const saved = useSelector(selectCurrentUserSetting)?.language;
+  const isSignedIn = useSelector(selectSessionLoggedIn);
 
+  // when somebody signs in, too: the login page may be in another language
   useEffect(() => {
     void showLanguage(isLanguage(saved) ? saved : shownLanguage());
-  }, [saved]);
+  }, [saved, isSignedIn]);
 
   useEffect(
     () => onLanguageChosen((language) => dispatch(chooseLanguage(language))),

@@ -2564,6 +2564,7 @@
             "twice": "Of two languages that are chosen one right after the other, the last one stays.",
             "restart": "It is still there after a restart.",
             "own": "Each researcher finds the language again that they chose.",
+            "signed-out": "A language that is chosen on the login page is that of whoever signs in next without one of their own. The one who was here last keeps theirs.",
             "offered": "Only languages that the interface has can be chosen.",
             "unknown": "A saved language that the interface does not have is ignored.",
             "meanwhile-editing": "A language that is chosen in the menu leaves alone what is being typed.",

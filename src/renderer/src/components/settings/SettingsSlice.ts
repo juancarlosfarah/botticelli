@@ -13,12 +13,13 @@ import {
 } from '@shared/channels';
 import Language from '@shared/enums/Language';
 import Setting, { PatchOneSettingParams } from '@shared/interfaces/Setting';
+import { isLanguage } from '@shared/locales/whitelist';
 import log from 'electron-log/renderer';
 
 import { IpcService } from '../../services/IpcService';
 import { found } from '../../services/answers';
 import { showLanguage, shownLanguage } from '../../services/language';
-import { selectCurrentUser } from '../user/UsersSlice';
+import { selectCurrentUser, selectSessionLoggedIn } from '../user/UsersSlice';
 
 const settingsAdapter = createEntityAdapter<Setting>({
   selectId: (setting) => setting.email,
@@ -52,13 +53,37 @@ export const editSetting = createAsyncThunk<Setting, PatchOneSettingParams>(
   },
 );
 
+/** The language that was chosen last while nobody was signed in. */
+let chosenBefore: Language | undefined;
+
 /** Shows another language, and saves it for the researcher who is signed in. */
 export const chooseLanguage =
   (language: Language) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     await showLanguage(language);
-    const email = selectCurrentUser(getState());
-    if (email) await dispatch(editSetting({ email, language }));
+    const state = getState();
+    const email = selectCurrentUser(state);
+    // on the login page, that is still the one who was signed in last
+    if (email && selectSessionLoggedIn(state)) {
+      await dispatch(editSetting({ email, language }));
+    } else {
+      chosenBefore = language;
+    }
+  };
+
+/**
+ * For whoever has just signed in, and whose settings have been fetched: saves
+ * the language that was chosen on the login page, unless they have their own.
+ */
+export const keepLanguage =
+  (email: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const language = chosenBefore;
+    chosenBefore = undefined;
+    const own = selectSettingByEmail(getState(), email)?.language;
+    if (language && !isLanguage(own)) {
+      await dispatch(editSetting({ email, language }));
+    }
   };
 
 // slice

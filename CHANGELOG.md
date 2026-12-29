@@ -186,6 +186,9 @@ Planned as 1.0.0, the first public release.
   exported with their key presses many times faster.
 - An interview can be deleted even if an earlier version had linked a recording
   of another one to it.
+- A language that is chosen on the login page is that of whoever signs in next
+  without one of their own: before, it replaced that of the researcher who was
+  there last.
 
 ### Removed
 
