@@ -74,6 +74,24 @@ for (const [what, inTheApp, inTheMatrix] of [
 }
 
 test(
+  'nothing in the matrix is there twice',
+  { annotation: covers('safety/matrix/twice') },
+  () => {
+    const names = (value: object): string[] =>
+      Object.entries(value).flatMap(([name, inner]) => [
+        ...(Array.isArray(value) ? [] : [name]),
+        ...(typeof inner === 'object' ? names(inner) : []),
+      ]);
+    // of two entries with the same name, only the second one is read
+    const written = found(
+      read('e2e/matrix/matrix.json'),
+      /"((?:[^"\\]|\\.)+)":/g,
+    );
+    expect(written.sort()).toEqual(names(matrix).sort());
+  },
+);
+
+test(
   'every row of the matrix names a file that exists',
   { annotation: covers('safety/matrix/sources') },
   () => {

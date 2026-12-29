@@ -33,7 +33,8 @@
           "cases": {
             "complete": "It has a row for everything that the source names: each screen, request, table, provider, condition of a Trigger and prompt layer.",
             "sources": "Each row names a file that exists.",
-            "bugs": "Each known bug breaks cases that are in the matrix."
+            "bugs": "Each known bug breaks cases that are in the matrix.",
+            "twice": "No name is there twice in one place: the first of two entries would be lost."
           }
         }
       ]
@@ -2585,7 +2586,7 @@
             "twice": "Of two languages that are chosen one right after the other, the last one stays.",
             "restart": "It is still there after a restart.",
             "own": "Each researcher finds the language again that they chose.",
-            "signed-out": "A language that is chosen on the login page is that of whoever signs in next without one of their own. The one who was here last keeps theirs.",
+            "others": "A language that is chosen on the login page is that of whoever signs in next without one of their own. The one who was here last keeps theirs.",
             "offered": "Only languages that the interface has can be chosen.",
             "unknown": "A saved language that the interface does not have is ignored.",
             "meanwhile-editing": "A language that is chosen in the menu leaves alone what is being typed.",
@@ -2657,9 +2658,6 @@
           "id": "updates",
           "name": "Updates",
           "source": "src/renderer/src/components/setup/UpdateNotice.tsx",
-          "only": {
-            "app-image": "Linux"
-          },
           "cases": {
             "asked": "\"Check now\" says whether there is a newer version.",
             "failed": "If the check fails, the page says why.",
@@ -2674,6 +2672,7 @@
             "not-installed": "If an update cannot be fetched or installed, the page says why, and one can try again."
           },
           "only": {
+            "app-image": ["Linux"],
             "download-page": ["macOS", "Linux"]
           }
         }

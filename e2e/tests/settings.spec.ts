@@ -297,7 +297,7 @@ test(
 
 test(
   'a language that is chosen while nobody is signed in',
-  { annotation: covers('settings/language/signed-out') },
+  { annotation: covers('settings/language/others') },
   async ({ app }) => {
     const COLLEAGUE = 'colleague@example.org';
     const saved = (): Promise<unknown> =>
