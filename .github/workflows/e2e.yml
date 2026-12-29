@@ -6,7 +6,8 @@
 #
 # An account gets five Macs at a time, and build.yml needs two for every pull
 # request. So this takes three, and a pull request into the branch of another
-# one is tested on Linux alone. The other systems follow once its base is main.
+# one is tested on Linux alone. The other systems follow once its base is main
+# (e2e-base.yml).
 # A branch named ci/… is tested on all of them, too.
 name: End-to-end tests
 
@@ -14,6 +15,7 @@ on:
   pull_request:
   push:
     branches: [main, 'ci/**']
+  workflow_call:
   workflow_dispatch:
 
 permissions:

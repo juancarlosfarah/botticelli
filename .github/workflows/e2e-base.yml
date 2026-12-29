@@ -1,0 +1,18 @@
+# A pull request into the branch of another one is tested on Linux alone. This
+# tests it on all three systems as soon as its base is main, which e2e.yml does
+# not hear of by itself. It has a workflow of its own because a change of the
+# text counts as "edited", too: that must not start, stop or skip any test.
+name: End-to-end tests of a new base
+
+on:
+  pull_request:
+    types: [edited]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: New base
+    if: github.event.changes.base && github.base_ref == 'main'
+    uses: ./.github/workflows/e2e.yml
