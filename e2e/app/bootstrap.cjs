@@ -96,6 +96,8 @@ sqlite3.Database = new Proxy(sqlite3.Database, {
   construct(Database, args) {
     requireInside('the database', args[0]);
     state.database = new Database(...args);
+    // only the tests ever read the file while the app is writing to it
+    state.database.configure('busyTimeout', 60_000);
     return state.database;
   },
 });
@@ -164,6 +166,20 @@ prototype.run = function (sql, ...rest) {
   else slowly(change);
   return this;
 };
+
+// ---------------------------------------------------------- a busy computer
+
+// Now and then, a computer with too much to do gives a program no time at all
+// for some seconds. This shows which tests are in too much of a hurry.
+if (settings.stallMs) {
+  const never = new Int32Array(new SharedArrayBuffer(4));
+  const goOnAfter = (most) =>
+    setTimeout(() => {
+      Atomics.wait(never, 0, 0, settings.stallMs);
+      goOnAfter(4 * settings.stallMs);
+    }, Math.random() * most);
+  goOnAfter(settings.stallMs);
+}
 
 // ---------------------------------------------------------------- no network
 

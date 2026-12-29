@@ -74,18 +74,16 @@ export class Talk {
   }
 
   /** Sends a reply, and waits for what the app makes of it. */
-  async say(content: string, patience = 30_000): Promise<Reply> {
+  async say(content: string): Promise<Reply> {
     await ask(this.app, 'message:post', {
       exchangeId: this.exchange,
       content,
       sender: { id: this.participant },
       inputType: 'text',
     });
-    const reply = await this.app.request<Reply>(
-      'response:generate',
-      { exchangeId: this.exchange },
-      patience,
-    );
+    const reply = await this.app.request<Reply>('response:generate', {
+      exchangeId: this.exchange,
+    });
     if (!reply) throw new Error('response:generate: no reply');
     return reply;
   }

@@ -22,9 +22,7 @@ export async function choose(
   await main(app).getByRole('combobox', { name: label, exact: true }).click();
   for (const name of options) {
     const option = page.getByRole('option', { name, exact: true });
-    await expect(option, `the option "${name}" of "${label}"`).toBeVisible({
-      timeout: 3_000,
-    });
+    await expect(option, `the option "${name}" of "${label}"`).toBeVisible();
     await option.click();
   }
   // a list of one closes by itself, a list of several stays open

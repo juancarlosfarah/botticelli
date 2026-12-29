@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator } from '@playwright/test';
+import type { ServerResponse } from 'http';
 import { setTimeout as wait } from 'timers/promises';
 
 import { App } from '../app/app';
@@ -503,24 +504,27 @@ test(
   { annotation: covers('window/frame/slow') },
   async () => {
     const page = '<!doctype html><div id="root"><h1>At last</h1></div>';
-    let sentAt = 0;
     const server = await Files.start();
-    server.content.set('/', (answer) =>
-      setTimeout(() => {
-        sentAt = Date.now();
-        answer.end(page);
-      }, 1_000),
-    );
-    const app = await App.start({
+    const app = await App.prepare({
       installed: false,
       env: { ELECTRON_RENDERER_URL: server.url },
       settings: { expectedHosts: ['clients2.google.com'] },
     });
+    let shownBefore = 0;
+    // the page comes once the window is there, or after a long time without one
+    const send = async (answer: ServerResponse): Promise<void> => {
+      for (let ms = 0; ms < 30_000 && !shownBefore; ms += 100) {
+        await wait(100);
+        shownBefore = app.noted().shown.length;
+      }
+      answer.end(page);
+    };
+    server.content.set('/', (answer) => void send(answer));
     try {
+      await app.open();
       await expect(app.page.getByRole('heading')).toHaveText('At last');
-      const { shown } = app.noted();
-      expect(shown).toHaveLength(1);
-      expect(shown[0]).toBeLessThan(sentAt);
+      expect(shownBefore).toBe(1);
+      expect(app.noted().shown).toHaveLength(1);
     } finally {
       await app.dispose();
       await server.stop();
@@ -630,12 +634,11 @@ test(
       await page.waitForTimeout(100);
       expect(page.url()).toBe(address);
     }
-    expect(app.noted().opened).toEqual([
-      'https://example.org/window',
-      'https://example.org/page',
-    ]);
+    await expect
+      .poll(() => app.noted().opened)
+      .toEqual(['https://example.org/window', 'https://example.org/page']);
     // the log says that something was refused, but not what
-    expect(app.log).toContain('did not open a http: link');
+    await expect.poll(() => app.log).toContain('did not open a http: link');
     expect(app.log).not.toContain('example.org');
     expect(
       await app.electron.evaluate(

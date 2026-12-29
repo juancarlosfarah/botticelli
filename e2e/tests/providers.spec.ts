@@ -455,19 +455,23 @@ test(
     await saveAllKeys(app);
     await withEach(await talks(app, 'patient'), async (item) => {
       const { calls, next, talk } = item;
-      for (const [retryAfter, least] of [
-        ['3', 3_000],
-        // a date is in whole seconds
-        [new Date(Date.now() + 8_000).toUTCString(), 1_500],
-      ] as const) {
+      const seconds = (): string => '3';
+      const date = (): string => new Date(Date.now() + 4_000).toUTCString();
+      for (const kind of [seconds, date]) {
         const before = calls().length;
+        let named = '';
+        const retryAfter = (): string => (named = kind());
         next({ status: 429, retryAfter }, 'What did you hear?');
         const { content } = await talk.say('It was quiet.');
         expect(content).toBe('What did you hear?');
         const [first, second] = calls().slice(before);
-        expect(second.receivedAt - first.receivedAt).toBeGreaterThanOrEqual(
-          least - EARLY_MS,
-        );
+        const from =
+          kind === seconds
+            ? first.receivedAt + 1_000 * Number(named)
+            : Date.parse(named);
+        // of its own accord, the app would ask again after a second
+        expect(from - first.receivedAt).toBeGreaterThan(2_000);
+        expect(second.receivedAt).toBeGreaterThanOrEqual(from - EARLY_MS);
       }
     });
   },
@@ -532,7 +536,7 @@ test.describe(() => {
         withEach(all, async ({ calls, next, talk }) => {
           next(silence, 'What did you hear?');
           const [{ content }] = await Promise.all([
-            talk.say('It was quiet.', 10_000),
+            talk.say('It was quiet.'),
             // the wait has to end also if memory is cleaned up meanwhile
             expect
               .poll(() => calls().length)

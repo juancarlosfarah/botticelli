@@ -64,7 +64,7 @@ export class Database {
         if (failure) reject(failure);
       });
       // wait if the app is writing
-      database.configure('busyTimeout', 5_000);
+      database.configure('busyTimeout', 60_000);
       database.all(sql, values, (failure, rows) => {
         database.close();
         if (failure) reject(failure);

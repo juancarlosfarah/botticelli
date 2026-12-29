@@ -31,7 +31,7 @@ export default defineConfig({
   retries: 1,
   // far more than most tests need, except on a computer that is very busy
   timeout: 120_000,
-  expect: { timeout: 10_000 },
+  expect: { timeout: 30_000 },
   // CI runs them on different computers: the interviews of the personas take
   // almost as long as everything else. Only the last tests need a packed app.
   projects: [

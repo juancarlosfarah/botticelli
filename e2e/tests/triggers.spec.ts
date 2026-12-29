@@ -81,7 +81,7 @@ test(
       expect(exchange).toMatchObject({ completed: true, completedBy: 'time' });
       expect(took(exchange)).toBeGreaterThanOrEqual(seconds * 1000);
       // the page checks a quarter of a second later; the rest is for a busy computer
-      expect(took(exchange)).toBeLessThan(seconds * 1000 + 10_000);
+      expect(took(exchange)).toBeLessThan(seconds * 1000 + 30_000);
     }
     expect(first.messages).toHaveLength(3);
     expect(second.startedAt).toBeGreaterThanOrEqual(

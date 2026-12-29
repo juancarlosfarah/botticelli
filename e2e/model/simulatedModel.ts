@@ -43,7 +43,7 @@ export type Fault =
 export type Answer =
   | string
   | { text: string; delayMs?: number; model?: string }
-  | { status: number; message?: string; retryAfter?: string }
+  | { status: number; message?: string; retryAfter?: () => string }
   | { fault: Fault };
 
 export type ModelCall = {
@@ -313,7 +313,7 @@ export class SimulatedModel {
   private fail(
     provider: Provider,
     answer:
-      | { status: number; message?: string; retryAfter?: string }
+      | { status: number; message?: string; retryAfter?: () => string }
       | {
           fault: Fault;
         },
@@ -324,7 +324,7 @@ export class SimulatedModel {
         Answer,
         { status: number }
       >;
-      if (retryAfter) response.setHeader('retry-after', retryAfter);
+      if (retryAfter) response.setHeader('retry-after', retryAfter());
       send(
         response,
         status,

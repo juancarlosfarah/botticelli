@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { REQUEST_CHANNELS } from '../../src/shared/ipc';
-import { type App, MODEL_BYTES } from '../app/app';
+import { type App, MODEL_BYTES, PATIENCE_MS } from '../app/app';
 import { make } from '../app/make';
 import { ask } from '../app/prepare';
 import { API_KEY, RESEARCHER } from '../app/screens';
@@ -643,7 +643,7 @@ const sendRecording = async (
   exchangeId?: string,
 ): Promise<Values & { id: string; blobPath: string }> => {
   const reply = await app.page.evaluate(
-    ([id, bytes]) =>
+    ([id, bytes, patience]) =>
       new Promise((resolve) => {
         type Ipc = {
           once(channel: string, listener: (reply: unknown) => void): void;
@@ -658,9 +658,9 @@ const sendRecording = async (
           params: { exchangeId: id, blobBuffer: new Uint8Array(bytes).buffer },
           responseChannel,
         });
-        setTimeout(() => resolve({ error: 'no answer' }), 2_000);
+        setTimeout(() => resolve({ error: 'no answer' }), patience);
       }),
-    [exchangeId, [...RECORDING]] as const,
+    [exchangeId, [...RECORDING], PATIENCE_MS] as const,
   );
   if ((reply as Values).error) throw new Error(String((reply as Values).error));
   return reply as Values & { id: string; blobPath: string };
@@ -939,7 +939,7 @@ const failsWith =
   (content: Buffer | { status: number }, reason: string | RegExp): Check =>
   async (app) => {
     app.files.content.set(MODEL_PATH, content);
-    const reply = await app.request(download, undefined, 30_000);
+    const reply = await app.request(download);
     expect(reply).toEqual({ ok: false, error: expect.stringMatching(reason) });
     expect(fs.readdirSync(path.join(app.userData, 'models'))).toEqual([]);
   };
@@ -1212,7 +1212,7 @@ test(
   async ({ sharedApp }) => {
     const id = await make.participant(sharedApp, 'Robin');
     const answers = await sharedApp.electron.evaluate(
-      async ({ ipcMain, BrowserWindow }, participant) => {
+      async ({ ipcMain, BrowserWindow }, [participant, patience]) => {
         const page = BrowserWindow.getAllWindows()[0].webContents.mainFrame.url;
         const answered: string[] = [];
         for (const url of [
@@ -1241,10 +1241,15 @@ test(
             },
           );
         }
-        await new Promise((go) => setTimeout(go, 300));
+        const wait = (ms: number): Promise<void> =>
+          new Promise((go) => setTimeout(go, ms));
+        for (let ms = 0; ms < patience && !answered.length; ms += 50) {
+          await wait(50);
+        }
+        await wait(300);
         return answered;
       },
-      id,
+      [id, PATIENCE_MS] as const,
     );
     expect(answers).toEqual(['own']);
   },

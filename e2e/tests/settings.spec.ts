@@ -1414,8 +1414,10 @@ test.describe('checking for updates at the start', () => {
           ),
         },
         async ({ app }) => {
-          await new Promise((go) => setTimeout(go, 2_000));
-          expect(app.files.asked.length > 0).toBe(checks);
+          const { asked } = app.files;
+          if (checks) await expect.poll(() => asked.length).toBeGreaterThan(0);
+          else await new Promise((go) => setTimeout(go, 2_000));
+          expect(asked.length > 0).toBe(checks);
         },
       );
     });

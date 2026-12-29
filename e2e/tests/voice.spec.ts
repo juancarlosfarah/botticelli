@@ -351,26 +351,28 @@ test.describe('with everything that voice input needs', () => {
       // the seconds of the page go by faster, and are counted
       await app.page.evaluate(() => {
         const { setInterval } = window;
+        let seconds = 0;
         Object.assign(window, {
-          seconds: 0,
           setInterval: (callback: () => void, ms: number) =>
             setInterval(() => {
-              Object.assign(window, {
-                seconds: (window as unknown as { seconds: number }).seconds + 1,
-              });
+              // other parts of the page have shorter intervals
+              if (ms === 1_000) seconds += 1;
               callback();
             }, ms / 20),
         });
+        const { stop } = MediaRecorder.prototype;
+        MediaRecorder.prototype.stop = function (): void {
+          Object.assign(window, { stoppedAfter: seconds });
+          stop.call(this);
+        };
       });
       await recordButton(app).click();
       await expect(unsent(app)).toHaveCount(1);
       await expect(app.page.getByText('Click to record')).toBeVisible();
-      const seconds = await app.page.evaluate(
-        () => (window as unknown as { seconds: number }).seconds,
+      const stoppedAfter = await app.page.evaluate(
+        () => (window as unknown as { stoppedAfter: number }).stoppedAfter,
       );
-      // a few more go by while the page is drawn, as they are so short here
-      expect(seconds).toBeGreaterThanOrEqual(30);
-      expect(seconds).toBeLessThan(45);
+      expect(stoppedAfter).toBe(30);
     },
   );
 

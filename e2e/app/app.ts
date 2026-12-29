@@ -239,7 +239,7 @@ export class App {
   ) {}
 
   /** The app with its folder and its model, not running yet. */
-  private static async prepare(options: AppOptions): Promise<App> {
+  static async prepare(options: AppOptions): Promise<App> {
     const { userData, voice = {}, manifest } = options;
     const root = makeTestFolder();
     const files = await Files.start(options.files);
@@ -360,6 +360,7 @@ export class App {
           coverage: COVERAGE,
           show: process.env.E2E_SHOW === '1',
           slowDiskMs: Number(process.env.E2E_SLOW_DISK ?? 0),
+          stallMs: Number(process.env.E2E_STALLS ?? 0),
           ...settings,
         }),
       }),
@@ -521,7 +522,7 @@ export class App {
   send<Reply>(
     channel: string,
     params?: unknown,
-    timeoutMs = 5_000,
+    timeoutMs = PATIENCE_MS,
   ): Promise<{ answered: boolean; reply: Reply | null }> {
     return this.page.evaluate(
       ([name, payload, responseChannel, timeout]) =>
@@ -585,7 +586,7 @@ export class App {
     // a page asks for its data right after it has been drawn
     await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
     const nothing = { query: { id: 'nothing' } };
-    await this.request('experiment:get:one', nothing, PATIENCE_MS);
+    await this.request('experiment:get:one', nothing);
     await this.page.evaluate(() => new Promise((go) => setTimeout(go, 50)));
   }
 

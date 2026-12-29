@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Protocol } from '../checks/protocol';
 import { type ExperimentPlan, writeExperiment } from '../experiments/plan';
-import { type App, PATIENCE_MS } from './app';
+import type { App } from './app';
 import type { Participant } from './interview';
 import { API_KEY, RESEARCHER, goTo, signIn } from './screens';
 
@@ -23,11 +23,7 @@ export async function ask<Reply>(
   channel: string,
   params: unknown,
 ): Promise<Reply> {
-  const reply = await app.request<Reply & { error?: string }>(
-    channel,
-    params,
-    PATIENCE_MS,
-  );
+  const reply = await app.request<Reply & { error?: string }>(channel, params);
   if (!reply || reply.error) {
     throw new Error(`${channel}: ${reply ? reply.error : 'no reply'}`);
   }
