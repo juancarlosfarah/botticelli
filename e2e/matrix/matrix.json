@@ -1839,7 +1839,8 @@
             "normal": "It deletes this one and no other.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without an id: nothing is deleted.",
-            "unknown-id": "With the id of something that does not exist: nothing is deleted."
+            "unknown-id": "With the id of something that does not exist: nothing is deleted.",
+            "disk-full": "If it cannot be deleted, its interview stays as it was."
           }
         },
         {

@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EntityManager } from 'typeorm';
+
 import { AppDataSource } from '../data-source';
 import { Exchange } from '../entity/Exchange';
 import { Interaction } from '../entity/Interaction';
@@ -9,10 +11,13 @@ import { Interaction } from '../entity/Interaction';
  * follow can be over: the researcher may have taken the participant back to an
  * Exchange that had been left out.
  */
-async function nextOpen({ next }: Exchange): Promise<string | null> {
+async function nextOpen(
+  { next }: Exchange,
+  manager: EntityManager,
+): Promise<string | null> {
   let id: string | null = next;
   while (id) {
-    const following = await AppDataSource.getRepository(Exchange).findOne({
+    const following = await manager.findOne(Exchange, {
       where: { id },
       loadEagerRelations: false,
     });
@@ -31,10 +36,11 @@ async function nextOpen({ next }: Exchange): Promise<string | null> {
 export async function goOn(
   interaction: Interaction,
   from: Exchange,
+  manager: EntityManager = AppDataSource.manager,
 ): Promise<void> {
   const { id } = interaction;
-  const repository = AppDataSource.getRepository(Interaction);
-  const currentExchange = await nextOpen(from);
+  const repository = manager.getRepository(Interaction);
+  const currentExchange = await nextOpen(from, manager);
   if (currentExchange !== interaction.currentExchange) {
     await repository.update({ id }, { currentExchange });
   }

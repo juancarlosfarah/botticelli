@@ -4,7 +4,7 @@ import { IpcRequest } from '@shared/interfaces/IpcRequest';
 import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 import log from 'electron-log/main';
-import { EntityTarget, ObjectLiteral } from 'typeorm';
+import { DeleteResult, EntityTarget, ObjectLiteral } from 'typeorm';
 
 import { AppDataSource } from '../../data-source';
 import { IpcChannel } from '../../interfaces/IpcChannel';
@@ -32,6 +32,10 @@ export abstract class DeleteOneChannel implements IpcChannel {
     return this.name;
   }
 
+  protected remove(id: string): Promise<DeleteResult> {
+    return AppDataSource.manager.delete(this.entity, { id });
+  }
+
   async handle(event: IpcMainEvent, request: IpcRequest): Promise<void> {
     log.debug(`handling ${this.name}...`);
 
@@ -41,9 +45,7 @@ export abstract class DeleteOneChannel implements IpcChannel {
     log.debug(`using id:`, id);
 
     try {
-      const instance = await deleteWithRecordings(() =>
-        AppDataSource.manager.delete(this.entity, { id }),
-      );
+      const instance = await deleteWithRecordings(() => this.remove(id));
       event.sender.send(request.responseChannel, instanceToPlain(instance));
     } catch (error) {
       if (/FOREIGN KEY constraint failed/.test(String(error))) {

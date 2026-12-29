@@ -298,6 +298,26 @@ test(
 );
 
 test(
+  'an Exchange that cannot be deleted stays in its interview',
+  { annotation: covers('channels/exchange:delete:one/disk-full') },
+  async ({ app }) => {
+    await prepare(app, oneInteraction({}, {}));
+    const [{ id }] = await app.database.all(
+      'SELECT currentExchange AS id FROM interaction',
+    );
+    await app.database.change(
+      `CREATE TRIGGER full BEFORE DELETE ON exchange
+         BEGIN SELECT RAISE(ABORT, '${FULL}'); END`,
+    );
+    const before = await app.database.everything();
+    expect(await app.request('exchange:delete:one', { id })).toEqual({
+      requestFailed: expect.stringContaining(FULL),
+    });
+    expect(await app.database.everything()).toEqual(before);
+  },
+);
+
+test(
   'an interview that goes on after the disk was full is stored for good',
   { annotation: covers('storage/failures/full-disk') },
   async ({ app }) => {

@@ -170,6 +170,8 @@ Planned as 1.0.0, the first public release.
   is folded away, for the person running the study.
 - After a failure, "Try again" asks for no second question if the first one was
   stored.
+- An Exchange is deleted completely, or not at all: before, its interview could
+  go on without it although it was still there.
 
 ### Removed
 
