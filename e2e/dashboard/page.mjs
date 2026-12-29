@@ -628,6 +628,11 @@ function trend({ history }) {
   const floor = Math.min(90, Math.floor(lowest / 10) * 10);
   const y = (value) =>
     top + ((height - top - bottom) * (100 - value)) / (100 - floor);
+  // at most seven lines, each at a round number
+  const step = [2, 5, 10].find((size) => (100 - floor) / size <= 6) ?? 20;
+  const levels = [0, 1, 2, 3, 4, 5, 6]
+    .map((line) => 100 - line * step)
+    .filter((value) => value >= floor);
   const present = SERIES.filter(({ key }) =>
     runs.some(({ measures: measured }) => typeof measured[key] === 'number'),
   );
@@ -663,21 +668,19 @@ function trend({ history }) {
           })),
         )}"
       >
-        ${[0, 1, 2, 3, 4, 5]
-          .map((step) => floor + (step * (100 - floor)) / 5)
-          .map(
-            (value) =>
-              html`<line
-                  class="gridline"
-                  x1="${left}"
-                  x2="${width - right}"
-                  y1="${y(value)}"
-                  y2="${y(value)}"
-                />
-                <text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">
-                  ${value}%
-                </text>`,
-          )}
+        ${levels.map(
+          (value) =>
+            html`<line
+                class="gridline"
+                x1="${left}"
+                x2="${width - right}"
+                y1="${y(value)}"
+                y2="${y(value)}"
+              />
+              <text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">
+                ${value}%
+              </text>`,
+        )}
         <text x="${left}" y="${height - 6}">${day(runs[0].startedAt)}</text>
         <text x="${width - right}" y="${height - 6}" text-anchor="end">
           ${day(runs[runs.length - 1].startedAt)}
