@@ -51,9 +51,10 @@ Planned as 1.0.0, the first public release.
 - Botticelli runs on Electron 45, from 25, which has had no fixes since
   December 2023. It now needs macOS 13 (Ventura) or later; Windows 10 and 11
   and 64-bit Linux are as before.
-- "Delete" in a list asks first: the question names the entry, and says what
-  is deleted with it. Before, one click deleted an Experiment with all its
-  interviews and recordings, for good.
+- "Delete" in a list asks first: the question names the entry and, for an
+  Interaction or an Exchange, the participant, and says what is deleted with
+  it. Before, one click deleted an Experiment with all its interviews and
+  recordings, for good.
 
 ### Fixed
 

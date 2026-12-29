@@ -36,9 +36,13 @@ test.describe('with something in every list', () => {
     '/experiments':
       'Its interviews and their recordings will be deleted with it.',
     '/simulations': 'Its Interactions will be deleted with it.',
-    '/interactions': 'Its Exchanges and messages will be deleted with it.',
-    '/exchanges': 'Its messages will be deleted with it.',
+    '/interactions':
+      'Its Exchanges, messages and recordings will be deleted with it.',
+    '/exchanges': 'Its messages and recordings will be deleted with it.',
   };
+
+  /** The lists in which every participant has entries of the same names. */
+  const OF_PARTICIPANTS = ['/interactions', '/exchanges'];
 
   /** Reads the question about the first entry of each list, and cancels. */
   async function expectQuestions(
@@ -48,19 +52,25 @@ test.describe('with something in every list', () => {
     await signIn(app);
     const before = await app.database.everything();
     const paths = KINDS.map(({ path }) => path);
-    for (const path of [...paths, '/interactions', '/exchanges']) {
+    for (const path of [...paths, ...OF_PARTICIPANTS]) {
       await goTo(app, path);
       const row = rows(app).first();
       const name = await row.locator('td').nth(1).innerText();
+      const participant = await row.locator('td').nth(-2).innerText();
       const question = await askToDelete(app, row, said('Delete'));
       await expect(question, path).toHaveAccessibleName(
         said('Delete “{{name}}”?').replace('{{name}}', name),
       );
       await expect(question, path).toHaveAccessibleDescription(
-        [GOES_TOO[path], 'This cannot be undone.']
+        [
+          OF_PARTICIPANTS.includes(path) ? 'Participant: {{name}}' : '',
+          GOES_TOO[path],
+          'This cannot be undone.',
+        ]
           .filter(Boolean)
           .map(said)
-          .join(' '),
+          .join(' ')
+          .replace('{{name}}', participant),
       );
       await expect(question.getByRole('button')).toHaveText([
         said('Delete'),
@@ -87,6 +97,53 @@ test.describe('with something in every list', () => {
     async ({ app }) => {
       await app.database.change("UPDATE setting SET language = 'en'");
       await expectQuestions(app);
+    },
+  );
+
+  test(
+    'the question says whose Interaction or Exchange it is',
+    { annotation: covers('screens/deleting/participant') },
+    async ({ app }) => {
+      await app.database.change("UPDATE setting SET language = 'en'");
+      await signIn(app);
+      const [robin, kim] = ['Robin Example', 'Kim Example'];
+      const [interview, lake] = ['An interview', 'The lake'];
+      const rowOf = (participant: string, name: string): Locator =>
+        listRow(app, name).filter({ hasText: participant });
+      const expectWhose = async (...participants: string[]): Promise<void> => {
+        for (const [i, name] of [interview, lake].entries()) {
+          await goTo(app, OF_PARTICIPANTS[i]);
+          for (const participant of participants) {
+            const question = await askToDelete(app, rowOf(participant, name));
+            await expect(question).toHaveAccessibleName(`Delete “${name}”?`);
+            await expect(question.getByText('Participant: ')).toHaveText(
+              `Participant: ${participant}`,
+            );
+            await button(question, 'Cancel').click();
+            await expect(question).toBeHidden();
+          }
+        }
+      };
+      await expectWhose(robin, kim);
+
+      // the one that it names is the one that goes
+      await deleteRow(app, rowOf(kim, lake));
+      await expect(rowOf(kim, lake)).toBeHidden();
+      await expect(rowOf(robin, lake)).toBeVisible();
+      const left = await app.database.all(
+        `SELECT agent.name FROM exchange
+          JOIN interaction ON interaction.id = exchange.interactionId
+          JOIN agent ON agent.id = interaction.participantId
+          WHERE exchange.name = ?`,
+        lake,
+      );
+      expect(left).toEqual([{ name: robin }]);
+
+      await app.database.change(
+        `UPDATE interaction SET participantId = NULL
+          WHERE participantId = (SELECT id FROM agent WHERE name = '${robin}')`,
+      );
+      await expectWhose('—');
     },
   );
 
@@ -214,36 +271,47 @@ const hidden = (text: Locator): Promise<number> =>
   );
 
 test(
-  'a long name can be read to its end, and hides nothing else',
+  'long names can be read to their end, and hide nothing else',
   { annotation: covers('screens/deleting/name') },
   async ({ app }) => {
     const { page } = app;
-    const long = 'Schifffahrt'.repeat(200);
-    const name = `<b>"A"</b> & {{name}} $t(Cancel) ${long}`;
-    await make.experiment(app, name);
+    const [name, participant] = ['Schifffahrt', 'Wanderung'].map(
+      (word) => `<b>"A"</b> & {{name}} $t(Cancel) ${word.repeat(200)}`,
+    );
+    await make.experiment(app, 'A walk', {
+      interactionTemplates: [await make.interactionTemplate(app, name)],
+      participants: [await make.participant(app, participant)],
+    });
     await signIn(app);
-    await goTo(app, '/experiments');
+    await goTo(app, '/interactions');
     await app.electron.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].setContentSize(600, 400),
     );
     const question = await askToDelete(app, rows(app));
     const title = question.getByRole('heading');
+    const whose = question.getByText('Participant: ');
     await expect(title).toHaveText(`Delete “${name}”?`);
-    expect(await hidden(title)).toBeGreaterThan(100);
-    await title.hover();
-    await page.mouse.wheel(0, 100_000);
-    await expect.poll(() => hidden(title)).toBeLessThan(2);
+    await expect(whose).toHaveText(`Participant: ${participant}`);
     expect(
       await hidden(question.getByText('This cannot be undone.')),
     ).toBeLessThan(2);
     for (const text of ['Cancel', 'Delete']) {
       await expect(button(question, text)).toBeInViewport({ ratio: 1 });
     }
+    for (const text of [title, whose]) {
+      // two lines show at least, and the window's header does not cover them
+      const box = await text.boundingBox();
+      expect(box?.height).toBeGreaterThan(48);
+      await text.hover({ position: { x: 1, y: 1 } });
+      expect(await hidden(text)).toBeGreaterThan(100);
+      await page.mouse.wheel(0, 100_000);
+      await expect.poll(() => hidden(text)).toBeLessThan(2);
+    }
     await button(question, 'Cancel').click();
 
-    await app.database.change("UPDATE experiment SET name = ''");
+    await app.database.change("UPDATE interaction SET name = ''");
     await goTo(app, '/support');
-    await goTo(app, '/experiments');
+    await goTo(app, '/interactions');
     await askToDelete(app, rows(app));
     await expect(title).toHaveText('Delete “—”?');
   },

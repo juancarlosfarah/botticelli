@@ -128,7 +128,10 @@ export default function ExchangeTable(): ReactElement {
                     <RowMenu
                       rowId={row.id}
                       name={row.name}
-                      alsoDeleted={t('Its messages will be deleted with it.')}
+                      participant={row?.interaction?.participant?.name || '—'}
+                      alsoDeleted={t(
+                        'Its messages and recordings will be deleted with it.',
+                      )}
                       deleteHandler={deleteOneExchange}
                     />
                   </Box>

@@ -115,8 +115,9 @@ export default function InteractionTable(): ReactElement {
                     <RowMenu
                       rowId={row.id}
                       name={row.name}
+                      participant={row?.participant?.name || '—'}
                       alsoDeleted={t(
-                        'Its Exchanges and messages will be deleted with it.',
+                        'Its Exchanges, messages and recordings will be deleted with it.',
                       )}
                       deleteHandler={deleteInteraction}
                       editPath={`/interactions/${row.id}/edit`}

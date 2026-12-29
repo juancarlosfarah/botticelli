@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import {
+  Box,
   Button,
   DialogActions,
   DialogContent,
@@ -34,9 +35,17 @@ const ignoreSecondClick = (event: MouseEvent): void => {
   if (event.detail > 1) event.stopPropagation();
 };
 
+/**
+ * All of a long name can be scrolled to. Together, the names take at most 30%
+ * of the window, so that the rest of the question stays in view.
+ */
+const LONG_NAME = { overflow: 'auto', overflowWrap: 'anywhere' };
+
 type Props = {
   rowId: string;
   name: string;
+  /** Whose it is, if every participant has one of the same name. */
+  participant?: string;
   /** What is deleted with it, if anything is: a sentence for the question. */
   alsoDeleted?: string;
   deleteHandler: (id: string) => Parameters<AppDispatch>[0];
@@ -46,6 +55,7 @@ type Props = {
 export default function RowMenu({
   rowId,
   name,
+  participant,
   alsoDeleted,
   deleteHandler,
   editPath,
@@ -94,15 +104,16 @@ export default function RowMenu({
       >
         <ModalDialog role="alertdialog" maxWidth={520}>
           <DialogTitle
-            sx={{
-              maxHeight: '30vh',
-              overflow: 'auto',
-              overflowWrap: 'anywhere',
-            }}
+            sx={{ ...LONG_NAME, maxHeight: participant ? '15vh' : '30vh' }}
           >
             {t('Delete “{{name}}”?', { name: name || '—' })}
           </DialogTitle>
           <DialogContent>
+            {participant && (
+              <Box sx={{ ...LONG_NAME, maxHeight: '15vh' }}>
+                {t('Participant: {{name}}', { name: participant })}
+              </Box>
+            )}
             {alsoDeleted} {t('This cannot be undone.')}
           </DialogContent>
           <DialogActions>
