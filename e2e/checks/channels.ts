@@ -101,7 +101,7 @@ function filesOf({ userData }: App): Record<string, string> {
 export const refuses =
   (name: string, params?: unknown, reason?: string | RegExp): Check =>
   async (app) => {
-    const before = await app.database.everything();
+    const before = await longAgo(app);
     const filesBefore = filesOf(app);
     const { answered, reply } = await app.send<unknown>(name, params);
     const problems = await app.takeErrors();
@@ -137,6 +137,22 @@ export function expectSince(value: Row[string], from: number): void {
   expect(timeOf(value)).toBeLessThanOrEqual(Date.now() + CLOCKS_MS);
 }
 
+/**
+ * What is stored, after the times of the last changes were moved into the
+ * past. They are stored in whole seconds: what is written without need would
+ * otherwise only show if a new second had just begun.
+ */
+async function longAgo({ database }: App): Promise<Record<string, Row[]>> {
+  for (const [table, [row]] of Object.entries(await database.everything())) {
+    if (row && 'updatedAt' in row) {
+      await database.change(
+        `UPDATE "${table}" SET updatedAt = '2020-01-01 00:00:00'`,
+      );
+    }
+  }
+  return database.everything();
+}
+
 /** A request that changes these values of these entries, and nothing else. */
 export async function expectChange(
   app: App,
@@ -144,7 +160,7 @@ export async function expectChange(
   params: unknown,
   changes: Record<string, Record<string, Record<string, Row[string] | symbol>>>,
 ): Promise<unknown> {
-  const expected = await app.database.everything();
+  const expected = await longAgo(app);
   const from = Date.now();
   const { answered, reply } = await app.send(name, params);
   expect(answered, 'an answer').toBe(true);

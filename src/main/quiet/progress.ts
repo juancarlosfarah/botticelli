@@ -35,7 +35,9 @@ export async function goOn(
   const { id } = interaction;
   const repository = AppDataSource.getRepository(Interaction);
   const currentExchange = await nextOpen(from);
-  await repository.update({ id }, { currentExchange });
+  if (currentExchange !== interaction.currentExchange) {
+    await repository.update({ id }, { currentExchange });
+  }
   if (!currentExchange) {
     // the participant can ask twice, even at once: the first time counts
     await repository.update(
