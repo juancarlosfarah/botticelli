@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator } from '@playwright/test';
+import { spawnSync } from 'child_process';
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -1157,6 +1159,53 @@ test.describe('a copy that can install updates', () => {
         await expect(problem).toBeHidden();
         await expect.poll(() => asked(app)).toContain(request);
         await happens(app, 'update-downloaded', { version: '99.0.0' });
+      }
+    },
+  );
+});
+
+test.describe('an AppImage', () => {
+  test.use({ appOptions: { appImage: true } });
+
+  test(
+    'starts again as the version that it was replaced by',
+    { annotation: covers('settings/updates/app-image') },
+    async ({ app }) => {
+      test.skip(process.platform !== 'linux', 'AppImages are for Linux.');
+      const started = app.file('started');
+      const next = app.appImage(started);
+      const name = 'Botticelli-99.0.0.AppImage';
+      const sha512 = createHash('sha512').update(next).digest('base64');
+      app.files.content.set(`/updates/${name}`, next);
+      app.files.content.set(
+        '/updates/latest-linux.yml',
+        JSON.stringify({
+          version: '99.0.0',
+          files: [{ url: name, sha512, size: next.length }],
+          path: name,
+          sha512,
+          releaseDate: '2026-12-24T00:00:00.000Z',
+        }),
+      );
+      fs.writeFileSync(app.file('App.AppImage'), 'the version until now');
+      await signIn(app);
+      await button(app, 'Check now').click();
+      await button(app, 'Download the update').click();
+      await expect(main(app)).toContainText('Botticelli 99.0.0 is ready.');
+      // it is still closing its database when the new version starts
+      await app.slowDisk(3_000);
+      await button(app, 'Restart and install').click();
+      await expect.poll(() => fs.existsSync(started)).toBe(true);
+      try {
+        await expect
+          .poll(() => app.process.exitCode, { timeout: 30_000 })
+          .toBe(0);
+        const starts = (): number => app.log.split('app is ready').length - 1;
+        await expect.poll(starts).toBe(2);
+        expect(app.log).not.toContain('Botticelli is running already');
+      } finally {
+        // it says nothing if the new version has ended already
+        spawnSync('kill', ['-9', fs.readFileSync(started, 'utf8').trim()]);
       }
     },
   );

@@ -125,7 +125,15 @@ export async function getUpdate(): Promise<UpdatesStatusResponse> {
 export function installUpdate(beforeQuit: () => void): void {
   if (state.status !== 'downloaded') return;
   beforeQuit();
+  // An AppImage starts its new version before it has ended. The new one would
+  // take that for a second start, and end.
+  const isLinux = process.platform === 'linux';
+  if (isLinux) app.releaseSingleInstanceLock();
   autoUpdater.quitAndInstall();
+  // it goes on if nothing could be installed
+  if (isLinux && updatesStatus().state.status === 'error') {
+    app.requestSingleInstanceLock();
+  }
 }
 
 /** Checks once, shortly after start, unless the researcher turned it off. */

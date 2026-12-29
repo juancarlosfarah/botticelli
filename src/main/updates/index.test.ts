@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   openExternal: vi.fn(),
   info: vi.fn(),
+  lock: vi.fn(),
+  release: vi.fn(),
   listeners: {} as Record<string, (news?: unknown) => void>,
   updater: {
     checkForUpdates: vi.fn(),
@@ -32,6 +34,8 @@ vi.mock('electron', () => ({
     getAppPath: (): string => mocks.folder,
     getPath: (): string => mocks.folder,
     getVersion: (): string => '1.0.0',
+    releaseSingleInstanceLock: mocks.release,
+    requestSingleInstanceLock: mocks.lock,
   },
   BrowserWindow: {
     getAllWindows: (): object[] => [{ webContents: { send: mocks.send } }],
@@ -70,7 +74,7 @@ describe('updates', () => {
     mocks.folder = fs.mkdtempSync(path.join(os.tmpdir(), 'botticelli-'));
     mocks.isPackaged = true;
     on('darwin');
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocks.updater.checkForUpdates.mockResolvedValue(null);
     mocks.updater.downloadUpdate.mockResolvedValue([]);
   });
@@ -169,6 +173,33 @@ describe('updates', () => {
     updates.installUpdate(beforeQuit);
     expect(beforeQuit).toHaveBeenCalledTimes(1);
     expect(updater.quitAndInstall).toHaveBeenCalledTimes(1);
+  });
+
+  it('are started by an AppImage before it has ended, which must let them', async () => {
+    const steps: string[] = [];
+    const { updater, listeners } = mocks;
+    mocks.release.mockImplementation(() => steps.push('release'));
+    mocks.lock.mockImplementation(() => steps.push('lock'));
+    const download = async (): Promise<typeof import('./index')> => {
+      const updates = await start();
+      await updates.checkForUpdates();
+      listeners['update-downloaded'](NEXT);
+      return updates;
+    };
+    updater.quitAndInstall.mockImplementation(() => steps.push('install'));
+    on('win32');
+    (await download()).installUpdate(() => undefined);
+    expect(steps.splice(0)).toEqual(['install']);
+    on('linux');
+    (await download()).installUpdate(() => undefined);
+    expect(steps.splice(0)).toEqual(['release', 'install']);
+    // one that could not install anything goes on
+    updater.quitAndInstall.mockImplementation(() => {
+      steps.push('install');
+      listeners.error(new Error('no room'));
+    });
+    (await download()).installUpdate(() => undefined);
+    expect(steps).toEqual(['release', 'install', 'lock']);
   });
 
   it('are fetched from their page where the app cannot install them', async () => {

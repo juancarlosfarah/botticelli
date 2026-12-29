@@ -77,6 +77,11 @@ export type AppOptions = {
    * as in a new copy.
    */
   voice?: { programs?: boolean | string[]; model?: boolean };
+  /**
+   * On Linux: an AppImage, which `appImage` returns a new version of, instead
+   * of a copy that was installed from a .deb file.
+   */
+  appImage?: boolean;
   /** On macOS and Linux: the app cannot write to its user data folder. */
   readOnly?: boolean;
   /** Files that can be downloaded from the start, by path. */
@@ -262,8 +267,9 @@ export class App {
       'resources/app-update.yml',
       `provider: generic\nurl: ${files.url}/updates\n`,
     );
-    // Linux: installed from a .deb file; an AppImage has no folder of its own
-    if (process.platform === 'linux') write('resources/package-type', 'deb');
+    if (process.platform === 'linux' && !options.appImage) {
+      write('resources/package-type', 'deb');
+    }
     if (voice.programs) {
       const extension = process.platform === 'win32' ? '.exe' : '';
       const programs = Array.isArray(voice.programs)
@@ -339,6 +345,7 @@ export class App {
       cwd: path.join(this.root, 'work'),
       env: environment(this.root, {
         ...(installed && !copy ? { ELECTRON_FORCE_IS_PACKAGED: 'true' } : {}),
+        ...(this.options.appImage && { APPIMAGE: this.file('App.AppImage') }),
         ...env,
         BOTTICELLI_E2E: JSON.stringify({
           root: this.root,
@@ -356,6 +363,21 @@ export class App {
         }),
       }),
     };
+  }
+
+  /**
+   * A new version of the app as an AppImage: a script that starts the same app
+   * on the test's folder. It leaves the number of its process in `file`.
+   */
+  appImage(file: string): string {
+    const { args } = this.command();
+    const start = [String(electronPath), '--no-sandbox', ...args];
+    return [
+      '#!/bin/sh',
+      `echo $$ > '${file}'`,
+      `exec ${start.map((word) => `'${word}'`).join(' ')}`,
+      '',
+    ].join('\n');
   }
 
   /** Starts the app on the test's folder, and waits for its window. */

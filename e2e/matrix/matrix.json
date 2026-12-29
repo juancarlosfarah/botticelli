@@ -2633,6 +2633,9 @@
           "id": "updates",
           "name": "Updates",
           "source": "src/renderer/src/components/setup/UpdateNotice.tsx",
+          "only": {
+            "app-image": "Linux"
+          },
           "cases": {
             "asked": "\"Check now\" says whether there is a newer version.",
             "failed": "If the check fails, the page says why.",
@@ -2643,6 +2646,7 @@
             "participants": "Participants never see anything about updates.",
             "download-page": "Where the app cannot install updates, it opens the download page.",
             "install": "Where it can, it downloads and installs the update when somebody asks for it, and not before.",
+            "app-image": "On Linux, an AppImage starts again as the version that it was replaced by, also if it is still storing something.",
             "not-installed": "If an update cannot be fetched or installed, the page says why, and one can try again."
           }
         }

@@ -199,6 +199,8 @@ Planned as 1.0.0, the first public release.
 - The menu has nothing any more that does nothing: "Zoom" exists on a Mac only.
   The shortcuts for a larger and a smaller page work. Loading the page again
   has no shortcut in installed copies, because it ends at the login page.
+- On Linux, an AppImage starts again after an update, also if the version that
+  it replaces takes long to end.
 
 ### Removed
 
