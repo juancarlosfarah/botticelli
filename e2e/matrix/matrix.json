@@ -182,7 +182,7 @@
             "several": "Several criteria are judged one after the other, until one is met.",
             "own-model": "An evaluator uses its own provider, model and parameters.",
             "afterwards": "Once the Exchange is complete, no evaluator is asked again.",
-            "wording": "An answer counts as a \"Yes\" only if it begins with that word, in capital or small letters, whatever follows.",
+            "wording": "An answer counts as a \"Yes\" only if it begins with that word or with \"Oui\", in capital or small letters, whatever follows.",
             "fails-before": "If the evaluator fails before the next Question, the participant gets the Question all the same.",
             "fails-with": "If the evaluator fails after the Question was written, the participant gets the Question all the same.",
             "no-evaluator": "A criterion without an evaluator is never met, and does not stop the interview."

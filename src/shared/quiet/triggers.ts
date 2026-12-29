@@ -113,8 +113,9 @@ export function reachedHardLimit(
 
 /**
  * Interprets an Evaluator's answer to a criterion. Evaluators are instructed
- * to answer "Yes" or "No"; this accepts "Yes", "yes.", "**Yes**" or
- * "Yes, the participant ..." and treats anything else as "No".
+ * to answer "Yes" or "No", in English or in French; this accepts "Yes",
+ * "yes.", "**Yes**" or "Yes, the participant ...", the same with "Oui", and
+ * treats anything else as "No".
  */
 export function parseCriterionVerdict(
   answer: string | null | undefined,
@@ -122,5 +123,5 @@ export function parseCriterionVerdict(
   if (typeof answer !== 'string') {
     return false;
   }
-  return /^[^a-z0-9]*yes\b/i.test(answer.trim());
+  return /^[^a-z0-9]*(yes|oui)\b/i.test(answer.trim());
 }

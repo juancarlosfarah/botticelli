@@ -79,6 +79,7 @@ Planned as 1.0.0, the first public release.
   before, an empty message appeared. A reply that cannot be stored stays in
   the text box: before, it vanished.
 - If an evaluator fails, the participant still gets the next question.
+- An evaluator can answer in French, too: before, "Oui" counted as a no.
 - A question that comes after "Done", or after the page was loaded again,
   shows in its own Exchange.
 - Requests to a provider are repeated if an answer breaks off.

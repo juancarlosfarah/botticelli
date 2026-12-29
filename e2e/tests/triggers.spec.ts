@@ -234,7 +234,7 @@ test(
 );
 
 test(
-  'only an answer that begins with "Yes" counts as one',
+  'only an answer that begins with "Yes" or "Oui" counts as a yes',
   { annotation: covers('triggers/criterion/wording') },
   async ({ sharedApp: app }) => {
     await saveKeys(app);
@@ -287,6 +287,8 @@ test(
       '**Yes**',
       'Yes, the participant said so.',
       'Yes\n\nThey have finished.',
+      'Oui',
+      '**Oui**, tout est dit.',
     ];
     const no = [
       'No',
@@ -297,6 +299,8 @@ test(
       'Eyes',
       'The answer is yes',
       'Maybe',
+      'Non',
+      'Ouistiti',
       '1',
     ];
     const said: Record<string, boolean> = {};

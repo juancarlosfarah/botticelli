@@ -59,7 +59,7 @@ complete; any one condition is enough:
 - `replies`: after that many replies from the participant;
 - `seconds`: that many seconds after the Exchange started;
 - `criteria`: keys of `criteria[]`, natural-language conditions that an Evaluator (an agent in
-  `evaluators[]`) judges after every reply.
+  `evaluators[]`) judges after every reply. One is met if the answer begins with "Yes" or "Oui".
 
 When the Trigger fires, the participant sees `messageOnComplete` and can still reply until they click
 **Done**. `replyLimit`, if set, is the most replies the participant can send; `messageOnReplyLimit` is

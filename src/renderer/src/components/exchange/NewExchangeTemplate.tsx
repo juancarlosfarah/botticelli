@@ -272,7 +272,7 @@ const NewExchangeTemplate = (): ReactElement => {
           </Select>
           <FormHelperText>
             {t(
-              'Optional. After each participant reply, the evaluator of each selected criterion reads the conversation and answers Yes or No.',
+              'Optional. After each participant reply, the evaluator of each selected criterion reads the conversation and answers Yes or No. The criterion is met if the answer begins with “Yes” or “Oui”.',
             )}
           </FormHelperText>
         </FormControl>

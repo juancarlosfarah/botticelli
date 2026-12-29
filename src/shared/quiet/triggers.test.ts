@@ -173,6 +173,9 @@ describe('parseCriterionVerdict', () => {
     '**Yes**',
     ' "Yes" ',
     'YES, the participant described a location.',
+    'Oui',
+    '« oui. »',
+    'OUI, la personne a décrit un lieu.',
   ])('reads %j as met', (answer) =>
     expect(parseCriterionVerdict(answer)).toBe(true),
   );
@@ -184,6 +187,8 @@ describe('parseCriterionVerdict', () => {
     'Yesterday',
     '',
     'The answer is yes',
+    'Non, pas encore',
+    'Ouistiti',
     null,
     undefined,
   ])('reads %j as not met', (answer) =>
