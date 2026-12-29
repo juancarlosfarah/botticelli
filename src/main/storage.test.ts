@@ -39,12 +39,15 @@ import {
   ExportExperimentChannel,
   ImportExperimentChannel,
 } from './channels/experiment/ExperimentFileChannels';
+import { PatchOneExperimentChannel } from './channels/experiment/PatchOneExperimentChannel';
 import { PostOneExperimentChannel } from './channels/experiment/PostOneExperimentChannel';
+import { PatchOneInteractionChannel } from './channels/interaction/PatchOneInteractionChannel';
 import { SetCurrentExchangeChannel } from './channels/interaction/SetCurrentExchangeChannel';
 import { StartInteractionChannel } from './channels/interaction/StartInteractionChannel';
 import { GetMessagesChannel } from './channels/message/GetMessagesChannel';
 import { PostMessageChannel } from './channels/message/PostMessageChannel';
 import { GenerateResponseChannel } from './channels/response/GenerateResponseChannel';
+import { PatchOneSimulationChannel } from './channels/simulation/PatchOneSimulationChannel';
 import { AppDataSource, closeDatabase, openDatabase } from './data-source';
 import { Audio } from './entity/Audio';
 import { Exchange } from './entity/Exchange';
@@ -55,6 +58,7 @@ import { Interaction } from './entity/Interaction';
 import { InteractionTemplate } from './entity/InteractionTemplate';
 import { KeyPressEvent } from './entity/KeyPressEvent';
 import { Message } from './entity/Message';
+import { Simulation } from './entity/Simulation';
 import { Trigger } from './entity/Trigger';
 import { applyImportPlan } from './experimentFile/applyImport';
 import type { ImportPlan } from './experimentFile/planImport';
@@ -1528,6 +1532,23 @@ describe('what is shown', () => {
       walk,
       walk,
     ]);
+  });
+
+  it('says nothing about what was not read with it', async () => {
+    const { experiment, interaction, exchanges } = await interview();
+    const simulation = await manager.save(new Simulation());
+    const partial: [IpcChannel, string][] = [
+      [new PatchOneExperimentChannel(), experiment.id],
+      [new PatchOneInteractionChannel(), interaction.id],
+      [new PatchOneSimulationChannel(), simulation.id],
+      [new CheckExchangeTriggersChannel(), exchanges[0].id],
+    ];
+    for (const [channel, id] of partial) {
+      const answer = await ask(channel, { id, name: 'Another name' });
+      expect(answer).toMatchObject({ id });
+      // it would take the place of what the interface already has
+      expect(Object.values(answer), channel.getName()).not.toContain(undefined);
+    }
   });
 
   it('is found however it is asked for, and never by chance', async () => {

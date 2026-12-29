@@ -4,11 +4,11 @@ import { AppDataSource } from '@main/data-source';
 import { Experiment } from '@main/entity/Experiment';
 import { PATCH_ONE_EXPERIMENT_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
-import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { definedOnly } from '../../utils/definedOnly';
 import { findOne } from '../../utils/findOne';
+import { whatWasRead } from '../../utils/whatWasRead';
 import { PatchOneChannel } from '../common/PatchOneChannel';
 
 export class PatchOneExperimentChannel extends PatchOneChannel {
@@ -35,6 +35,6 @@ export class PatchOneExperimentChannel extends PatchOneChannel {
 
     const experiment = await findOne(Experiment, { id }, {}, false);
 
-    event.sender.send(request.responseChannel, instanceToPlain(experiment));
+    event.sender.send(request.responseChannel, whatWasRead(experiment));
   }
 }

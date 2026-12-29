@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
+import { enter, rate } from '../app/chat';
 import type { Row } from '../app/database';
 import { type HeldInteraction, holdInteraction } from '../app/interview';
 import { make } from '../app/make';
@@ -20,6 +21,7 @@ import {
 import { type Prepared, prepare } from '../app/prepare';
 import { goTo, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
+import { oneInteraction } from '../experiments/plan';
 import { covers } from '../matrix/matrix';
 import { STUDY_PERSONAS } from '../personas/personas';
 
@@ -164,6 +166,31 @@ test(
       await expect(shown(app, CRITERIA)).toHaveText('—');
       await expect(shown(app, 'Reply limit')).toHaveText('—');
     });
+  },
+);
+
+test(
+  'the list of Exchanges keeps its numbers while one is being completed',
+  { annotation: covers('screens/exchanges/checked') },
+  async ({ app }) => {
+    const rating = { name: 'Rating', inputType: 'scale' as const };
+    const prepared = await prepare(app, oneInteraction(rating));
+    const stored = (sql: string): Promise<number> =>
+      app.database.all(sql).then(({ length }) => length);
+    await enter(app, prepared);
+
+    // the list is there before the Exchange has been stored as completed
+    await app.slowDisk(2_000);
+    await rate(app, 4);
+    await expect.poll(() => stored('SELECT id FROM message')).toBe(2);
+    await goTo(app, '/exchanges');
+    const messages = listRow(app, 'Rating').locator('td').nth(3);
+    await expect(messages).toHaveText('2');
+    await expect
+      .poll(() => stored('SELECT id FROM exchange WHERE completed'))
+      .toBe(1);
+    await app.settle();
+    await expect(messages).toHaveText('2');
   },
 );
 

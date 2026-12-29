@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test';
 
 import { type HeldInteraction, holdInteraction } from '../app/interview';
 import { make } from '../app/make';
-import { main } from '../app/pages';
+import { field, main, save, shown } from '../app/pages';
 import { FULL, ask, onFullDisk, prepare } from '../app/prepare';
 import {
   RESEARCHER,
@@ -108,6 +108,26 @@ test(
       'Start',
       'View',
     ]);
+  },
+);
+
+test(
+  'the table of an Experiment stays while its new name is being stored',
+  { annotation: covers('screens/experiments-page/edited') },
+  async ({ app }) => {
+    const { id, participants } = await prepare(app, oneInteraction({}));
+    const row = participantRow(app, participants[0].name);
+    await expect(row).toBeVisible();
+    await goTo(app, `/experiments/${id}/edit`);
+    await field(app, 'Name').fill('Another name');
+
+    // its page is there before the name has been stored
+    await app.slowDisk(2_000);
+    await save(app);
+    await goTo(app, `/experiments/${id}`);
+    await expect(row).toBeVisible();
+    await expect(shown(app, 'Name')).toHaveText('Another name');
+    await expect(row).toBeVisible();
   },
 );
 

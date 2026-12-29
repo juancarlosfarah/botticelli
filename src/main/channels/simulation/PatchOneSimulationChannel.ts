@@ -4,10 +4,10 @@ import { AppDataSource } from '@main/data-source';
 import { Simulation } from '@main/entity/Simulation';
 import { PATCH_ONE_SIMULATION_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
-import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { findOne } from '../../utils/findOne';
+import { whatWasRead } from '../../utils/whatWasRead';
 import { PatchOneChannel } from '../common/PatchOneChannel';
 
 export class PatchOneSimulationChannel extends PatchOneChannel {
@@ -33,6 +33,6 @@ export class PatchOneSimulationChannel extends PatchOneChannel {
 
     const simulation = await findOne(Simulation, { id }, {}, false);
 
-    event.sender.send(request.responseChannel, instanceToPlain(simulation));
+    event.sender.send(request.responseChannel, whatWasRead(simulation));
   }
 }

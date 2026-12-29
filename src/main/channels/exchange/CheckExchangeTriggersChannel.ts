@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CHECK_EXCHANGE_TRIGGERS_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
-import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { IpcChannel } from '../../interfaces/IpcChannel';
@@ -12,6 +11,7 @@ import {
   loadExchange,
   loadMessages,
 } from '../../quiet/exchangeService';
+import { whatWasRead } from '../../utils/whatWasRead';
 
 export type CheckExchangeTriggersParams = { id: string };
 
@@ -46,6 +46,6 @@ export class CheckExchangeTriggersChannel implements IpcChannel {
     }
 
     const updated = await loadExchange(exchange.id);
-    event.sender.send(responseChannel, instanceToPlain(updated));
+    event.sender.send(responseChannel, whatWasRead(updated));
   }
 }

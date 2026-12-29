@@ -4,10 +4,10 @@ import { AppDataSource } from '@main/data-source';
 import { Interaction } from '@main/entity/Interaction';
 import { PATCH_ONE_INTERACTION_CHANNEL } from '@shared/channels';
 import { IpcRequest } from '@shared/interfaces/IpcRequest';
-import { instanceToPlain } from 'class-transformer';
 import { IpcMainEvent } from 'electron';
 
 import { findOne } from '../../utils/findOne';
+import { whatWasRead } from '../../utils/whatWasRead';
 import { PatchOneChannel } from '../common/PatchOneChannel';
 
 export class PatchOneInteractionChannel extends PatchOneChannel {
@@ -33,6 +33,6 @@ export class PatchOneInteractionChannel extends PatchOneChannel {
 
     const interaction = await findOne(Interaction, { id }, {}, false);
 
-    event.sender.send(request.responseChannel, instanceToPlain(interaction));
+    event.sender.send(request.responseChannel, whatWasRead(interaction));
   }
 }

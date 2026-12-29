@@ -614,7 +614,8 @@
             "current-exchange": "The researcher can take a participant to any Exchange that is not over; the interview goes on from there with those that are not over.",
             "not-added": "If participants cannot be added, the page says why, nothing is left of the attempt, and one can try again.",
             "deleted-interaction": "If one of a participant's Interactions is deleted, its place stays empty, and the others stay under their own headings.",
-            "nameless": "An Interaction without a name has a dash as its heading."
+            "nameless": "An Interaction without a name has a dash as its heading.",
+            "edited": "While a new name is being stored, the table keeps its participants."
           }
         },
         {
@@ -1135,7 +1136,8 @@
             "delete": "Deleting one removes its messages, and its interview goes on with the others.",
             "unreadable": "If the list cannot be read, the page says so and why, instead of looking as if everything were lost. It is there again the next time.",
             "missing": "If a participant or an Interviewer is missing, the list shows a dash.",
-            "no-form": "An Exchange can be deleted. There is no form to change one, and none is offered."
+            "no-form": "An Exchange can be deleted. There is no form to change one, and none is offered.",
+            "checked": "While an Exchange is being completed, the list keeps its number of messages."
           }
         },
         {
