@@ -18,6 +18,33 @@ export async function showLanguage(language: Language): Promise<void> {
   await IpcService.send(CHANGE_LANGUAGE_CHANNEL, { params: { language } });
 }
 
+/**
+ * What the main process says, in the language of the interface. It speaks
+ * English, so a sentence with a name or a number in it is found by the words
+ * around them.
+ */
+export function translateMessage(message: string): string {
+  const texts: Record<string, string> =
+    i18n.getResourceBundle(i18n.language, 'translation') ?? {};
+  if (texts[message]) return texts[message];
+  // the longest first: a shorter one can fit as well, but says less
+  for (const text of Object.keys(texts).sort((a, b) => b.length - a.length)) {
+    const parts = text.split(/{{(\w+)}}/);
+    if (parts.length === 1) continue;
+    const pattern = parts.map((part, i) =>
+      i % 2 ? `(?<${part}>.+?)` : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    );
+    const values = message.match(new RegExp(`^${pattern.join('')}$`, 's'))
+      ?.groups;
+    if (values) {
+      return texts[text].replace(/{{(\w+)}}/g, (_place, name) =>
+        translateMessage(values[name]),
+      );
+    }
+  }
+  return message;
+}
+
 /** Calls `listener` with each language that is chosen in the menu. */
 export const onLanguageChosen = (
   listener: (language: Language) => void,

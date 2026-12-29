@@ -2572,7 +2572,8 @@
             "afterwards": "After an interview, the language is still the one that was chosen.",
             "meanwhile": "A language that is chosen in the menu during an interview shows at once.",
             "translated": "Every text of the interface exists in every language.",
-            "pages": "No page shows English texts if another language is chosen."
+            "pages": "No page shows English texts if another language is chosen.",
+            "answers": "What the main process says is in the chosen language, too, with what a provider said as it is."
           }
         },
         {

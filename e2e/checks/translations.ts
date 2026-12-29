@@ -78,6 +78,62 @@ export function textsOf(folder: string): { looked: string[]; fixed: string[] } {
   return { looked: [...looked].sort(), fixed: [...fixed].sort() };
 }
 
+/** Sentences of the main process that the interface never shows. */
+const NEVER_SHOWN = [
+  // only the log says so: the participant reads something else
+  'Invalid recording id.',
+  'The recording is not in the recordings folder.',
+  'The recording was not found.',
+  'Voice input is not set up: {{}} missing. Open Settings, then Set up Botticelli.',
+  // the interface never asks for it
+  'Unknown example.',
+  'Unknown preference.',
+  // a file with one would have been refused before
+  'Unknown {{}} "{{}}".',
+  // kept with a Question, for whoever reads the export
+  'Added the user turn "{{}}" before the first message, because this provider requires conversations to start with a user turn.',
+];
+
+/**
+ * The sentences in the source of the main process, which tells people why
+ * something did not work. `{{}}` stands for a value. Texts without a full stop
+ * at their end are for the log, or for another part of the app.
+ */
+export function answersIn(folder: string): string[] {
+  const answers = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && LOGS.test(node.expression.getText())) {
+      return;
+    }
+    let text = '';
+    if (ts.isStringLiteralLike(node)) text = node.text;
+    if (ts.isTemplateExpression(node)) {
+      text = [
+        node.head.text,
+        ...node.templateSpans.map(({ literal }) => `{{}}${literal.text}`),
+      ].join('');
+    }
+    const isAnswer =
+      /^(\p{Lu}|\{\{\}\}).*\p{L}{2} .*\p{L}{2}.*(\.|: \{\{\}\}|\)\{\{\}\})$/u.test(
+        text,
+      );
+    if (isAnswer && !NEVER_SHOWN.includes(text)) answers.add(text);
+    node.forEachChild(visit);
+  };
+  for (const name of fs.readdirSync(folder, { recursive: true }).map(String)) {
+    if (!/\.ts$/.test(name) || /(\.test|testing)\.ts$/.test(name)) continue;
+    visit(
+      ts.createSourceFile(
+        name,
+        fs.readFileSync(path.join(folder, name), 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+      ),
+    );
+  }
+  return [...answers].sort();
+}
+
 /** The values that a text has places for, such as `{{date}}`. */
 export const placesIn = (text: string): string[] =>
   (text.match(/{{\w+}}/g) ?? []).sort();

@@ -179,7 +179,7 @@ export default function EditExchangeTemplate(): ReactElement {
         >
           {Object.values(InputType).map((type) => (
             <Option value={type} key={type}>
-              {capitalize(type)}
+              {t(capitalize(type))}
             </Option>
           ))}
         </Select>

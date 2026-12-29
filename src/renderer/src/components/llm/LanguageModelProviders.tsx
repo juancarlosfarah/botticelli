@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Alert, Box, Button, Table, Typography } from '@mui/joy';
 
+import { translateMessage } from '@renderer/services/language';
 import { ProviderStatus } from '@shared/interfaces/Llm';
 import { PROVIDER_LABELS, requiresApiKey } from '@shared/llm/providers';
 
@@ -78,7 +79,7 @@ export default function LanguageModelProviders(): ReactElement {
           )}
         </Alert>
       )}
-      {error && <Alert color="danger">{error}</Alert>}
+      {error && <Alert color="danger">{translateMessage(error)}</Alert>}
       <Table aria-label={t('Language model providers')}>
         <thead>
           <tr>
@@ -101,7 +102,10 @@ export default function LanguageModelProviders(): ReactElement {
                   ? t('Saved {{date}}', {
                       date: new Date(
                         status.updatedAt as string,
-                      ).toLocaleDateString(i18n.language),
+                      ).toLocaleDateString(
+                        // the day comes first, as in French
+                        i18n.language === 'en' ? 'en-GB' : i18n.language,
+                      ),
                     })
                   : requiresApiKey(status.provider)
                     ? t('Not saved')

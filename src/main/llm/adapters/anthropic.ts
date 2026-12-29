@@ -65,8 +65,8 @@ export const anthropicAdapter: ProviderAdapter = {
     if (response.stop_reason === 'refusal') {
       const category = response.stop_details?.category;
       throw new ProviderError(
-        `The model declined to respond (refusal${
-          category ? `: ${category}` : ''
+        `The model declined to respond (${
+          category ? `refusal: ${category}` : 'refusal'
         }).`,
       );
     }

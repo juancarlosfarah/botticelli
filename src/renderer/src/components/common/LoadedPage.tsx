@@ -8,6 +8,7 @@ import { Alert, Typography } from '@mui/joy';
 
 import { AnyAction, ThunkAction } from '@reduxjs/toolkit';
 
+import { translateMessage } from '../../services/language';
 import { AppDispatch, RootState } from '../../store';
 import { useResearcher } from '../user/useResearcher';
 
@@ -49,7 +50,7 @@ export default function LoadedPage({
         <Alert color="danger" role="alert" sx={{ mb: 2 }}>
           <div>
             {t('This page could not be loaded. Open it again.')}
-            <Typography level="body-xs">{problem}</Typography>
+            <Typography level="body-xs">{translateMessage(problem)}</Typography>
           </div>
         </Alert>
       )}

@@ -23,6 +23,7 @@ import MenuItem from '@mui/joy/MenuItem';
 
 import { isRejected } from '@reduxjs/toolkit';
 
+import { translateMessage } from '../../services/language';
 import { AppDispatch } from '../../store';
 
 type Props = {
@@ -73,7 +74,7 @@ export default function RowMenu({
       <Modal open={failure !== undefined} onClose={handleClose}>
         <ModalDialog role="alertdialog">
           <DialogTitle>{t('Not deleted')}</DialogTitle>
-          <DialogContent>{failure && t(failure)}</DialogContent>
+          <DialogContent>{failure && translateMessage(failure)}</DialogContent>
           <DialogActions>
             <Button onClick={handleClose}>{t('Close')}</Button>
           </DialogActions>

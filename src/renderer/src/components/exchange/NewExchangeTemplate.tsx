@@ -185,7 +185,7 @@ const NewExchangeTemplate = (): ReactElement => {
         <Select value={inputType} onChange={handleChangeInputType}>
           {inputTypes.map((inputType) => (
             <Option value={inputType} key={inputType}>
-              {capitalize(inputType)}
+              {t(capitalize(inputType))}
             </Option>
           ))}
         </Select>

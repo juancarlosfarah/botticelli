@@ -11,7 +11,7 @@ import Box from '@mui/joy/Box';
 import Button from '@mui/joy/Button';
 import Typography from '@mui/joy/Typography';
 
-import { shownLanguage } from '@renderer/services/language';
+import { shownLanguage, translateMessage } from '@renderer/services/language';
 import { AppDispatch } from '@renderer/store';
 import Language from '@shared/enums/Language';
 import { PatchOneSettingParams } from '@shared/interfaces/Setting';
@@ -79,7 +79,7 @@ const EditSettings = (): ReactElement => {
           {t('Save')}
         </Button>
       </Box>
-      {problem && <Alert color="danger">{t(problem)}</Alert>}
+      {problem && <Alert color="danger">{translateMessage(problem)}</Alert>}
       <Box
         sx={{
           display: 'flex',

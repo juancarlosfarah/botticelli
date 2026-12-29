@@ -61,7 +61,7 @@ export type Problem = {
    * the Interviewer could not answer it, or the Exchange could not be ended.
    */
   kind: 'not-loaded' | 'not-saved' | 'no-answer' | 'not-ended';
-  detail?: string;
+  detail: string;
 };
 
 type Details = {
@@ -95,7 +95,7 @@ const fail =
   (kind: Problem['kind']) =>
   (state: Details, action: ExchangeRequest & Failed): void => {
     end(state, action);
-    const detail = action.error.message;
+    const detail = String(action.error.message);
     state.problems[action.meta.arg.exchangeId] = { kind, detail };
     scrollToBottom();
   };
@@ -284,7 +284,7 @@ const messagesSlice = createSlice({
         delete state.problems[meta.arg];
       })
       .addCase(dismissExchange.rejected, (state, { meta, error }) => {
-        const detail = error.message;
+        const detail = String(error.message);
         state.problems[meta.arg] = { kind: 'not-ended', detail };
       });
   },

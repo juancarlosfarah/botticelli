@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/joy';
 
+import { translateMessage } from '@renderer/services/language';
 import {
   UpdatesStatusResponse,
   VoiceModelProgress,
@@ -213,7 +214,7 @@ export default function SetUp(): ReactElement {
         )}
         {voiceError && (
           <Alert color="danger" role="status">
-            {voiceError}
+            {translateMessage(voiceError)}
           </Alert>
         )}
       </Card>
@@ -258,7 +259,7 @@ export default function SetUp(): ReactElement {
         )}
         {updatesError && (
           <Alert color="danger" role="status">
-            {updatesError}
+            {translateMessage(updatesError)}
           </Alert>
         )}
       </Card>

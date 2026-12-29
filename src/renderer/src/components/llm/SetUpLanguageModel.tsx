@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/joy';
 
+import { translateMessage } from '@renderer/services/language';
 import { AppDispatch } from '@renderer/store';
 import {
   ModelSettings,
@@ -107,7 +108,7 @@ function SetUpLanguageModelForm(): ReactElement {
         }),
       });
     } else {
-      setStatus({ kind: 'error', message: response.error });
+      setStatus({ kind: 'error', message: translateMessage(response.error) });
     }
   };
 
@@ -116,7 +117,7 @@ function SetUpLanguageModelForm(): ReactElement {
       setStatus({ kind: 'busy', message: t('Saving…') });
       const saved = await saveCredential({ ...target, apiKey });
       if (!saved.ok) {
-        setStatus({ kind: 'error', message: saved.error });
+        setStatus({ kind: 'error', message: translateMessage(saved.error) });
         return;
       }
       setApiKey('');
@@ -127,7 +128,10 @@ function SetUpLanguageModelForm(): ReactElement {
       ).unwrap();
       goOn('/settings/language-models');
     } catch (error) {
-      setStatus({ kind: 'error', message: t((error as Error).message) });
+      setStatus({
+        kind: 'error',
+        message: translateMessage((error as Error).message),
+      });
     }
   };
 

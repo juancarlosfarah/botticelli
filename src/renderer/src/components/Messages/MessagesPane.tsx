@@ -19,6 +19,7 @@ import { MessagesChanged } from '@shared/interfaces/Message';
 import { msUntilTimeTrigger, reachedHardLimit } from '@shared/quiet/triggers';
 
 import robot from '../../assets/robot.png';
+import { translateMessage } from '../../services/language';
 import { AppDispatch, RootState } from '../../store';
 import AvatarWithStatus from '../Avatars/AvatarWithStatus';
 import Markdown from '../common/Markdown';
@@ -255,10 +256,10 @@ export default function MessagesPane({
                 >
                   <div>
                     {notice.text}
-                    {/* in English, and not meant for participants */}
+                    {/* not meant for participants */}
                     <Typography component="details" level="body-xs">
                       <summary>{t('For the person running the study')}</summary>
-                      <div>{problem.detail}</div>
+                      <div>{translateMessage(problem.detail)}</div>
                     </Typography>
                   </div>
                 </Alert>

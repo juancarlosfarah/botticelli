@@ -97,7 +97,7 @@ export default function ExchangeTemplate(): ReactElement {
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Input Type')}
       </Typography>
-      <Typography>{capitalize(exchangeTemplate.inputType)}</Typography>
+      <Typography>{t(capitalize(exchangeTemplate.inputType))}</Typography>
 
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Interviewer')}

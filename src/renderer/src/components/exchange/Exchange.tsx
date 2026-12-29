@@ -107,7 +107,7 @@ export default function Exchange(): ReactElement {
       <Typography sx={{ mt: 1 }} level="title-md">
         {t('Type')}
       </Typography>
-      <Typography>{capitalize(exchange.inputType)}</Typography>
+      <Typography>{t(capitalize(exchange.inputType))}</Typography>
 
       <TriggerConditions of={exchange} />
 

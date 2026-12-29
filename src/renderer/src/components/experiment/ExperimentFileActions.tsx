@@ -22,6 +22,7 @@ import {
   Typography,
 } from '@mui/joy';
 
+import { translateMessage } from '@renderer/services/language';
 import { ImportExperimentResponse } from '@shared/interfaces/ExperimentFile';
 
 import { AppDispatch } from '../../store';
@@ -42,12 +43,14 @@ function FailureAlert({ failure }: { failure: Failure }): ReactElement {
   return (
     <Alert color="danger" sx={{ my: 1, alignItems: 'flex-start' }}>
       <Box>
-        <Typography fontWeight="lg">{failure.error}</Typography>
+        <Typography fontWeight="lg">
+          {translateMessage(failure.error)}
+        </Typography>
         {failure.errors?.length ? (
           <Box component="ul" sx={{ my: 0.5, pl: 2.5 }}>
             {failure.errors.map((error) => (
               <Typography component="li" level="body-sm" key={error}>
-                {error}
+                {translateMessage(error)}
               </Typography>
             ))}
           </Box>
@@ -131,7 +134,7 @@ export function ImportNotices({
         <Typography fontWeight="lg">{t('Experiment imported.')}</Typography>
         {notices.map((notice) => (
           <Typography level="body-sm" key={notice}>
-            {notice}
+            {translateMessage(notice)}
           </Typography>
         ))}
         {!hasParticipants && (

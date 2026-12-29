@@ -35,6 +35,7 @@ import {
   publish,
 } from '../app/updates';
 import {
+  answersIn,
   finder,
   placesIn,
   textsOf,
@@ -347,15 +348,68 @@ test(
   { annotation: covers('settings/language/translated') },
   () => {
     const french = translations('fr');
-    const { looked, fixed } = textsOf(
-      path.resolve(__dirname, '../../src/renderer/src'),
-    );
+    const source = path.resolve(__dirname, '../../src');
+    const { looked, fixed } = textsOf(path.join(source, 'renderer/src'));
     expect(looked.filter((text) => !(text in french))).toEqual([]);
     expect(fixed).toEqual([]);
+    // what the main process says, with something in each place
+    const known = finder(french);
+    for (const folder of ['main', 'shared']) {
+      const said = answersIn(path.join(source, folder));
+      expect(said.length, folder).toBeGreaterThan(5);
+      expect(
+        said.filter((text) => !known(text.replace(/{{}}/g, 'x'))),
+        folder,
+      ).toEqual([]);
+    }
     // with the same places for names, dates and numbers
     for (const [text, translated] of Object.entries(french)) {
       expect(placesIn(translated), text).toEqual(placesIn(text));
     }
+  },
+);
+
+test(
+  'what the main process says is in the chosen language',
+  { annotation: covers('settings/language/answers') },
+  async ({ app }) => {
+    const french = translations('fr');
+    const said = (text: string, values: Record<string, unknown> = {}): string =>
+      french[text].replace(/{{(\w+)}}/g, (_place, name) => `${values[name]}`);
+    await signIn(app);
+    await fromMenu(app, 'Français');
+    await goTo(app, '/settings/language-models/setup');
+    const tryIt = button(app, french['Test connection']);
+    await tryIt.click();
+    await expect(status(app)).toHaveText(
+      said(
+        'No API key is saved for {{provider}}. Add one in Settings → Language model providers.',
+        { provider: 'OpenAI' },
+      ),
+    );
+    // what the provider says stays as it is
+    await main(app).getByLabel(french['API key']).fill(API_KEY);
+    app.model.next({ status: 401, message: 'Wrong key.' });
+    await tryIt.click();
+    await expect(status(app)).toHaveText(
+      said('{{host}} rejected the API key (HTTP {{status}}){{detail}}', {
+        host: 'api.openai.com',
+        status: 401,
+        detail: ': Wrong key.',
+      }),
+    );
+
+    await goTo(app, '/experiments');
+    fs.writeFileSync(app.file('notes.json'), 'Not an Experiment');
+    await app.answerDialog(app.file('notes.json'));
+    await button(app, french['Import…']).click();
+    await expect(main(app).getByRole('alert')).toHaveText(
+      said('This file cannot be imported.') +
+        said('The file is not valid JSON.'),
+    );
+    expect(app.noted().dialogs[0].options.filters).toEqual([
+      { name: said('Botticelli experiment'), extensions: ['json'] },
+    ]);
   },
 );
 
@@ -525,7 +579,14 @@ test(
     await button(app, 'Save').click();
 
     await expect(heading(app)).toHaveText('Language model providers');
-    await expect(row(app, 'Anthropic')).toContainText(/Saved \d/);
+    const { providers } = await ask<{
+      providers: { provider: string; updatedAt?: string }[];
+    }>(app, 'llm:providers:status', {});
+    const { updatedAt = '' } =
+      providers.find(({ provider }) => provider === 'anthropic') ?? {};
+    // the day comes first
+    const today = new Date(updatedAt).toLocaleDateString('en-GB');
+    await expect(row(app, 'Anthropic')).toContainText(`Saved ${today}`);
     // what was chosen with it is what new agents start with
     expect(await settingOf(app, RESEARCHER)).toMatchObject({
       defaultModel: expect.stringContaining('"model":"simulated-small"'),

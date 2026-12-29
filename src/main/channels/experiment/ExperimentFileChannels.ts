@@ -31,6 +31,7 @@ import { promises as fs } from 'fs';
 import { basename, join } from 'path';
 
 import riphCaseStudy from '../../../../examples/riph-case-study.botticelli.json';
+import i18n from '../../../shared/locales/i18n.main.config';
 import { AppDataSource } from '../../data-source';
 import { Exchange } from '../../entity/Exchange';
 import { Experiment } from '../../entity/Experiment';
@@ -52,7 +53,9 @@ export const EXAMPLE_EXPERIMENTS: Record<string, unknown> = {
 const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const FILTERS = [{ name: 'Botticelli experiment', extensions: ['json'] }];
+const filters = (): Electron.FileFilter[] => [
+  { name: i18n.t('Botticelli experiment'), extensions: ['json'] },
+];
 
 class UserError extends Error {
   constructor(
@@ -200,7 +203,7 @@ export class ExportExperimentChannel extends ExperimentFileChannel<
         'experiment',
       )}${EXPERIMENT_FILE_EXTENSION}`,
     );
-    const dialogOptions = { defaultPath, filters: FILTERS };
+    const dialogOptions = { defaultPath, filters: filters() };
     const { canceled, filePath } = window
       ? await dialog.showSaveDialog(window, dialogOptions)
       : await dialog.showSaveDialog(dialogOptions);
@@ -256,7 +259,7 @@ export class ImportExperimentChannel extends ExperimentFileChannel<
     const window = BrowserWindow.fromWebContents(event.sender);
     const options = {
       properties: ['openFile' as const],
-      filters: FILTERS,
+      filters: filters(),
     };
     const { canceled, filePaths } = window
       ? await dialog.showOpenDialog(window, options)

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Alert, Box, Button, LinearProgress, Typography } from '@mui/joy';
 
+import { translateMessage } from '@renderer/services/language';
 import { UpdatesStatusResponse } from '@shared/interfaces/Setup';
 
 import {
@@ -57,7 +58,7 @@ export function UpdateStatusView({
       return (
         <Alert color="warning" role="status">
           {t('Could not check for updates: {{message}}', {
-            message: state.message,
+            message: translateMessage(state.message),
           })}
         </Alert>
       );
@@ -87,7 +88,7 @@ export function UpdateStatusView({
               </Button>
             )}
           </Box>
-          {error && <Alert color="danger">{error}</Alert>}
+          {error && <Alert color="danger">{translateMessage(error)}</Alert>}
         </Box>
       );
     case 'downloading':
@@ -113,7 +114,7 @@ export function UpdateStatusView({
           <Box>
             <Button onClick={handleInstall}>{t('Restart and install')}</Button>
           </Box>
-          {error && <Alert color="danger">{error}</Alert>}
+          {error && <Alert color="danger">{translateMessage(error)}</Alert>}
         </Box>
       );
     default:
