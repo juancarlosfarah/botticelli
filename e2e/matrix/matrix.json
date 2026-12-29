@@ -481,6 +481,7 @@
             "slow-disk": "What is on the screen has been stored by then, however slow the disk is: a crash takes nothing away that somebody has seen.",
             "key-presses": "If the key presses of a reply cannot be stored, nothing else is lost with them.",
             "meanwhile": "What the participant types or chooses while their reply is being refused is not lost either.",
+            "same-moment": "Nor is the reply lost if a key is pressed at the very moment at which it comes back.",
             "quit": "If the app is quit while it is storing something, it finishes that first, and does not crash. If its database cannot be closed, it ends all the same."
           }
         },

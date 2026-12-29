@@ -441,6 +441,51 @@ test(
   },
 );
 
+test(
+  'a refused reply is not lost if a key is pressed just as it comes back',
+  { annotation: covers('storage/failures/same-moment') },
+  async ({ app }) => {
+    const { page } = app;
+    await enter(app, await prepare(app, oneInteraction({ cue: 'Hello!' })));
+    // begins the next reply as soon as the first one is sent, and goes on when
+    // that one is refused, before the browser can draw the page again
+    await page.evaluate(() => {
+      const write = (text: string): void => {
+        for (const key of text) {
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent('keydown', { key, bubbles: true }),
+          );
+          document.execCommand('insertText', false, key);
+        }
+      };
+      const begin = ({ key }: KeyboardEvent): void => {
+        if (key !== 'Enter') return;
+        window.removeEventListener('keydown', begin);
+        queueMicrotask(() => write('and a '));
+      };
+      window.addEventListener('keydown', begin);
+      const observer = new MutationObserver(async () => {
+        if (!document.body.innerText.includes('could not be saved')) return;
+        observer.disconnect();
+        for (let turn = 0; turn < 100; turn += 1) await null;
+        write('boat');
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    await onFullDisk(app, 'message', async () => {
+      await messageBox(app).pressSequentially('a heron');
+      await page.keyboard.press('Enter');
+      await expect(messageBox(app)).toHaveValue(/and a boat$/);
+      await expect(messageBox(app)).toHaveValue('a heron\nand a boat');
+    });
+    await page.keyboard.press('Enter');
+    const written = [...'a heron', 'Enter', ...'and a boat', 'Enter'];
+    await expect
+      .poll(() => app.database.all('SELECT key FROM event ORDER BY rowid'))
+      .toEqual(written.map((key) => ({ key })));
+  },
+);
+
 test.describe('on a slow disk', () => {
   const [cue, seen, question] = ['Hello!', 'a heron', fixedQuestion(1)];
   const stored = async (app: App): Promise<string[]> =>

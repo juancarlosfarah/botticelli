@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useRef } from 'react';
+import { flushSync } from 'react-dom';
 
 /**
  * Puts back what a participant has sent if it could not be stored. Of several
@@ -18,7 +19,8 @@ export function usePutBack(): (
       () => undefined,
       async () => {
         await Promise.all(sent.current.slice(nth + 1));
-        putBack();
+        // shown at once: a key that is pressed before that would undo it
+        flushSync(putBack);
       },
     );
     sent.current.push(settled);
