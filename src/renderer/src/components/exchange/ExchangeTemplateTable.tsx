@@ -114,6 +114,7 @@ export default function ExchangeTemplateTable(): ReactElement {
                       </Link>
                       <RowMenu
                         rowId={row.id}
+                        name={row.name}
                         deleteHandler={deleteOneExchangeTemplate}
                         editPath={`/exchanges/templates/${row.id}/edit`}
                       />

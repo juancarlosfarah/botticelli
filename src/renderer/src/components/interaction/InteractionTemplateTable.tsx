@@ -110,6 +110,7 @@ export default function InteractionTemplateTable(): ReactElement {
                       </Link>
                       <RowMenu
                         rowId={row.id}
+                        name={row.name}
                         deleteHandler={deleteInteractionTemplate}
                         editPath={`/interactions/templates/${row.id}/edit`}
                       />

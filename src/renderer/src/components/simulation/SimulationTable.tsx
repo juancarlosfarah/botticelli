@@ -106,6 +106,10 @@ export default function SimulationTable(): ReactElement {
                     </Link>
                     <RowMenu
                       rowId={row.id}
+                      name={row.name}
+                      alsoDeleted={t(
+                        'Its Interactions will be deleted with it.',
+                      )}
                       deleteHandler={deleteSimulation}
                       editPath={`/simulations/${row.id}/edit`}
                     />

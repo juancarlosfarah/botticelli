@@ -114,6 +114,7 @@ export default function TriggerTable(): ReactElement {
                     </Link>
                     <RowMenu
                       rowId={row.id}
+                      name={row.name}
                       deleteHandler={deleteTrigger}
                       editPath={`/triggers/${row.id}/edit`}
                     />

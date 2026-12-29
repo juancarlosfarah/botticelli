@@ -104,6 +104,7 @@ function ArtificialParticipantTable(): ReactElement {
                     </Link>
                     <RowMenu
                       rowId={row.id}
+                      name={row.name}
                       deleteHandler={deleteAgent}
                       editPath={`/agents/artificial/participants/${row.id}/edit`}
                     />

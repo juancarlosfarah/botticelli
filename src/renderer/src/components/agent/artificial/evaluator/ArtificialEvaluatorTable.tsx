@@ -104,6 +104,7 @@ function ArtificialEvaluatorTable(): ReactElement {
                     </Link>
                     <RowMenu
                       rowId={row.id}
+                      name={row.name}
                       deleteHandler={deleteAgent}
                       editPath={`/agents/artificial/evaluators/${row.id}/edit`}
                     />

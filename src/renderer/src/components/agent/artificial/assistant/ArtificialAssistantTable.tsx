@@ -104,6 +104,7 @@ function ArtificialAssistantTable(): ReactElement {
                     </Link>
                     <RowMenu
                       rowId={row.id}
+                      name={row.name}
                       deleteHandler={deleteAgent}
                       editPath={`/agents/artificial/assistants/${row.id}/edit`}
                     />

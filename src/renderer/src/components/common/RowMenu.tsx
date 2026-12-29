@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2023 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ReactElement, useState } from 'react';
+import { MouseEvent, ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -26,23 +26,39 @@ import { isRejected } from '@reduxjs/toolkit';
 import { translateMessage } from '../../services/language';
 import { AppDispatch } from '../../store';
 
+/**
+ * Of a double click, the second one was meant for what the first one closed.
+ * In the dialog that has opened there, it does nothing.
+ */
+const ignoreSecondClick = (event: MouseEvent): void => {
+  if (event.detail > 1) event.stopPropagation();
+};
+
 type Props = {
   rowId: string;
+  name: string;
+  /** What is deleted with it, if anything is: a sentence for the question. */
+  alsoDeleted?: string;
   deleteHandler: (id: string) => Parameters<AppDispatch>[0];
   /** The form to change it, if there is one. */
   editPath?: string;
 };
 export default function RowMenu({
   rowId,
+  name,
+  alsoDeleted,
   deleteHandler,
   editPath,
 }: Props): ReactElement {
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [isAsking, setIsAsking] = useState(false);
   // why it could not be deleted
   const [failure, setFailure] = useState<string>();
+  const handleCancel = (): void => setIsAsking(false);
   const handleDelete = async (): Promise<void> => {
+    setIsAsking(false);
     const result = await dispatch(deleteHandler(rowId));
     if (isRejected(result)) {
       setFailure(result.error.message);
@@ -66,12 +82,49 @@ export default function RowMenu({
             <MenuItem onClick={() => navigate(editPath)}>{t('Edit')}</MenuItem>
           )}
           {editPath && <Divider />}
-          <MenuItem color="danger" onClick={handleDelete}>
+          <MenuItem color="danger" onClick={() => setIsAsking(true)}>
             {t('Delete')}
           </MenuItem>
         </Menu>
       </Dropdown>
-      <Modal open={failure !== undefined} onClose={handleClose}>
+      <Modal
+        open={isAsking}
+        onClose={handleCancel}
+        onClickCapture={ignoreSecondClick}
+      >
+        <ModalDialog role="alertdialog" maxWidth={520}>
+          <DialogTitle
+            sx={{
+              maxHeight: '30vh',
+              overflow: 'auto',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {t('Delete “{{name}}”?', { name: name || '—' })}
+          </DialogTitle>
+          <DialogContent>
+            {alsoDeleted} {t('This cannot be undone.')}
+          </DialogContent>
+          <DialogActions>
+            <Button color="danger" onClick={handleDelete}>
+              {t('Delete')}
+            </Button>
+            <Button
+              variant="plain"
+              color="neutral"
+              autoFocus
+              onClick={handleCancel}
+            >
+              {t('Cancel')}
+            </Button>
+          </DialogActions>
+        </ModalDialog>
+      </Modal>
+      <Modal
+        open={failure !== undefined}
+        onClose={handleClose}
+        onClickCapture={ignoreSecondClick}
+      >
         <ModalDialog role="alertdialog">
           <DialogTitle>{t('Not deleted')}</DialogTitle>
           <DialogContent>{failure && translateMessage(failure)}</DialogContent>

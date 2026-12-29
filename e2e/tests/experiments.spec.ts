@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test';
 
 import { type HeldInteraction, holdInteraction } from '../app/interview';
 import { make } from '../app/make';
-import { field, main, save, shown } from '../app/pages';
+import { deleteRow, field, main, save, shown } from '../app/pages';
 import { FULL, ask, onFullDisk, prepare } from '../app/prepare';
 import {
   RESEARCHER,
@@ -246,8 +246,7 @@ test(
       .locator('tbody > tr')
       .filter({ hasText: 'First walk' })
       .filter({ hasText: robin });
-    await row.getByRole('button').last().click();
-    await app.page.getByRole('menuitem', { name: 'Delete' }).click();
+    await deleteRow(app, row);
     await expect(row).toBeHidden();
     await goTo(app, `/experiments/${id}`);
     await expect(columns(robin)).toHaveText([robin, '', again]);

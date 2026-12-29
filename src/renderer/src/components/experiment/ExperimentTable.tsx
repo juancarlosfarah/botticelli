@@ -107,6 +107,10 @@ export default function ExperimentTable(): ReactElement {
                       </Link>
                       <RowMenu
                         rowId={row.id}
+                        name={row.name}
+                        alsoDeleted={t(
+                          'Its interviews and their recordings will be deleted with it.',
+                        )}
                         deleteHandler={deleteExperiment}
                         editPath={`/experiments/${row.id}/edit`}
                       />

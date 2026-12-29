@@ -125,7 +125,12 @@ export default function ExchangeTable(): ReactElement {
                     >
                       {t('View')}
                     </Link>
-                    <RowMenu rowId={row.id} deleteHandler={deleteOneExchange} />
+                    <RowMenu
+                      rowId={row.id}
+                      name={row.name}
+                      alsoDeleted={t('Its messages will be deleted with it.')}
+                      deleteHandler={deleteOneExchange}
+                    />
                   </Box>
                 </td>
               </tr>

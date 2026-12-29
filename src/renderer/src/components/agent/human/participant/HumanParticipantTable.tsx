@@ -104,6 +104,7 @@ function HumanParticipantTable(): ReactElement {
                     </Link>
                     <RowMenu
                       rowId={row.id}
+                      name={row.name}
                       deleteHandler={deleteAgent}
                       editPath={`/agents/human/participants/${row.id}/edit`}
                     />

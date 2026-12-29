@@ -1234,6 +1234,25 @@
           }
         },
         {
+          "id": "deleting",
+          "name": "Deleting an entry of a list",
+          "source": "src/renderer/src/components/common/RowMenu.tsx",
+          "cases": {
+            "normal": "\"Delete\" in the menu of a row deletes nothing yet. It opens a question that names the entry and says that this cannot be undone.",
+            "experiment": "About an Experiment, it also says that the interviews and their recordings go with it.",
+            "simulation": "About a Simulation, that its Interactions do.",
+            "interaction": "About an Interaction, that its Exchanges and messages do.",
+            "exchange": "About an Exchange, that its messages do.",
+            "cancel": "\"Cancel\" leaves everything as it was.",
+            "escape": "So does Escape.",
+            "beside": "So does a click next to the question.",
+            "enter": "So does Enter, because \"Cancel\" has the focus. The Enter that chose \"Delete\" in the menu does not answer the question.",
+            "double-click": "The second click of a double click does nothing, wherever it lands: the question stays, and so does the reason why something was not deleted.",
+            "name": "The name is there as it was typed, whatever is in it. However long it is, all of it can be read, and the rest of the question stays in view. A dash stands for a missing one.",
+            "french": "Who has chosen French is asked in French."
+          }
+        },
+        {
           "id": "back",
           "name": "The button \"Back\"",
           "source": "src/renderer/src/components/experiment/EditExperiment.tsx",

@@ -46,13 +46,41 @@ export const listRow = (app: App, name: string): Locator =>
     .filter({ has: app.page.getByText(name, { exact: true }) });
 
 /** Chooses from the menu at the end of a list's row. */
+async function fromMenuOf(app: App, row: Locator, item: string): Promise<void> {
+  await row.getByRole('button').last().click();
+  await app.page.getByRole('menuitem', { name: item, exact: true }).click();
+}
+
+/**
+ * Chooses "Delete", or what it is called in the language on the screen, and
+ * returns the question that the app asks before it deletes anything.
+ */
+export async function askToDelete(
+  app: App,
+  row: Locator,
+  item = 'Delete',
+): Promise<Locator> {
+  await fromMenuOf(app, row, item);
+  const question = app.page.getByRole('alertdialog');
+  await expect(question).toBeVisible();
+  return question;
+}
+
+/** Deletes what a list's row is about, and confirms that it can go. */
+export async function deleteRow(app: App, row: Locator): Promise<void> {
+  const question = await askToDelete(app, row);
+  await question.getByRole('button', { name: 'Delete', exact: true }).click();
+}
+
+/** Does the same, or opens the form, for the row with this name. */
 export async function fromRowMenu(
   app: App,
   name: string,
   item: 'Edit' | 'Delete',
 ): Promise<void> {
-  await listRow(app, name).getByRole('button').last().click();
-  await app.page.getByRole('menuitem', { name: item, exact: true }).click();
+  const row = listRow(app, name);
+  if (item === 'Delete') await deleteRow(app, row);
+  else await fromMenuOf(app, row, item);
 }
 
 /** The id at the end of the page's address, once it is that of `path`. */
