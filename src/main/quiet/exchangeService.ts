@@ -15,7 +15,9 @@ import { Exchange } from '../entity/Exchange';
 import { Message } from '../entity/Message';
 import { Complete } from '../llm/complete';
 import {
+  chronological,
   countParticipantReplies,
+  isFromAssistant,
   prepareCriterionCall,
   prepareQuestionCall,
 } from './conversation';
@@ -168,12 +170,25 @@ export async function generateQuestion(
   return saved;
 }
 
+/** The Question that the last reply has been answered with already, if any. */
+function answerOf(messages: Message[]): Message | undefined {
+  const reply = chronological(messages)
+    .filter((message) => !isFromAssistant(message))
+    .pop();
+  return messages.find(
+    ({ generation }) =>
+      reply && generation?.historyMessageIds.includes(reply.id),
+  );
+}
+
 /**
  * One conversational turn after a participant reply: check the Exchange's
  * Trigger, generate the next Question (always, so that participants can keep
  * answering after the Trigger fired), then check criterion Triggers again
  * with the new Question, as the original evaluator did. In an Exchange
- * without an Interviewer nobody asks, and there is no Question.
+ * without an Interviewer nobody asks, and there is no Question. If this is
+ * tried again because only what follows the Question has failed, there is no
+ * second one.
  */
 export async function respondToParticipant(
   exchange: Exchange,
@@ -192,11 +207,17 @@ export async function respondToParticipant(
   if (!exchange.assistant) {
     return null;
   }
-  const question = await generateQuestion(exchange, messages, complete);
+  const asked = answerOf(messages);
+  const question =
+    asked ?? (await generateQuestion(exchange, messages, complete));
 
   if (
     !exchange.completed &&
-    (await criterionMet(exchange, [...messages, question], complete))
+    (await criterionMet(
+      exchange,
+      asked ? messages : [...messages, question],
+      complete,
+    ))
   ) {
     await completeExchange(exchange, TriggerKind.Criterion);
   }

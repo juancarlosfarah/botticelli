@@ -168,6 +168,8 @@ Planned as 1.0.0, the first public release.
 - If the messages cannot be loaded, or "Start" or "Done" fails, participants
   are told, and can try again: before, nothing happened. What the provider said
   is folded away, for the person running the study.
+- After a failure, "Try again" asks for no second question if the first one was
+  stored.
 
 ### Removed
 

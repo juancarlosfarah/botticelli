@@ -15,7 +15,7 @@ import {
 } from '../app/chat';
 import { type HeldInteraction, holdInteraction } from '../app/interview';
 import { make } from '../app/make';
-import { ask, prepare, saveKeys } from '../app/prepare';
+import { ask, onFullDisk, prepare, saveKeys } from '../app/prepare';
 import { goTo, participantRow, signIn } from '../app/screens';
 import { expect, test } from '../app/test';
 import { expectPrompts, expectSession } from '../checks/interview';
@@ -342,6 +342,35 @@ for (const [when, verdicts] of [
     },
   );
 }
+
+test(
+  'a Question that was stored is not asked for again',
+  { annotation: covers('triggers/criterion/asked-once') },
+  async ({ app }) => {
+    const { page } = app;
+    const prepared = await prepare(
+      app,
+      oneInteraction({ criteria: [{ criterion: 'They want to stop.' }] }),
+    );
+    // met by the reply together with its Question, which cannot be stored
+    judgeWith(app, NOT_MET, MET, NOT_MET, MET);
+    await enter(app, prepared);
+    const alert = page.getByRole('alert');
+    await onFullDisk(app, 'exchange', async () => {
+      await say(app, 'It was quiet.');
+      await expect(alert).toContainText('there was no answer');
+    });
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect(doneButton(app)).toBeVisible();
+    const seen = await chat(app);
+    expect(seen).toHaveLength(3);
+    const [{ messages, completedBy }] = await storedExchanges(app);
+    expect(completedBy).toBe('criterion');
+    expect(messages.map(({ content }) => content)).toEqual(
+      seen.map(({ text }) => text),
+    );
+  },
+);
 
 test(
   'a criterion without an evaluator does not stop the interview',
