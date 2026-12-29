@@ -12,11 +12,15 @@ export const RESEARCHER = 'researcher@example.org';
 /** Not a key of any provider. */
 export const API_KEY = 'sk-simulated-0123456789abcdef';
 
-/** Opens a page of the app by its address, such as `/experiments`. */
-export async function goTo({ page }: App, route: string): Promise<void> {
-  await page.evaluate((hash) => {
+/**
+ * Opens a page of the app by its address, such as `/experiments`, and waits
+ * for its data: until then it shows what the interface knows from before.
+ */
+export async function goTo(app: App, route: string): Promise<void> {
+  await app.page.evaluate((hash) => {
     window.location.hash = hash;
   }, `#${route}`);
+  await app.settle();
 }
 
 /** Whether the sidebar was called. A wide window shows it without a call. */
