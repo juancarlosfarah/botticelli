@@ -24,3 +24,13 @@ export function filesIn(folder: string): string[] {
     })
     .sort();
 }
+
+/** What is in a file, or `null` if the app has deleted it meanwhile. */
+export function contentOf(file: string): Buffer | null {
+  try {
+    return fs.readFileSync(file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return null;
+  }
+}

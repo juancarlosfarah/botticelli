@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 the authors
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from 'crypto';
-import fs from 'fs';
 import path from 'path';
 import { isDeepStrictEqual } from 'util';
 
 import type { App } from '../app/app';
 import type { Row } from '../app/database';
+import { contentOf, filesIn } from '../app/disk';
 import { make } from '../app/make';
 import { RESEARCHER } from '../app/screens';
 import { expect, test } from '../app/test';
@@ -72,23 +72,13 @@ export function channel(
 /** What the app keeps in files of its own, by path. */
 function filesOf({ userData }: App): Record<string, string> {
   const files: Record<string, string> = {};
-  for (const name of [
-    'credentials.json',
-    'preferences.json',
-    'models',
-    'saved_audios',
-  ]) {
-    const start = path.join(userData, name);
-    if (!fs.existsSync(start)) continue;
-    const inside = fs.statSync(start).isDirectory()
-      ? fs.readdirSync(start, { recursive: true }).map(String)
-      : [''];
-    for (const file of inside.map((entry) => path.join(start, entry))) {
-      if (fs.statSync(file).isFile()) {
-        files[path.relative(userData, file)] = createHash('sha256')
-          .update(fs.readFileSync(file))
-          .digest('hex');
-      }
+  const names = ['models', 'saved_audios'].flatMap((folder) =>
+    filesIn(path.join(userData, folder)).map((file) => path.join(folder, file)),
+  );
+  for (const name of ['credentials.json', 'preferences.json', ...names]) {
+    const content = contentOf(path.join(userData, name));
+    if (content) {
+      files[name] = createHash('sha256').update(content).digest('hex');
     }
   }
   return files;

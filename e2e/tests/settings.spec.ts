@@ -9,7 +9,7 @@ import path from 'path';
 import { type App, MODEL_BYTES } from '../app/app';
 import { PROVIDERS, fillModel } from '../app/build';
 import { staysHidden } from '../app/chat';
-import { filesIn } from '../app/disk';
+import { contentOf, filesIn } from '../app/disk';
 import { make } from '../app/make';
 import { KINDS, choose, field, main, openNewForm } from '../app/pages';
 import {
@@ -537,11 +537,11 @@ const status = (app: App): Locator => main(app).getByRole('status');
 const onDisk = (app: App): string[] =>
   filesIn(app.root).map((file) => {
     try {
-      return fs.readFileSync(path.join(app.root, file), 'latin1');
+      return contentOf(path.join(app.root, file))?.toString('latin1') ?? '';
     } catch (error) {
-      // Chromium deletes some files, and on Windows locks what it is using
-      const { code = '' } = error as NodeJS.ErrnoException;
-      if (app.isRunning && ['EBUSY', 'ENOENT'].includes(code)) return '';
+      // on Windows, nobody can read what Chromium is using
+      const { code } = error as NodeJS.ErrnoException;
+      if (app.isRunning && code === 'EBUSY') return '';
       throw error;
     }
   });
