@@ -172,6 +172,9 @@ Planned as 1.0.0, the first public release.
   stored.
 - An Exchange is deleted completely, or not at all: before, its interview could
   go on without it although it was still there.
+- All files of a recording are deleted, also if one of them cannot be, or if
+  the app is quit meanwhile. Versions since June 2025 had kept a copy that
+  nothing deleted.
 
 ### Removed
 

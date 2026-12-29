@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { REQUEST_CHANNELS } from '../../src/shared/ipc';
-import type { App } from '../app/app';
+import { type App, MODEL_BYTES } from '../app/app';
 import { make } from '../app/make';
 import { ask } from '../app/prepare';
 import { API_KEY, RESEARCHER } from '../app/screens';
@@ -686,6 +686,31 @@ test(
       const [exchangeId] = (await running(app)).exchanges;
       await refuses('audio:post:one', { exchangeId })(app);
     },
+    'disk-full': async (app) => {
+      const [exchangeId] = (await running(app)).exchanges;
+      const before = fs.readdirSync(folderOf(app));
+      await app.electron.evaluate(() => {
+        const { appRequire } = (
+          globalThis as unknown as {
+            __botticelliE2E: { appRequire: NodeRequire };
+          }
+        ).__botticelliE2E;
+        const files = appRequire('fs/promises');
+        const { writeFile } = files;
+        files.writeFile = async (
+          file: string,
+          content: Buffer,
+        ): Promise<void> => {
+          files.writeFile = writeFile;
+          await writeFile(file, content.subarray(0, 2));
+          throw new Error('ENOSPC: no space left on device, write');
+        };
+      });
+      expect(await sendRecording(app, exchangeId)).toEqual({
+        requestFailed: expect.stringContaining('no space left'),
+      });
+      expect(fs.readdirSync(folderOf(app))).toEqual(before);
+    },
     'unknown-exchange': async (app) => {
       const before = await app.database.all('SELECT * FROM audio');
       await sendRecording(app, NOTHING).catch(() => undefined);
@@ -797,6 +822,30 @@ test.describe('voice input', () => {
         },
         'no-parameters': refuses(understand),
         'no-id': refuses(understand, {}),
+        async deleted(app) {
+          const [exchangeId] = (await running(app)).exchanges;
+          const before = fs.readdirSync(folderOf(app));
+          const { length } = app.voiceCalls;
+          const { id: audioId, blobPath } = await sendRecording(
+            app,
+            exchangeId,
+          );
+          const release = app.holdTranscripts();
+          app.transcripts(' Tulips.\n');
+          const answer = app.send(understand, {
+            audioId,
+            blobPath,
+            exchangeId,
+            participantId: NOTHING,
+          });
+          // both programs have begun, and the second one is still at work
+          await expect.poll(() => app.voiceCalls.length).toBe(length + 2);
+          await ask(app, 'audio:delete:one', { audioId });
+          release();
+          await answer;
+          await app.settle();
+          expect(fs.readdirSync(folderOf(app))).toEqual(before);
+        },
         async outside(app) {
           const file = path.join(app.userData, 'other.webm');
           fs.writeFileSync(file, 'something else');
@@ -838,7 +887,7 @@ test.describe('voice input', () => {
             model: true,
             available: true,
             missing: [],
-            modelSize: 147_951_465,
+            modelSize: MODEL_BYTES,
           });
           fs.rmSync(path.join(app.userData, 'models'), { recursive: true });
           const status = await ask(app, 'voice:status', undefined);
@@ -857,7 +906,6 @@ test.describe('voice input', () => {
 
 // ------------------------------------------------- the model for voice input
 
-const MODEL_BYTES = 147_951_465;
 const MODEL_PATH =
   '/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin';
 const download = 'voice:model:download';

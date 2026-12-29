@@ -40,7 +40,7 @@ export class DeleteOneAudioChannel implements IpcChannel {
       return;
     }
 
-    const deleted = await deleteRecordingFiles(audioId);
+    const deleted = await deleteRecordingFiles([audioId]);
     await AppDataSource.manager.delete(Audio, { id: audioId });
     event.sender.send(request.responseChannel, { deleted });
   }

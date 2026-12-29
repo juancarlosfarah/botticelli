@@ -362,6 +362,11 @@ test.describe('with everything that voice input needs', () => {
       await send(app, ' I heard a bell.\n');
       // earlier versions did not store which reply a recording belongs to
       await app.database.change('UPDATE audio SET messageId = NULL');
+      // and kept one more file
+      for (const { id } of await app.database.all('SELECT id FROM audio')) {
+        const file = path.join(app.userData, 'saved_audios', `${id}.input`);
+        fs.writeFileSync(file, 'the same once more');
+      }
       await record(app);
       await send(app, ' And a dog.\n');
       // and what the database does not know may belong to another one
@@ -386,6 +391,38 @@ test.describe('with everything that voice input needs', () => {
         'other-reply',
         'other.webm',
       ]);
+    },
+  );
+
+  test(
+    'recordings are deleted even if the app is quit at once',
+    { annotation: covers('voice/replies/quit') },
+    async ({ app }) => {
+      const { id } = await begin(app);
+      await record(app);
+      await send(app, ' I heard a bell.\n');
+      // so slowly that the app could have quit long before
+      await app.electron.evaluate(() => {
+        const { appRequire } = (
+          globalThis as unknown as {
+            __botticelliE2E: { appRequire: NodeRequire };
+          }
+        ).__botticelliE2E;
+        const files = appRequire('fs/promises');
+        const { unlink } = files;
+        files.unlink = async (file: string): Promise<void> => {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          await unlink(file);
+        };
+      });
+      const answer = app.request('experiment:delete:one', { id });
+      answer.catch(() => undefined);
+      await expect
+        .poll(() => app.database.all('SELECT id FROM audio'))
+        .toEqual([]);
+      expect(recordings(app)).not.toEqual([]);
+      await app.close();
+      expect(recordings(app)).toEqual([]);
     },
   );
 

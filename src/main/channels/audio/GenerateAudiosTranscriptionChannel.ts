@@ -11,6 +11,8 @@ import log from 'electron-log/main';
 
 import { AppDataSource } from '../../data-source';
 import { Audio } from '../../entity/Audio';
+import { findOne } from '../../utils/findOne';
+import { deleteRecordingFiles } from '../../utils/recordings';
 import { transcribeAudio } from '../../utils/transcribeAudio';
 
 export class GenerateAudioTranscriptonChannel implements IpcChannel {
@@ -49,6 +51,10 @@ export class GenerateAudioTranscriptonChannel implements IpcChannel {
         error: 'Transcription failed',
         detail,
       });
+    }
+    // if it was deleted meanwhile, what was written since then goes as well
+    if (!(await findOne(Audio, { id: audioId }))) {
+      await deleteRecordingFiles([audioId]);
     }
   }
 }

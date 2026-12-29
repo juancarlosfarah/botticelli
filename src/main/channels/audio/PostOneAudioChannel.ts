@@ -47,11 +47,11 @@ export class PostOneAudioChannel implements IpcChannel {
     audio.exchange = exchange;
     audio.transcription = '';
     audio.blobPath = getUserAudioPath(`${audio.id}.webm`);
-    await fs.writeFile(audio.blobPath, Buffer.from(blobBuffer));
     try {
+      await fs.writeFile(audio.blobPath, Buffer.from(blobBuffer));
       await AppDataSource.manager.save(audio);
     } catch (error) {
-      await deleteRecordingFiles(audio.id);
+      await deleteRecordingFiles([audio.id]);
       throw error;
     }
 

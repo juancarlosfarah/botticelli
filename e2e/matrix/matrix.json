@@ -2154,7 +2154,8 @@
             "normal": "The recording is stored in a file as it came, and listed with its Exchange.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-recording": "Without a recording: nothing is stored.",
-            "unknown-exchange": "With an Exchange that does not exist: nothing is stored."
+            "unknown-exchange": "With an Exchange that does not exist: nothing is stored.",
+            "disk-full": "If the disk is full: nothing is left of the file."
           }
         },
         {
@@ -2186,6 +2187,7 @@
           "source": "src/main/channels/audio/GenerateAudiosTranscriptionChannel.ts",
           "cases": {
             "normal": "It answers with what was said, and stores it with the recording.",
+            "deleted": "If the recording is deleted meanwhile, nothing of it is left.",
             "no-parameters": "Without any parameters: it answers, and changes nothing.",
             "no-id": "Without a recording: it answers, and does nothing.",
             "outside": "Files outside the folder for recordings are not read.",
@@ -2653,7 +2655,8 @@
             "linked": "The database says which reply each recording belongs to, and what was understood.",
             "done": "After the last reply, \"Done\" ends the Exchange.",
             "coming-back": "After leaving and coming back, the chat shows what was understood, as text.",
-            "deleted": "When an interview is deleted, its recordings are deleted from the disk as well."
+            "deleted": "When an interview is deleted, its recordings are deleted from the disk as well.",
+            "quit": "They are deleted even if the app is quit at once."
           }
         },
         {

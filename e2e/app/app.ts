@@ -193,6 +193,17 @@ export function makeTestFolder(): string {
   return root;
 }
 
+/** The size of the model for voice input. */
+export const MODEL_BYTES = 147_951_465;
+
+/** A model as large as the real one, with nothing in it. */
+export function placeModel(userData: string): void {
+  const file = path.join(userData, 'models/ggml-base.bin');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '');
+  fs.truncateSync(file, MODEL_BYTES);
+}
+
 /**
  * The app under test, with a folder and a simulated model of its own. It can
  * be closed, killed and started again, and keeps its data in between.
@@ -260,7 +271,7 @@ export class App {
         write(`resources/bin/${program}${extension}`, '', 0o755);
       }
     }
-    if (voice.model) write('user-data/models/ggml-base.bin', '');
+    if (voice.model) placeModel(path.join(root, 'user-data'));
     // no test waits for the check for updates
     write('user-data/preferences.json', '{"checkForUpdates":false}');
     for (const [name, content] of Object.entries(userData ?? {})) {

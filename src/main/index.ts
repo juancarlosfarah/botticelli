@@ -128,6 +128,7 @@ import { configureLog } from './logging';
 import MenuFactory from './menu';
 import { isTrustedSender, setUpSecurity } from './security';
 import { checkForUpdatesOnStart } from './updates';
+import { deletionsDone } from './utils/recordings';
 import { currentVoiceTools } from './voice';
 
 configureLog(log, { isPackaged: app.isPackaged });
@@ -222,18 +223,21 @@ class Main {
 
   /**
    * Lets the app end only after its database is closed. If SQLite was still
-   * at work, the app would crash, and what it was storing would be lost.
+   * at work, the app would crash, and what it was storing would be lost. What
+   * is being deleted is deleted before that, recordings included.
    */
   private onWillQuit(event: Electron.Event): void {
     if (!AppDataSource.isInitialized) return;
     event.preventDefault();
-    closing ??= closeDatabase().then(
-      () => app.quit(),
-      (error) => {
-        log.error(error);
-        app.exit(1);
-      },
-    );
+    closing ??= deletionsDone()
+      .then(closeDatabase)
+      .then(
+        () => app.quit(),
+        (error) => {
+          log.error(error);
+          app.exit(1);
+        },
+      );
   }
 
   /** Without its database, the app can only say why it does not start. */
