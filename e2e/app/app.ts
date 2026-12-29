@@ -18,6 +18,7 @@ import { Files } from '../model/files';
 import { SimulatedModel } from '../model/simulatedModel';
 import { deleteFolder } from './cleanUp';
 import { Database } from './database';
+import { filesIn } from './disk';
 import { giveMicrophone } from './microphone';
 
 const REPOSITORY = path.resolve(__dirname, '..', '..');
@@ -507,9 +508,7 @@ export class App {
    * macOS, and in the user data folder on other systems.
    */
   get log(): string {
-    return fs
-      .readdirSync(this.root, { recursive: true })
-      .map(String)
+    return filesIn(this.root)
       .filter((file) => path.basename(file) === 'main.log')
       .map((file) => fs.readFileSync(path.join(this.root, file), 'utf8'))
       .join('\n');

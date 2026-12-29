@@ -6,6 +6,7 @@ import path from 'path';
 
 import type { App } from '../app/app';
 import { chat, doneButton, enter, resume, storedExchanges } from '../app/chat';
+import { filesIn } from '../app/disk';
 import { fromRowMenu, listRow } from '../app/pages';
 import { type Prepared, onFullDisk, prepare } from '../app/prepare';
 import { goTo } from '../app/screens';
@@ -37,15 +38,8 @@ const PLAN = oneInteraction({
 });
 
 /** The app's folder for recordings: every file, by its path in there. */
-function recordings(app: App): string[] {
-  const folder = path.join(app.userData, 'saved_audios');
-  if (!fs.existsSync(folder)) return [];
-  return fs
-    .readdirSync(folder, { recursive: true })
-    .map(String)
-    .filter((file) => fs.statSync(path.join(folder, file)).isFile())
-    .sort();
-}
+const recordings = (app: App): string[] =>
+  filesIn(path.join(app.userData, 'saved_audios'));
 
 const begin = async (app: App): Promise<Prepared> => {
   const prepared = await prepare(app, PLAN);

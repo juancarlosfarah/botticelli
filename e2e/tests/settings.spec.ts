@@ -9,6 +9,7 @@ import path from 'path';
 import { type App, MODEL_BYTES } from '../app/app';
 import { PROVIDERS, fillModel } from '../app/build';
 import { staysHidden } from '../app/chat';
+import { filesIn } from '../app/disk';
 import { make } from '../app/make';
 import { KINDS, choose, field, main, openNewForm } from '../app/pages';
 import {
@@ -534,21 +535,16 @@ const row = (app: App, provider: string): Locator =>
 const status = (app: App): Locator => main(app).getByRole('status');
 /** Everything that the app has written to the disk. */
 const onDisk = (app: App): string[] =>
-  fs
-    .readdirSync(app.root, { recursive: true })
-    .map((file) => path.join(app.root, String(file)))
-    // leaves out Chromium's links that lead nowhere
-    .filter((file) => fs.lstatSync(file).isFile())
-    .map((file) => {
-      try {
-        return fs.readFileSync(file, 'latin1');
-      } catch (error) {
-        // on Windows, nobody can read what Chromium is using
-        const { code } = error as NodeJS.ErrnoException;
-        if (app.isRunning && code === 'EBUSY') return '';
-        throw error;
-      }
-    });
+  filesIn(app.root).map((file) => {
+    try {
+      return fs.readFileSync(path.join(app.root, file), 'latin1');
+    } catch (error) {
+      // Chromium deletes some files, and on Windows locks what it is using
+      const { code = '' } = error as NodeJS.ErrnoException;
+      if (app.isRunning && ['EBUSY', 'ENOENT'].includes(code)) return '';
+      throw error;
+    }
+  });
 function expectNoKey(texts: string[]): void {
   for (const key of [API_KEY, 'sk-another-0123456789', 'sk-wrong-9876543210']) {
     expect(
